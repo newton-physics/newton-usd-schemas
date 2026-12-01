@@ -22,6 +22,7 @@ if HAS_USD_VALIDATE:
         IssueFixer,
         IssueSeverity,
         UsdValidationAPISchemaApplicabilityChecker,
+        UsdValidationAttributeAllowedTokensChecker,
         UsdValidationAttributeHardLimitsChecker,
         ValidationEngine,
     )
@@ -81,6 +82,10 @@ class RulesTests:
         # Authored through the apiSchemas metadata, as ApplyAPI refuses to apply NewtonJointAPI to a prim that is not a joint
         not_a_joint = UsdGeom.Xform.Define(stage, "/World/NotAJoint").GetPrim()
         not_a_joint.SetMetadata("apiSchemas", Sdf.TokenListOp.Create(prependedItems=["NewtonJointAPI"]))
+
+        deterministic = UsdPhysics.Scene.Define(stage, "/World/Deterministic").GetPrim()
+        deterministic.ApplyAPI("NewtonSceneAPI")
+        deterministic.GetAttribute("newton:deterministic").Set("always")
 
         deformable = UsdGeom.Points.Define(stage, "/World/Deformable").GetPrim()
         deformable.ApplyAPI("NewtonPointsDeformableSimAPI")
@@ -209,10 +214,11 @@ class RulesTests:
 
     def test_basic_category(self):
         """Report the generic requirements that the Newton schemas rely on through usd-validate's own rules."""
-        generic = (UsdValidationAttributeHardLimitsChecker, UsdValidationAPISchemaApplicabilityChecker)
+        generic = (UsdValidationAttributeHardLimitsChecker, UsdValidationAttributeAllowedTokensChecker, UsdValidationAPISchemaApplicabilityChecker)
         issues = self.issues(self.engine_for_category("Basic"), (*RULES, *generic))
         self.assertEqual(set(issues), set(generic))
         self.assertEqual(issues[UsdValidationAttributeHardLimitsChecker].at.path, Sdf.Path("/World/Collider.newton:contactGap"))
+        self.assertEqual(issues[UsdValidationAttributeAllowedTokensChecker].at.path, Sdf.Path("/World/Deterministic.newton:deterministic"))
         self.assertEqual(issues[UsdValidationAPISchemaApplicabilityChecker].at.path, Sdf.Path("/World/NotAJoint"))
 
     def test_disable_joints_category(self):
