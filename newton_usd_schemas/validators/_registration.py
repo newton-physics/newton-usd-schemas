@@ -47,6 +47,36 @@ class Finding(NamedTuple):
 PrimCheck = Callable[[Usd.Prim, TimeRange], list[Finding]]
 
 
+class Fixer(NamedTuple):
+    """A fix for one error of a validator, independent of the `UsdValidation` version.
+
+    `fix` and `can_apply` are called with the error, the edit target and the time code. `fix` authors in the edit target,
+    and returns whether it succeeded.
+    """
+
+    name: str
+    description: str
+    fix: Callable
+    can_apply: Callable
+    error_name: str
+
+
+def native_fixers(fixers: list[Fixer]) -> list | None:
+    """Build the `UsdValidation` fixers for a validator, if `UsdValidation` supports Python fixers."""
+    if not SUPPORTS_PYTHON_FIXERS:
+        return None
+    return [
+        UsdValidation.ValidationFixer(
+            name=fixer.name,
+            description=fixer.description,
+            fixerImplFn=fixer.fix,
+            canApplyFn=fixer.can_apply,
+            errorName=fixer.error_name,
+        )
+        for fixer in fixers
+    ]
+
+
 def validator_name(key: str) -> str:
     return f"{PLUGIN_NAME}:{key}"
 
