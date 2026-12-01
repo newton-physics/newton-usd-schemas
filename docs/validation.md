@@ -1,10 +1,10 @@
 # Validation
 
-Only the Newton USD schemas can declare what Newton requires of the content that uses them, so they provide their own validators, starting with a subset of the schemas. Each validator's `doc` metadata describes what it checks.
+The Newton USD schemas declare what Newton requires of the content that uses them, so they also provide validators that check those requirements, starting with a subset of the schemas. Each validator's `doc` metadata describes what it checks.
 
 The validators check that content meets the requirements of the Newton USD schemas. They do not run a simulation, so they cannot tell whether a model simulates accurately, or matches the physical system it represents.
 
-The validators can be run in two ways: with OpenUSD's [UsdValidation](https://openusd.org/release/api/usd_validation_page_front.html) framework, or as [usd-validate](https://github.com/NVIDIA-Omniverse/usd-validate) rules.
+The validators are written for OpenUSD's [UsdValidation](https://openusd.org/release/api/usd_validation_page_front.html) framework. They can also be run with a second framework, [usd-validate](https://github.com/NVIDIA-Omniverse/usd-validate), as its rules.
 
 ## OpenUSD versions
 
@@ -68,13 +68,13 @@ usd-validate /tmp/my_robot.usda
 Run only the rules in a category:
 
 ```bash
-usd-validate --no-init-rules --category NewtonJoints /tmp/my_robot.usda
+usd-validate --category NewtonJoints /tmp/my_robot.usda
 ```
 
 Migrate content that uses renamed attributes or API schemas, by applying the fixes of the migration rules:
 
 ```bash
-usd-validate --no-init-rules --category NewtonMigration --fix /tmp/my_robot.usda
+usd-validate --category NewtonMigration --fix /tmp/my_robot.usda
 ```
 
 Run all of the default rules, but skip the Newton joint rules:
