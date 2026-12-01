@@ -86,7 +86,7 @@ uv run --group dev poe lint
 uv run --group dev poe test
 ```
 
-The `dev` group includes an OpenUSD runtime, through the extras defined in `pyproject.toml`.
+The `dev` group includes an OpenUSD runtime and `usd-validate`, through the extras defined in `pyproject.toml`.
 
 ### Development Requirements
 
@@ -156,8 +156,9 @@ Passing the validators means content meets these requirements, not that it simul
    - `keywords`: a topic keyword such as `NewtonJoints`, and, for a validator of a single schema, the schema name, such as `NewtonMimicAPI`. Every validator also gets the `NewtonValidators` keyword, which is declared once for the whole plugin. A generic validator of schema metadata, such as the hard limits validator, also gets the `SchemaMetadata` keyword.
    - `schemaTypes`: for a validator of a single API schema, its TfType name, such as `NewtonPhysicsMimicAPI`, so that it only runs on prims with that schema. OpenUSD ignores schema identifiers, such as `NewtonMimicAPI`, here.
    - `isTimeDependent`: `true` if the check validates values at the times in its `time_range`, such as time-sampled attribute values. When `UsdValidation` validates a list of time codes, it runs time dependent validators once for each, and other validators once with the whole time range. A check that is not time dependent can still read time samples to decide whether a requirement applies, as the mimic validator does with `newton:mimicEnabled`.
-4. To add a fixer, pass a list of `UsdValidation.ValidationFixer`s as the third argument of `register_prim_validator`, built only when `SUPPORTS_PYTHON_FIXERS` is true, since Python fixers require OpenUSD 26.11 or newer. Its `errorName` must match the findings it fixes, and it must author in the edit target it is given. See `_collision.py` for an example.
-5. Add a changelog entry under `## Features` that states the requirement.
+4. To add a fixer, declare it as a list of `Fixer`s from `validators/_registration.py`, each with a name, a description, its fix and can-apply functions, and the `errorName` of the findings it fixes, and pass `native_fixers(<list>)` as the third argument of `register_prim_validator`. Both functions are called with the error, the edit target and the time code; the fix must author in the edit target it is given, and return whether it succeeded. `native_fixers` only builds `UsdValidation.ValidationFixer`s when `SUPPORTS_PYTHON_FIXERS` is true, since Python fixers require OpenUSD 26.11 or newer. See `_collision.py` for an example.
+5. Wrap the validator as a usd-validate rule in `validators/_usd_validate.py`: subclass `UsdValidatorAdapter`, set `task = staticmethod(native_prim_task(check_<name>))`, return `<NAME>_VALIDATOR` from `validator_name`, and add the rule to `Plugin.rules` with its category. The category is the topic keyword, or `Basic` for a requirement that is not specific to Newton. usd-validate runs the task when the `UsdValidation` validator is not registered. For a validator with fixers, also set `fixers = _rule_fixers(<list>)`, as `SdfMaxResolutionChecker` does, so that the rule suggests the same fixes on OpenUSD versions without Python fixers. A validator that stands in for a generic OpenUSD validator, such as the hard limits validator, gets no rule, as usd-validate's own rule for the OpenUSD validator reports its issues: add it to `GENERIC_RULES` with the name of that rule instead.
+6. Add a changelog entry under `## Features` that states the requirement.
 
 `docs/validation.md` describes how to run the validators, not what each one checks, so a new validator does not usually change it: its `doc` in `plugInfo.json` and its changelog entry describe its requirement. Update `docs/validation.md` only when a change affects how all of the validators are run or selected, such as a new OpenUSD version requirement or a new kind of keyword.
 
@@ -181,4 +182,4 @@ Test each validator in its own `tests/test_validator_<name>.py`, using `Validato
 - Selection by each of its keywords.
 - The fixer, if any, on a file backed stage, since applying a fixer saves the edit target layer. Skip these tests when `SUPPORTS_PYTHON_FIXERS` is false.
 
-Also add the validator to the metadata and keyword tests in `tests/test_validators_plugin.py`.
+Also add the validator to the metadata and keyword tests in `tests/test_validators_plugin.py`, and its rule to `tests/test_usd_validate_plugin.py` and to the rule tests in `tests/test_usd_validate_rules.py`. The plugin tests check that every validator in `validators/plugInfo.json` is run by exactly one rule. The rule tests run each rule both with the `UsdValidation` validator and with its task, and cover its issue, its category and its fix.
