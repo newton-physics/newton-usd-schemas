@@ -17,7 +17,6 @@ if HAS_USD_VALIDATE:
     from usd_validate import CategoryRuleRegistry
 
     from newton_usd_schemas.validators._usd_validate import (
-        GENERIC_RULES,
         CollisionPipelineChecker,
         KaminoSccSolverChecker,
         MimicJointChecker,
@@ -26,6 +25,14 @@ if HAS_USD_VALIDATE:
         RenamedAttributesChecker,
         SdfMaxResolutionChecker,
     )
+
+    # The validators that stand in for generic OpenUSD validators have no Newton rules, as the usd-validate rules that wrap
+    # those OpenUSD validators already report their issues in the Basic category
+    GENERIC_VALIDATOR_RULES = {
+        validators.ATTRIBUTE_HARD_LIMITS_VALIDATOR: "UsdValidationAttributeHardLimitsChecker",
+        validators.ATTRIBUTE_ALLOWED_TOKENS_VALIDATOR: "UsdValidationAttributeAllowedTokensChecker",
+        validators.API_SCHEMA_APPLICABILITY_VALIDATOR: "UsdValidationAPISchemaApplicabilityChecker",
+    }
 
     CATEGORIES = {
         "NewtonCollision": [SdfMaxResolutionChecker, CollisionPipelineChecker],
@@ -51,11 +58,11 @@ class TestUsdValidatePlugin(unittest.TestCase):
         plug_info = json.loads((pathlib.Path(validators.__file__).parent / "plugInfo.json").read_text())
         names = [validator_name(name) for name in plug_info["Plugins"][0]["Info"]["Validators"] if name != "keywords"]
         newton_rules = [rule.validator_name() for _, rule in Plugin.rules]
-        self.assertCountEqual(newton_rules + list(GENERIC_RULES), names)
+        self.assertCountEqual(newton_rules + list(GENERIC_VALIDATOR_RULES), names)
 
     def test_generic_rules_are_basic(self):
         basic = CategoryRuleRegistry().get_rules("Basic")
-        for name in GENERIC_RULES.values():
+        for name in GENERIC_VALIDATOR_RULES.values():
             with self.subTest(rule=name):
                 self.assertIn(getattr(usd_validate, name), basic)
 

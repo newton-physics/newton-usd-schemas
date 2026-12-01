@@ -11,7 +11,6 @@ pyproject.toml, so the rules are only active when the `newton-usd-schemas[valida
 # Not guarded: usd-validate is always installed when its entry point imports this module
 from usd_validate import BaseRuleChecker, UsdValidatorAdapter, ValidatorFixer, register_rule, unregister_rule
 
-from ._applicability import API_SCHEMA_APPLICABILITY_VALIDATOR
 from ._collision import (
     COLLISION_PIPELINE_FIXERS,
     COLLISION_PIPELINE_VALIDATOR,
@@ -22,7 +21,6 @@ from ._collision import (
 )
 from ._joints import MIMIC_JOINT_VALIDATOR, check_mimic_joint
 from ._kamino import KAMINO_SCC_SOLVER_VALIDATOR, check_kamino_scc_solver
-from ._limits import ATTRIBUTE_HARD_LIMITS_VALIDATOR
 from ._migration import (
     RENAMED_API_SCHEMA_FIXERS,
     RENAMED_API_SCHEMAS_VALIDATOR,
@@ -32,7 +30,6 @@ from ._migration import (
     check_renamed_attributes,
 )
 from ._registration import Fixer, native_prim_task
-from ._tokens import ATTRIBUTE_ALLOWED_TOKENS_VALIDATOR
 
 __all__ = [
     "CollisionPipelineChecker",
@@ -115,15 +112,6 @@ class RenamedAPISchemasChecker(UsdValidatorAdapter):
     @classmethod
     def validator_name(cls) -> str:
         return RENAMED_API_SCHEMAS_VALIDATOR
-
-
-# The validators that only stand in for generic OpenUSD validators have no rules, as the usd-validate rules that wrap
-# those OpenUSD validators already report their issues in the Basic category
-GENERIC_RULES: dict[str, str] = {
-    ATTRIBUTE_HARD_LIMITS_VALIDATOR: "UsdValidationAttributeHardLimitsChecker",
-    ATTRIBUTE_ALLOWED_TOKENS_VALIDATOR: "UsdValidationAttributeAllowedTokensChecker",
-    API_SCHEMA_APPLICABILITY_VALIDATOR: "UsdValidationAPISchemaApplicabilityChecker",
-}
 
 
 class Plugin:
