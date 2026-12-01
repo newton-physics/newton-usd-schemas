@@ -1,0 +1,73 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 The Newton Developers
+# SPDX-License-Identifier: Apache-2.0
+
+import importlib.util
+import json
+import pathlib
+import unittest
+
+import newton_usd_schemas  # noqa: F401
+from newton_usd_schemas import validators
+from newton_usd_schemas.validators._registration import validator_name
+
+HAS_USD_VALIDATE = importlib.util.find_spec("usd_validate") is not None
+
+if HAS_USD_VALIDATE:
+    import usd_validate
+    from usd_validate import CategoryRuleRegistry
+
+    from newton_usd_schemas.validators._usd_validate import (
+        GENERIC_RULES,
+        CollisionPipelineChecker,
+        KaminoSccSolverChecker,
+        MimicJointChecker,
+        Plugin,
+        RenamedAPISchemasChecker,
+        RenamedAttributesChecker,
+        SdfMaxResolutionChecker,
+    )
+
+    CATEGORIES = {
+        "NewtonCollision": [SdfMaxResolutionChecker, CollisionPipelineChecker],
+        "NewtonJoints": [MimicJointChecker],
+        "NewtonKamino": [KaminoSccSolverChecker],
+        "NewtonMigration": [RenamedAttributesChecker, RenamedAPISchemasChecker],
+    }
+
+
+@unittest.skipUnless(HAS_USD_VALIDATE, "usd-validate is not installed")
+class TestUsdValidatePlugin(unittest.TestCase):
+    def test_newton_categories(self):
+        for category, rules in CATEGORIES.items():
+            with self.subTest(category=category):
+                self.assertEqual(CategoryRuleRegistry().get_rules(category), rules)
+
+    def test_rule_for_every_validator(self):
+        """Run every validator declared in the validators' plugInfo.json through exactly one rule.
+
+        A validator that stands in for a generic OpenUSD validator is run by the usd-validate rule that wraps the OpenUSD
+        validator, and the others by a Newton rule.
+        """
+        plug_info = json.loads((pathlib.Path(validators.__file__).parent / "plugInfo.json").read_text())
+        names = [validator_name(name) for name in plug_info["Plugins"][0]["Info"]["Validators"] if name != "keywords"]
+        newton_rules = [rule.validator_name() for _, rule in Plugin.rules]
+        self.assertCountEqual(newton_rules + list(GENERIC_RULES), names)
+
+    def test_generic_rules_are_basic(self):
+        basic = CategoryRuleRegistry().get_rules("Basic")
+        for name in GENERIC_RULES.values():
+            with self.subTest(rule=name):
+                self.assertIn(getattr(usd_validate, name), basic)
+
+    def test_shutdown_and_startup(self):
+        plugin = Plugin()
+        plugin.on_shutdown()
+        for category in CATEGORIES:
+            self.assertEqual(CategoryRuleRegistry().get_rules(category), [])
+        plugin.on_startup()
+        for category, rules in CATEGORIES.items():
+            self.assertEqual(CategoryRuleRegistry().get_rules(category), rules)
+
+
+if __name__ == "__main__":
+    unittest.main()
