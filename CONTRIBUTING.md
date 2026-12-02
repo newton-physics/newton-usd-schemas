@@ -113,13 +113,17 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 
 ## Changing Schemas
 
-The schemas are defined in `schema/schema.usda`. The plugin, `newton_usd_schemas/generatedSchema.usda` and `newton_usd_schemas/plugInfo.json`, is generated from it by `usdexGenSchema`, which runs OpenUSD's `usdGenSchema` as bundled with the [OpenUSD Exchange SDK](https://docs.omniverse.nvidia.com/usd/code-docs/usd-exchange-sdk/latest/docs/schema-development.html). Change `schema/schema.usda`, never the generated files, and then regenerate them:
+The schemas are defined in `newton_usd_schemas/newton/schema.usda`. The plugin, `newton_usd_schemas/generatedSchema.usda` and `newton_usd_schemas/plugInfo.json`, is generated from it by `usdexGenSchema`, which runs OpenUSD's `usdGenSchema` as bundled with the [OpenUSD Exchange SDK](https://docs.omniverse.nvidia.com/usd/code-docs/usd-exchange-sdk/latest/docs/schema-development.html). Change `schema.usda`, never the generated files.
+
+The build regenerates the plugin, so `uv sync`, `uv run` and `uv build` regenerate it after `schema.usda` changes. It can also be regenerated explicitly:
 
 ```bash
 uv run --group dev poe generate-schema
 ```
 
-`poe format` regenerates them too, and `poe lint` checks that they are current. Both run `usdexGenSchema` in an environment of its own through `uvx`, as the `usd-exchange` wheel bundles its own OpenUSD, so they need a platform that `usd-exchange` publishes wheels for, which does not include macOS.
+The generated files are committed, so that the plugin can be read on GitHub as OpenUSD loads it, and CI checks that they match `schema.usda`. `usd-exchange` publishes no wheels for macOS, so a build on macOS does not regenerate them, and uses the generated files in the repository instead.
+
+`schema.usda` is in a `newton` directory, as OpenUSD's own schemas are, so that other schemas can sublayer it as `@newton/schema.usda@`, as `schema.usda` sublayers `@usdPhysics/schema.usda@`. `usdGenSchema` resolves those paths in the resource directories of the registered schema plugins, so register the Newton plugin, e.g. with `PXR_PLUGINPATH_NAME`, when generating a schema that sublayers it.
 
 When adding a schema, set its `className` customData to its name without the `Newton` prefix, e.g. `string className = "SceneAPI"` for `NewtonSceneAPI`, so that its TfType is named `NewtonPhysics<Name>`, as the others are.
 
