@@ -8,9 +8,16 @@
 over "GLOBAL" (
     customData = {
         string libraryName = "newton"
+        string libraryPath = "newton_usd_schemas"
         string libraryPrefix = "NewtonPhysics"
         bool skipCodeGeneration = 1
         string tokensPrefix = "Newton"
+        bool usdexGenerateBinarylessAPI = 1
+        string usdexHeaderPath = "../../include/newton_usd_schemas"
+        string usdexLicenseHeader = """SPDX-FileCopyrightText: Copyright (c) 2025 The Newton Developers
+SPDX-License-Identifier: Apache-2.0"""
+        string usdexPythonPackageName = "newton_usd_schemas._impl"
+        string usdexPythonPackagePath = "../_impl"
     }
 )
 {
@@ -28,6 +35,9 @@ class "NewtonSceneAPI" (
 {
     uniform token newton:deterministic = "inherit" (
         allowedTokens = ["inherit", "notGuaranteed", "runToRun", "gpuToGpu"]
+        customData = {
+            string apiName = "deterministic"
+        }
         doc = """Reproducibility guarantee requested for the solver kernels.
 
         - `inherit`: use the simulator's global setting.
@@ -38,6 +48,9 @@ class "NewtonSceneAPI" (
         Stricter modes may reduce performance. Solvers that have no such setting ignore this attribute."""
     )
     bool newton:gravityEnabled = 1 (
+        customData = {
+            string apiName = "gravityEnabled"
+        }
         doc = """Whether gravity should be enabled or disabled in the simulation.
 
         This is intentionally separated from the gravity direction and magnitude
@@ -45,6 +58,9 @@ class "NewtonSceneAPI" (
         """
     )
     uniform int newton:maxSolverIterations = -1 (
+        customData = {
+            string apiName = "maxSolverIterations"
+        }
         doc = """Maximum number of iterations of the physics solver.
 
         If set to -1, each solver is free to choose an appropriate default.
@@ -58,6 +74,9 @@ class "NewtonSceneAPI" (
         }
     )
     uniform int newton:timeStepsPerSecond = 1000 (
+        customData = {
+            string apiName = "timeStepsPerSecond"
+        }
         doc = """Simulation time step frequency in Hz.
 
         Range: [1, inf)
@@ -82,6 +101,9 @@ class "NewtonXpbdSceneAPI" (
 )
 {
     uniform float newton:xpbd:angularDamping = 0 (
+        customData = {
+            string apiName = "xpbdAngularDamping"
+        }
         doc = """Angular velocity damping coefficient.
 
         Applied during rigid body integration as velocity *= (1 - damping * dt). Higher
@@ -96,6 +118,9 @@ class "NewtonXpbdSceneAPI" (
         }
     )
     uniform float newton:xpbd:jointAngularCompliance = 0 (
+        customData = {
+            string apiName = "xpbdJointAngularCompliance"
+        }
         doc = """Compliance for joint angular constraints.
 
         Inverse stiffness for joint angular constraints. Added to denominator in constraint
@@ -110,6 +135,9 @@ class "NewtonXpbdSceneAPI" (
         }
     )
     uniform float newton:xpbd:jointAngularRelaxation = 0.4 (
+        customData = {
+            string apiName = "xpbdJointAngularRelaxation"
+        }
         doc = """Relaxation multiplier for joint angular constraint corrections.
 
         Scales the computed rotation correction for joint angular (rotational) constraints.
@@ -125,6 +153,9 @@ class "NewtonXpbdSceneAPI" (
         }
     )
     uniform float newton:xpbd:jointLinearCompliance = 0 (
+        customData = {
+            string apiName = "xpbdJointLinearCompliance"
+        }
         doc = """Compliance for joint linear constraints.
 
         Inverse stiffness for joint linear constraints. Added to denominator in constraint
@@ -139,6 +170,9 @@ class "NewtonXpbdSceneAPI" (
         }
     )
     uniform float newton:xpbd:jointLinearRelaxation = 0.7 (
+        customData = {
+            string apiName = "xpbdJointLinearRelaxation"
+        }
         doc = """Relaxation multiplier for joint linear constraint corrections.
 
         Scales the computed position correction for joint linear (positional) constraints.
@@ -154,18 +188,27 @@ class "NewtonXpbdSceneAPI" (
         }
     )
     uniform bool newton:xpbd:restitutionEnabled = 0 (
+        customData = {
+            string apiName = "xpbdRestitutionEnabled"
+        }
         doc = """Whether restitution is enabled for contacts.
 
         When enabled, applies velocity corrections after constraint solving to simulate
         elastic collisions. Restitution coefficients are read from material properties."""
     )
     uniform bool newton:xpbd:rigidContactConWeighting = 1 (
+        customData = {
+            string apiName = "xpbdRigidContactConWeighting"
+        }
         doc = """Enable contact constraint weighting for rigid bodies.
 
         When enabled, tracks the number of contacts per body and uses this information
         to distribute contact corrections more evenly across multiple simultaneous contacts."""
     )
     uniform float newton:xpbd:rigidContactRelaxation = 0.8 (
+        customData = {
+            string apiName = "xpbdRigidContactRelaxation"
+        }
         doc = """Relaxation multiplier for rigid body contact constraint corrections.
 
         Scales the computed correction for rigid body contacts including normal, friction,
@@ -182,6 +225,9 @@ class "NewtonXpbdSceneAPI" (
         }
     )
     uniform float newton:xpbd:softBodyRelaxation = 0.9 (
+        customData = {
+            string apiName = "xpbdSoftBodyRelaxation"
+        }
         doc = """Relaxation multiplier for tetrahedral FEM constraint corrections.
 
         Scales the computed position correction for tetrahedral soft body constraints.
@@ -197,6 +243,9 @@ class "NewtonXpbdSceneAPI" (
         }
     )
     uniform float newton:xpbd:softContactRelaxation = 0.9 (
+        customData = {
+            string apiName = "xpbdSoftContactRelaxation"
+        }
         doc = """Relaxation multiplier for soft contact constraint corrections.
 
         Scales the computed position correction for particle-particle and particle-shape
@@ -225,6 +274,9 @@ class "NewtonKaminoSceneAPI" (
 )
 {
     uniform float newton:kamino:constraints:alpha = 0.01 (
+        customData = {
+            string apiName = "kaminoConstraintsAlpha"
+        }
         doc = """Global default Baumgarte stabilization parameter for bilateral joint constraints.
 
         This parameter controls the amount of configuration-level error correction applied to bilateral
@@ -245,6 +297,9 @@ class "NewtonKaminoSceneAPI" (
         }
     )
     uniform float newton:kamino:constraints:beta = 0.01 (
+        customData = {
+            string apiName = "kaminoConstraintsBeta"
+        }
         doc = """Global default Baumgarte stabilization parameter for unilateral joint-limit constraints.
 
         This parameter controls the amount of configuration-level error correction applied to unilateral
@@ -267,6 +322,9 @@ class "NewtonKaminoSceneAPI" (
         }
     )
     uniform bool newton:kamino:constraints:contactCompliance = 0 (
+        customData = {
+            string apiName = "kaminoConstraintsContactCompliance"
+        }
         doc = """Whether to use an implicit spring-damper response for contact normals.
 
         When disabled, contacts remain hard. When enabled, stiffness and damping are
@@ -284,6 +342,9 @@ class "NewtonKaminoSceneAPI" (
         and ignore the material restitution coefficient."""
     )
     uniform float newton:kamino:constraints:contactRecoverySpeed = inf (
+        customData = {
+            string apiName = "kaminoConstraintsContactRecoverySpeed"
+        }
         doc = """Maximum normal recovery speed for contact penetration.
 
         Zero disables positional recovery; `inf` leaves it uncapped. This cap does
@@ -300,6 +361,9 @@ class "NewtonKaminoSceneAPI" (
         }
     )
     uniform float newton:kamino:constraints:contactRecoveryTime = -inf (
+        customData = {
+            string apiName = "kaminoConstraintsContactRecoveryTime"
+        }
         doc = """Recovery time for contact penetration.
 
         If this attribute is set to `-inf`, the engine's default should be used instead.
@@ -326,6 +390,9 @@ class "NewtonKaminoSceneAPI" (
         }
     )
     uniform float newton:kamino:constraints:gamma = 0.01 (
+        customData = {
+            string apiName = "kaminoConstraintsGamma"
+        }
         doc = """Global default Baumgarte stabilization parameter for unilateral contact constraints.
 
         This parameter controls the amount of configuration-level error correction applied to unilateral
@@ -348,6 +415,9 @@ class "NewtonKaminoSceneAPI" (
         }
     )
     uniform float newton:kamino:constraints:jointRecoverySpeed = inf (
+        customData = {
+            string apiName = "kaminoConstraintsJointRecoverySpeed"
+        }
         doc = """Maximum positional recovery speed for bilateral joint constraints.
 
         The cap applies independently to each scalar constraint. The same numerical value is used
@@ -363,6 +433,9 @@ class "NewtonKaminoSceneAPI" (
         }
     )
     uniform float newton:kamino:constraints:jointRecoveryTime = -inf (
+        customData = {
+            string apiName = "kaminoConstraintsJointRecoveryTime"
+        }
         doc = """Recovery time for positional errors in bilateral joint constraints.
 
         If this attribute is set to `-inf`, the engine's default should be used instead:
@@ -379,6 +452,9 @@ class "NewtonKaminoSceneAPI" (
         }
     )
     uniform bool newton:kamino:constraints:limitCompliance = 0 (
+        customData = {
+            string apiName = "kaminoConstraintsLimitCompliance"
+        }
         doc = """Whether to use an implicit spring-damper response for joint limits.
 
         When disabled, limits remain hard. When enabled, limits use stiffness and damping
@@ -390,6 +466,9 @@ class "NewtonKaminoSceneAPI" (
         damping."""
     )
     uniform float newton:kamino:constraints:limitRecoverySpeed = inf (
+        customData = {
+            string apiName = "kaminoConstraintsLimitRecoverySpeed"
+        }
         doc = """Maximum positional recovery speed for violated joint limits.
 
         The cap applies independently to each scalar constraint. The same numerical value is used
@@ -405,6 +484,9 @@ class "NewtonKaminoSceneAPI" (
         }
     )
     uniform float newton:kamino:constraints:limitRecoveryTime = -inf (
+        customData = {
+            string apiName = "kaminoConstraintsLimitRecoveryTime"
+        }
         doc = """Recovery time for violated joint limits.
 
         If this attribute is set to `-inf`, the engine's default should be used instead.
@@ -428,6 +510,9 @@ class "NewtonKaminoSceneAPI" (
         }
     )
     uniform bool newton:kamino:constraints:usePreconditioning = 1 (
+        customData = {
+            string apiName = "kaminoConstraintsUsePreconditioning"
+        }
         doc = """Whether to use problem preconditioning in the constraint forward dynamics.
 
         When enabled, the forward dynamics problem is scaled to improve numerical conditioning, which
@@ -439,6 +524,9 @@ class "NewtonKaminoSceneAPI" (
     )
     uniform token newton:kamino:dynamicsSolver = "padmm" (
         allowedTokens = ["padmm", "scc"]
+        customData = {
+            string apiName = "kaminoDynamicsSolver"
+        }
         doc = '''Forward dynamics solver used by Kamino.
 
         Options:
@@ -447,6 +535,9 @@ class "NewtonKaminoSceneAPI" (
     )
     uniform token newton:kamino:jointCorrection = "twopi" (
         allowedTokens = ["none", "twopi", "continuous"]
+        customData = {
+            string apiName = "kaminoJointCorrection"
+        }
         doc = '''The rotation roll-over correction mode to use for rotational joint DoFs.
 
         Options:
@@ -460,6 +551,9 @@ class "NewtonKaminoSceneAPI" (
         '''
     )
     uniform float newton:kamino:padmm:complementarityTolerance = 0.000001 (
+        customData = {
+            string apiName = "kaminoPadmmComplementarityTolerance"
+        }
         doc = """The tolerance on the total PADMM complementarity residual `r_compl`.
 
         The complementarity residual `r_compl` measures how well the solution satisfies the
@@ -475,6 +569,9 @@ class "NewtonKaminoSceneAPI" (
         }
     )
     uniform float newton:kamino:padmm:dualTolerance = 0.000001 (
+        customData = {
+            string apiName = "kaminoPadmmDualTolerance"
+        }
         doc = """The tolerance on the total PADMM dual residual `r_dual`.
 
         The dual residual `r_dual` measures the convergence of the PADMM dual variables,
@@ -490,6 +587,9 @@ class "NewtonKaminoSceneAPI" (
         }
     )
     uniform float newton:kamino:padmm:primalTolerance = 0.000001 (
+        customData = {
+            string apiName = "kaminoPadmmPrimalTolerance"
+        }
         doc = """The tolerance on the total PADMM primal residual `r_primal`.
 
         The primal residual `r_primal` measures the convergence of the PADMM primal variables,
@@ -506,6 +606,9 @@ class "NewtonKaminoSceneAPI" (
         }
     )
     uniform bool newton:kamino:padmm:useAcceleration = 1 (
+        customData = {
+            string apiName = "kaminoPadmmUseAcceleration"
+        }
         doc = """Whether to use Nesterov acceleration in the PADMM constraint solver.
 
         When enabled, Nesterov acceleration is applied to the PADMM
@@ -514,6 +617,9 @@ class "NewtonKaminoSceneAPI" (
     )
     uniform token newton:kamino:padmm:warmstarting = "containers" (
         allowedTokens = ["none", "internal", "containers"]
+        customData = {
+            string apiName = "kaminoPadmmWarmstarting"
+        }
         doc = '''The warmstarting mode used for the PADMM constraint solver.
 
         Options:
@@ -557,12 +663,15 @@ class "NewtonKaminoSccSceneAPI" (
         customData = {
             bool apiSchemaOverride = 1
         }
-        doc = """Forward dynamics solver used by Kamino.
+        doc = '''Forward dynamics solver used by Kamino.
 
-        `NewtonKaminoSccSceneAPI` defaults it to `"scc"`."""
+        `NewtonKaminoSccSceneAPI` defaults it to `"scc"`.'''
     )
     uniform token newton:kamino:scc:bilateral:numericalSolver = "lltb" (
         allowedTokens = ["lltb", "lltbrcm"]
+        customData = {
+            string apiName = "kaminoSccBilateralNumericalSolver"
+        }
         doc = '''Numerical solver used for bilateral joint constraints.
 
         Options:
@@ -573,6 +682,9 @@ class "NewtonKaminoSccSceneAPI" (
         can accelerate large sparse articulated systems.'''
     )
     uniform float newton:kamino:scc:tolerance = 0.00001 (
+        customData = {
+            string apiName = "kaminoSccTolerance"
+        }
         doc = """Convergence tolerance on the projected update size.
 
         This tolerance also controls full-system feasibility, bilateral velocity,
@@ -587,6 +699,9 @@ class "NewtonKaminoSccSceneAPI" (
         }
     )
     uniform int newton:kamino:scc:unilateral:apgd:maxIterations = 64 (
+        customData = {
+            string apiName = "kaminoSccUnilateralApgdMaxIterations"
+        }
         doc = '''Maximum accepted APGD steps per frozen-correction quadratic solve.
 
         Used when `newton:kamino:scc:unilateral:numericalSolver` is "apgd".
@@ -604,6 +719,9 @@ class "NewtonKaminoSccSceneAPI" (
         }
     )
     uniform int newton:kamino:scc:unilateral:apgd:maxNonlinearCorrections = 1 (
+        customData = {
+            string apiName = "kaminoSccUnilateralApgdMaxNonlinearCorrections"
+        }
         doc = '''Maximum De Saxce fixed-point corrections per unilateral APGD phase.
 
         Used when `newton:kamino:scc:unilateral:numericalSolver` is "apgd".
@@ -622,6 +740,9 @@ class "NewtonKaminoSccSceneAPI" (
         }
     )
     uniform float newton:kamino:scc:unilateral:apgd:tolerance = 0.00001 (
+        customData = {
+            string apiName = "kaminoSccUnilateralApgdTolerance"
+        }
         doc = '''Absolute infinity-norm tolerance on inner and nonlinear natural-map residuals.
 
         Used when `newton:kamino:scc:unilateral:numericalSolver` is "apgd".
@@ -639,6 +760,9 @@ class "NewtonKaminoSccSceneAPI" (
     )
     uniform token newton:kamino:scc:unilateral:numericalSolver = "pgs" (
         allowedTokens = ["pgs", "apgd"]
+        customData = {
+            string apiName = "kaminoSccUnilateralNumericalSolver"
+        }
         doc = '''Numerical method shared by all unilateral constraints.
 
         Joint limits, joint friction, bounded drive efforts, and contacts use the
@@ -649,6 +773,9 @@ class "NewtonKaminoSccSceneAPI" (
         - "apgd": Accelerated projected gradient descent.'''
     )
     uniform float newton:kamino:scc:unilateral:pgs:omega = 1 (
+        customData = {
+            string apiName = "kaminoSccUnilateralPgsOmega"
+        }
         doc = '''Relaxation factor applied to all projected Gauss-Seidel unilateral updates.
 
         Used when `newton:kamino:scc:unilateral:numericalSolver` is "pgs".
@@ -663,6 +790,9 @@ class "NewtonKaminoSccSceneAPI" (
         }
     )
     uniform int newton:kamino:scc:unilateral:pgs:sweepsPerIteration = 2 (
+        customData = {
+            string apiName = "kaminoSccUnilateralPgsSweepsPerIteration"
+        }
         doc = '''Number of projected Gauss-Seidel sweeps for all unilateral constraints
         during each alternating SCC iteration.
 
@@ -679,6 +809,9 @@ class "NewtonKaminoSccSceneAPI" (
     )
     uniform token newton:kamino:scc:warmstarting = "containers" (
         allowedTokens = ["none", "internal", "containers"]
+        customData = {
+            string apiName = "kaminoSccWarmstarting"
+        }
         doc = """Source of the initial constraint impulses for each SCC solve.
 
         Options:
@@ -705,6 +838,9 @@ class "NewtonVbdSceneAPI" (
 )
 {
     uniform bool newton:vbd:rigid:contactHistory = 0 (
+        customData = {
+            string apiName = "vbdRigidContactHistory"
+        }
         doc = '''Whether to persist numeric body-body contact state across steps for warm-starting.
 
         This requires collision-pipeline contact matching configured as
@@ -712,6 +848,9 @@ class "NewtonVbdSceneAPI" (
         geometry remains owned by the collision pipeline.'''
     )
     uniform float newton:vbd:rigid:jointAngularDamping = 0 (
+        customData = {
+            string apiName = "vbdRigidJointAngularDamping"
+        }
         doc = """Absolute damping coefficient for non-rod structural angular joint constraints.
 
         Values must be finite.
@@ -724,6 +863,9 @@ class "NewtonVbdSceneAPI" (
         }
     )
     uniform float newton:vbd:rigid:jointAngularStiffness = 100000 (
+        customData = {
+            string apiName = "vbdRigidJointAngularStiffness"
+        }
         doc = """Material stiffness for non-rod structural angular joint constraints.
 
         Values must be finite.
@@ -736,6 +878,9 @@ class "NewtonVbdSceneAPI" (
         }
     )
     uniform float newton:vbd:rigid:jointLinearDamping = 0 (
+        customData = {
+            string apiName = "vbdRigidJointLinearDamping"
+        }
         doc = """Absolute damping coefficient for non-rod structural linear joint constraints.
 
         Values must be finite.
@@ -748,6 +893,9 @@ class "NewtonVbdSceneAPI" (
         }
     )
     uniform float newton:vbd:rigid:jointLinearStiffness = 100000 (
+        customData = {
+            string apiName = "vbdRigidJointLinearStiffness"
+        }
         doc = """Material stiffness for non-rod structural linear joint constraints.
 
         Values must be finite.
@@ -767,6 +915,7 @@ class "NewtonMPMSceneAPI" (
         token[] apiSchemaCanOnlyApplyTo = ["PhysicsScene"]
         string apiSchemaType = "singleApply"
         string className = "MPMSceneAPI"
+        string fileName = "mpmSceneAPI"
     }
     doc = """Provides configuration for an implicit Material Point Method (MPM) solver.
 
@@ -778,6 +927,9 @@ class "NewtonMPMSceneAPI" (
 )
 {
     uniform float newton:mpm:airDrag = -inf (
+        customData = {
+            string apiName = "mpmAirDrag"
+        }
         doc = """Numerical drag coefficient for background air.
 
         If `newton:mpm:airDrag` is set to `-inf`, the engine's default should
@@ -793,6 +945,9 @@ class "NewtonMPMSceneAPI" (
         }
     )
     uniform int newton:mpm:colliderBasisOrder = 2 (
+        customData = {
+            string apiName = "mpmColliderBasisOrder"
+        }
         doc = '''Polynomial order of the collider basis.
 
         This attribute is ignored when `newton:mpm:colliderBasisType` is
@@ -808,18 +963,27 @@ class "NewtonMPMSceneAPI" (
     )
     uniform token newton:mpm:colliderBasisType = "serendipity" (
         allowedTokens = ["linear", "trilinear", "bspline", "serendipity", "particle"]
+        customData = {
+            string apiName = "mpmColliderBasisType"
+        }
         doc = '''Basis family used to sample colliders.
 
         For the "particle" family, basis order and discontinuity are ignored
         and point capacity is engine-defined.'''
     )
     uniform bool newton:mpm:colliderDiscontinuousBasis = 0 (
+        customData = {
+            string apiName = "mpmColliderDiscontinuousBasis"
+        }
         doc = '''Whether the collider basis is discontinuous between grid cells.
 
         Ignored for the "particle" family and at order zero, where the basis is
         inherently discontinuous.'''
     )
     uniform float newton:mpm:criticalFraction = 0 (
+        customData = {
+            string apiName = "mpmCriticalFraction"
+        }
         doc = """Particle volume fraction below which the yield surface collapses.
 
         A value of zero disables the critical-fraction response.
@@ -834,6 +998,9 @@ class "NewtonMPMSceneAPI" (
         }
     )
     uniform int newton:mpm:gridPadding = 0 (
+        customData = {
+            string apiName = "mpmGridPadding"
+        }
         doc = """Number of empty cells allocated around the particle bounds.
 
         Range: [0, inf)
@@ -846,6 +1013,9 @@ class "NewtonMPMSceneAPI" (
     )
     uniform token newton:mpm:gridType = "sparse" (
         allowedTokens = ["sparse", "dense", "fixed"]
+        customData = {
+            string apiName = "mpmGridType"
+        }
         doc = '''Background-grid allocation strategy.
 
         "sparse" rebuilds a sparse grid as particles move, "dense" allocates a
@@ -853,9 +1023,15 @@ class "NewtonMPMSceneAPI" (
     )
     uniform token newton:mpm:integrationScheme = "pic" (
         allowedTokens = ["pic", "gimp"]
+        customData = {
+            string apiName = "mpmIntegrationScheme"
+        }
         doc = "Integration scheme controlling shape-function support."
     )
     uniform int newton:mpm:maxActiveCellCount = -1 (
+        customData = {
+            string apiName = "mpmMaxActiveCellCount"
+        }
         doc = """Maximum number of active grid cells.
 
         A positive value reserves persistent sparse-grid capacity and bounds
@@ -872,6 +1048,9 @@ class "NewtonMPMSceneAPI" (
     )
     uniform token[] newton:mpm:rheologySolvers = ["auto"] (
         allowedTokens = ["auto", "gauss-seidel", "gauss-seidel-soa", "gauss-seidel-batched", "jacobi", "conjugate-gradient", "conjugate-residual", "generalized-minimal-residual"]
+        customData = {
+            string apiName = "mpmRheologySolvers"
+        }
         doc = '''Ordered rheology solver sequence.
 
         A sequence with more than one entry warm-starts solvers from left to
@@ -879,6 +1058,9 @@ class "NewtonMPMSceneAPI" (
         basis and is resolved in place. At least one solver must be provided.'''
     )
     uniform int newton:mpm:strainBasisOrder = 0 (
+        customData = {
+            string apiName = "mpmStrainBasisOrder"
+        }
         doc = '''Polynomial order of the strain basis.
 
         This attribute is ignored when `newton:mpm:strainBasisType` is
@@ -894,18 +1076,27 @@ class "NewtonMPMSceneAPI" (
     )
     uniform token newton:mpm:strainBasisType = "linear" (
         allowedTokens = ["linear", "trilinear", "particle"]
+        customData = {
+            string apiName = "mpmStrainBasisType"
+        }
         doc = '''Basis family used to represent strain.
 
         For the "particle" family, basis order and discontinuity are ignored
         and point capacity is engine-defined.'''
     )
     uniform bool newton:mpm:strainDiscontinuousBasis = 0 (
+        customData = {
+            string apiName = "mpmStrainDiscontinuousBasis"
+        }
         doc = '''Whether the strain basis is discontinuous between grid cells.
 
         Ignored for the "particle" family and at order zero, where the basis is
         inherently discontinuous.'''
     )
     uniform float newton:mpm:tolerance = 0.0001 (
+        customData = {
+            string apiName = "mpmTolerance"
+        }
         doc = """Convergence tolerance for the rheology solver.
 
         Range: (0, inf)
@@ -918,9 +1109,15 @@ class "NewtonMPMSceneAPI" (
     )
     uniform token newton:mpm:transferScheme = "apic" (
         allowedTokens = ["apic", "pic"]
+        customData = {
+            string apiName = "mpmTransferScheme"
+        }
         doc = "Particle-grid transfer scheme."
     )
     uniform int newton:mpm:velocityBasisOrder = 1 (
+        customData = {
+            string apiName = "mpmVelocityBasisOrder"
+        }
         doc = """Polynomial order of the velocity basis.
 
         Grid velocity bases are always continuous.
@@ -936,9 +1133,15 @@ class "NewtonMPMSceneAPI" (
     )
     uniform token newton:mpm:velocityBasisType = "trilinear" (
         allowedTokens = ["trilinear", "bspline"]
+        customData = {
+            string apiName = "mpmVelocityBasisType"
+        }
         doc = "Basis family used to represent grid velocity."
     )
     uniform float newton:mpm:voxelSize = -inf (
+        customData = {
+            string apiName = "mpmVoxelSize"
+        }
         doc = """MPM background-grid voxel size.
 
         If `newton:mpm:voxelSize` is set to `-inf`, the engine's default should
@@ -961,12 +1164,11 @@ class "NewtonCollisionPipelineAPI" (
         token[] apiSchemaCanOnlyApplyTo = ["PhysicsScene"]
         string apiSchemaType = "singleApply"
         string className = "CollisionPipelineAPI"
+        string usdexExperimental = """The Newton collision pipeline schema is provisional. Attribute names,
+            defaults, and composition rules may change without notice in subsequent releases."""
     }
     doc = """Configures Newton's collision pipeline (broad phase, narrow phase
     buffer sizing, and contact generation policy) for a `PhysicsScene` prim.
-
-    EXPERIMENTAL: The Newton collision pipeline schema is provisional. Attribute names,
-    defaults, and composition rules may change without notice in subsequent releases.
 
     Buffer capacities, diagnostics, and gradient requirements describe the runtime 
     workload rather than the scene. Applications typically supply them at runtime 
@@ -978,6 +1180,9 @@ class "NewtonCollisionPipelineAPI" (
 {
     uniform token newton:collision:broadPhase = "explicit" (
         allowedTokens = ["nxn", "sap", "explicit"]
+        customData = {
+            string apiName = "collisionBroadPhase"
+        }
         doc = '''Broad phase candidate-pair generation strategy.
 
         "nxn": all-pairs broad phase with AABB overlap, group, and excluded-pair
@@ -987,6 +1192,9 @@ class "NewtonCollisionPipelineAPI" (
     )
     uniform token newton:collision:contactMatching = "disabled" (
         allowedTokens = ["disabled", "latest", "sticky"]
+        customData = {
+            string apiName = "collisionContactMatching"
+        }
         doc = """Frame-to-frame contact matching mode. One of \"disabled\",
         \"latest\", or \"sticky\".
 
@@ -1025,6 +1233,9 @@ class "NewtonCollisionPipelineAPI" (
         Defaults to \"disabled\"."""
     )
     uniform float newton:collision:contactMatchingNormalDotThreshold = 0.995 (
+        customData = {
+            string apiName = "collisionContactMatchingNormalDotThreshold"
+        }
         doc = '''Minimum dot product between old and new contact normals.
         Below this the contact is reported as broken even if the shape pair
         and position match.
@@ -1042,6 +1253,9 @@ class "NewtonCollisionPipelineAPI" (
         }
     )
     uniform float newton:collision:contactMatchingPosThreshold = 0.0005 (
+        customData = {
+            string apiName = "collisionContactMatchingPosThreshold"
+        }
         doc = """Maximum world-space distance between the previous and current
         contact midpoints for a match. Contacts that moved more than this
         between frames are considered broken. In sticky mode, this also
@@ -1063,6 +1277,9 @@ class "NewtonCollisionPipelineAPI" (
         }
     )
     uniform float newton:collision:contactReductionHashtableSizeFactor = 0.25 (
+        customData = {
+            string apiName = "collisionContactReductionHashtableSizeFactor"
+        }
         doc = """Multiplier applied to `newton:collision:maxTrianglePairs`
         when allocating the global contact reduction hashtable.
 
@@ -1077,6 +1294,9 @@ class "NewtonCollisionPipelineAPI" (
         }
     )
     uniform bool newton:collision:contactReport = 0 (
+        customData = {
+            string apiName = "collisionContactReport"
+        }
         doc = '''Allocate and populate per-frame contact-matching new/broken
         index and count outputs.
 
@@ -1084,6 +1304,9 @@ class "NewtonCollisionPipelineAPI" (
         mode.'''
     )
     uniform bool newton:collision:deterministic = 0 (
+        customData = {
+            string apiName = "collisionDeterministic"
+        }
         doc = '''Sort contacts after the narrow phase so that results are
         independent of GPU thread scheduling.
 
@@ -1097,6 +1320,9 @@ class "NewtonCollisionPipelineAPI" (
         generate deterministic contacts.'''
     )
     uniform bool newton:collision:enableRigidSoftFullSurfaceContact = 0 (
+        customData = {
+            string apiName = "collisionEnableRigidSoftFullSurfaceContact"
+        }
         doc = """Generate soft contacts over the full soft-mesh surface (edges
         and triangle interiors) against rigid shapes, in addition to the
         per-vertex (particle) contacts.
@@ -1106,6 +1332,9 @@ class "NewtonCollisionPipelineAPI" (
         contact; other solvers should raise on such contacts."""
     )
     uniform bool newton:collision:includeStaticKinematicPairs = 1 (
+        customData = {
+            string apiName = "collisionIncludeStaticKinematicPairs"
+        }
         doc = """Whether to generate contacts for static-kinematic and
         kinematic-kinematic shape pairs.
 
@@ -1113,6 +1342,9 @@ class "NewtonCollisionPipelineAPI" (
         filtered, regardless of this setting."""
     )
     uniform int newton:collision:maxRigidContacts = -1 (
+        customData = {
+            string apiName = "collisionMaxRigidContacts"
+        }
         doc = """Maximum rigid contact buffer capacity.
 
         If set to `-1`, the engine can use its own logic to determine the
@@ -1131,6 +1363,9 @@ class "NewtonCollisionPipelineAPI" (
         }
     )
     uniform int newton:collision:maxShapePairs = -1 (
+        customData = {
+            string apiName = "collisionMaxShapePairs"
+        }
         doc = '''Override for the broad-phase candidate-pair buffer capacity
         used by the "nxn" and "sap" `newton:collision:broadPhase`
         modes.
@@ -1149,6 +1384,9 @@ class "NewtonCollisionPipelineAPI" (
         }
     )
     uniform int newton:collision:maxSoftContacts = -1 (
+        customData = {
+            string apiName = "collisionMaxSoftContacts"
+        }
         doc = """Maximum soft contact buffer capacity.
 
         If `newton:collision:maxSoftContacts` is set to `-1`, the engine
@@ -1163,6 +1401,9 @@ class "NewtonCollisionPipelineAPI" (
         }
     )
     uniform float newton:collision:maxSpeculativeContactGap = -inf (
+        customData = {
+            string apiName = "collisionMaxSpeculativeContactGap"
+        }
         doc = """Upper bound on the velocity-based contact gap for speculative
         rigid contacts.
 
@@ -1183,6 +1424,9 @@ class "NewtonCollisionPipelineAPI" (
         }
     )
     uniform int newton:collision:maxTrianglePairs = -1 (
+        customData = {
+            string apiName = "collisionMaxTrianglePairs"
+        }
         doc = """Maximum number of triangle pairs allocated by the narrow phase
         for mesh and heightfield collisions.
 
@@ -1202,6 +1446,9 @@ class "NewtonCollisionPipelineAPI" (
         }
     )
     uniform bool newton:collision:reduceContacts = 1 (
+        customData = {
+            string apiName = "collisionReduceContacts"
+        }
         doc = """Whether to reduce contacts for mesh-mesh, mesh-convex,
         mesh-plane, heightfield-mesh, heightfield-convex, and heightfield-plane
         pairs. Also applies to pairs where both shapes have SDF and edge
@@ -1210,6 +1457,9 @@ class "NewtonCollisionPipelineAPI" (
     )
     uniform token newton:collision:requiresGrad = "inherit" (
         allowedTokens = ["inherit", "true", "false"]
+        customData = {
+            string apiName = "collisionRequiresGrad"
+        }
         doc = """Whether pipeline-generated soft contacts (and the deprecated
         automatic rigid-contact outputs) require gradients.
 
@@ -1217,6 +1467,9 @@ class "NewtonCollisionPipelineAPI" (
         simulation's gradient requirement is inherited."""
     )
     uniform float newton:collision:softContactGap = -inf (
+        customData = {
+            string apiName = "collisionSoftContactGap"
+        }
         doc = """Detection-only distance added to the per-particle radius for
         particle-shape (soft) contact queries.
 
@@ -1232,6 +1485,9 @@ class "NewtonCollisionPipelineAPI" (
         }
     )
     uniform bool newton:collision:verifyBuffers = 1 (
+        customData = {
+            string apiName = "collisionVerifyBuffers"
+        }
         doc = """Run a diagnostic kernel at the end of the narrow phase that
         prints warnings on any intermediate candidate-pair or final rigid
         contact buffer overflow."""
@@ -1251,6 +1507,9 @@ class "NewtonArticulationRootAPI" (
 )
 {
     uniform bool newton:jointsAddMobility = 0 (
+        customData = {
+            string apiName = "jointsAddMobility"
+        }
         doc = """Whether joints within this articulation add mobility or constrain it.
 
         When false (default), joints constrain degrees of freedom between
@@ -1264,6 +1523,9 @@ class "NewtonArticulationRootAPI" (
         by traversal order."""
     )
     bool newton:selfCollisionEnabled = 1 (
+        customData = {
+            string apiName = "selfCollisionEnabled"
+        }
         doc = """Whether self collisions should be enabled or disabled for the entire articulation.
 
         When disabled, this is equivalent to applying `PhysicsFilteredPairsAPI` relationships between all bodies in the articulation."""
@@ -1285,6 +1547,9 @@ class "NewtonJointAPI" (
 )
 {
     float newton:armature = 0 (
+        customData = {
+            string apiName = "armature"
+        }
         doc = """Additional diagonal inertia added to each degree of freedom,
         representing reflected inertia from co-rotating elements (gears,
         rotors, transmissions) and/or solver regularization.
@@ -1304,6 +1569,9 @@ class "NewtonJointAPI" (
         }
     )
     float newton:damping = 0 (
+        customData = {
+            string apiName = "damping"
+        }
         doc = """Passive velocity-proportional damping applied to each DOF.
 
         Produces a resistive effort proportional to joint velocity:
@@ -1321,6 +1589,9 @@ class "NewtonJointAPI" (
         }
     )
     float newton:friction = 0 (
+        customData = {
+            string apiName = "friction"
+        }
         doc = """Dry (Coulomb) friction effort opposing joint motion.
 
         A constant resistive effort that opposes the direction of motion,
@@ -1339,6 +1610,9 @@ class "NewtonJointAPI" (
         }
     )
     float newton:limitDamping = -inf (
+        customData = {
+            string apiName = "limitDamping"
+        }
         doc = """Damping of the joint limit spring.
 
         When a DOF's position exceeds the range defined by the joint limits,
@@ -1359,6 +1633,9 @@ class "NewtonJointAPI" (
         Units: effort * seconds / degrees (angular DOFs) or effort * seconds / distance (linear DOFs)."""
     )
     float newton:limitStiffness = -inf (
+        customData = {
+            string apiName = "limitStiffness"
+        }
         doc = """Stiffness of the joint limit spring.
 
         When a DOF's position exceeds the range defined by the joint limits,
@@ -1378,6 +1655,9 @@ class "NewtonJointAPI" (
         Units: effort / degrees (angular DOFs) or effort / distance (linear DOFs)."""
     )
     float newton:velocityLimit = inf (
+        customData = {
+            string apiName = "velocityLimit"
+        }
         doc = """Maximum allowable DOF velocity.
 
         The solver clamps each DOF's velocity to the range
@@ -1419,6 +1699,9 @@ class "NewtonMassAPI" (
 {
     double[] newton:inertia = [] (
         arraySizeConstraint = 6
+        customData = {
+            string apiName = "inertia"
+        }
         doc = """Symmetric 3x3 inertia tensor as 6 elements
         `[Ixx, Iyy, Izz, Ixy, Ixz, Iyz]` in the body's local frame.
 
@@ -1435,6 +1718,9 @@ class "NewtonMassAPI" (
     )
     uniform token newton:massModel = "solid" (
         allowedTokens = ["solid", "shell"]
+        customData = {
+            string apiName = "massModel"
+        }
         doc = """Controls how the shape's geometry contributes to implicit
         mass and inertia computation.
 
@@ -1456,6 +1742,9 @@ class "NewtonMassAPI" (
         controlled by `newton:shellThickness`."""
     )
     float newton:shellThickness = -inf (
+        customData = {
+            string apiName = "shellThickness"
+        }
         doc = '''Wall thickness for shell mass and inertia computation,
         measured inward from the outer surface of the shape.
 
@@ -1493,6 +1782,9 @@ class "NewtonCollisionAPI" (
 )
 {
     float newton:contactGap = -inf (
+        customData = {
+            string apiName = "contactGap"
+        }
         doc = """Additional contact detection gap.
 
         AABBs are expanded by this value and potential contact points get added into the solver
@@ -1511,6 +1803,9 @@ class "NewtonCollisionAPI" (
         }
     )
     float newton:contactMargin = 0 (
+        customData = {
+            string apiName = "contactMargin"
+        }
         doc = """Outward offset/inflation of the shape's surface for collision detection.
 
         Extends/inflates the effective collision surface outward by this amount. When two shapes collide,
@@ -1543,6 +1838,9 @@ class "NewtonMeshCollisionAPI" (
 )
 {
     uniform int newton:maxHullVertices = -1 (
+        customData = {
+            string apiName = "maxHullVertices"
+        }
         doc = '''Maximum number of vertices in the resulting convex hull approximation.
 
         This value is only relevant when `physics:approximation = "convexHull"`.
@@ -1565,6 +1863,7 @@ class "NewtonSDFCollisionAPI" (
         token[] apiSchemaCanOnlyApplyTo = ["Gprim"]
         string apiSchemaType = "singleApply"
         string className = "SDFCollisionAPI"
+        string fileName = "sdfCollisionAPI"
     }
     doc = """Configures SDF-based collision (and optional hydroelastic contact).
 
@@ -1580,6 +1879,9 @@ class "NewtonSDFCollisionAPI" (
 )
 {
     bool newton:hydroelasticEnabled = 0 (
+        customData = {
+            string apiName = "hydroelasticEnabled"
+        }
         doc = """Toggles hydroelastic contacts for this shape.
 
         When true, the shape participates in hydroelastic contact generation;
@@ -1587,6 +1889,9 @@ class "NewtonSDFCollisionAPI" (
         hydroelastic contacts to be generated."""
     )
     float newton:hydroelasticStiffness = 10000000000 (
+        customData = {
+            string apiName = "hydroelasticStiffness"
+        }
         doc = """Hydroelastic contact stiffness coefficient.
 
         Contact force is computed as: `force = k_eff * area * depth`, where
@@ -1603,6 +1908,9 @@ class "NewtonSDFCollisionAPI" (
         }
     )
     uniform int newton:sdfMaxResolution = 64 (
+        customData = {
+            string apiName = "sdfMaxResolution"
+        }
         doc = """Maximum dimension for the sparse SDF grid.
 
         Must be divisible by 8. If `newton:sdfTargetVoxelSize` is also authored,
@@ -1617,6 +1925,9 @@ class "NewtonSDFCollisionAPI" (
         }
     )
     uniform float newton:sdfNarrowBandInner = -0.1 (
+        customData = {
+            string apiName = "sdfNarrowBandInner"
+        }
         doc = """Inner (negative) narrow band distance for SDF computation.
 
         Range: (-inf, 0]
@@ -1628,6 +1939,9 @@ class "NewtonSDFCollisionAPI" (
         }
     )
     uniform float newton:sdfNarrowBandOuter = 0.1 (
+        customData = {
+            string apiName = "sdfNarrowBandOuter"
+        }
         doc = """Outer (positive) narrow band distance for SDF computation.
 
         Range: [0, inf)
@@ -1639,6 +1953,9 @@ class "NewtonSDFCollisionAPI" (
         }
     )
     uniform float newton:sdfPadding = -inf (
+        customData = {
+            string apiName = "sdfPadding"
+        }
         doc = """SDF AABB padding.
 
         Enlarges the SDF's bounding box beyond the mesh AABB by this distance,
@@ -1655,6 +1972,9 @@ class "NewtonSDFCollisionAPI" (
         }
     )
     uniform float newton:sdfTargetVoxelSize = -inf (
+        customData = {
+            string apiName = "sdfTargetVoxelSize"
+        }
         doc = """Target voxel size for the sparse SDF grid.
 
         When authored with a positive value, takes precedence over
@@ -1673,6 +1993,9 @@ class "NewtonSDFCollisionAPI" (
     )
     uniform token newton:sdfTextureFormat = "uint16" (
         allowedTokens = ["uint8", "uint16", "float32"]
+        customData = {
+            string apiName = "sdfTextureFormat"
+        }
         doc = '''Subgrid texture storage format for the SDF.
 
         `"uint16"` (default) stores subgrid voxels as 16-bit normalized textures
@@ -1714,6 +2037,9 @@ class "NewtonPointsDeformableSimAPI" (
 )
 {
     float[] newton:masses (
+        customData = {
+            string apiName = "masses"
+        }
         doc = """Per-point masses of the simulation geometry.
 
         When authored, the array length must match `points`. These values take
@@ -1738,6 +2064,9 @@ class "NewtonMaterialAPI" (
 )
 {
     float newton:contactAdhesion = -inf (
+        customData = {
+            string apiName = "contactAdhesion"
+        }
         doc = """Contact adhesion distance.
 
         When two surfaces are within this distance, an attractive force pulls them together.
@@ -1754,6 +2083,9 @@ class "NewtonMaterialAPI" (
         }
     )
     float newton:contactDamping = -inf (
+        customData = {
+            string apiName = "contactDamping"
+        }
         doc = """Normal damping of the contact response.
 
         Controls how much energy the material absorbs during contact. Higher values
@@ -1770,6 +2102,9 @@ class "NewtonMaterialAPI" (
         }
     )
     float newton:contactFrictionGain = -inf (
+        customData = {
+            string apiName = "contactFrictionGain"
+        }
         doc = """Gain of the tangential friction response.
 
         Friction force equals `contactFrictionGain * slip_velocity`, clamped to the
@@ -1787,6 +2122,9 @@ class "NewtonMaterialAPI" (
         }
     )
     float newton:contactStiffness = -inf (
+        customData = {
+            string apiName = "contactStiffness"
+        }
         doc = """Normal stiffness of the contact response.
 
         Controls how rigid or compliant the material feels on contact. Higher values
@@ -1803,6 +2141,9 @@ class "NewtonMaterialAPI" (
         }
     )
     float newton:rollingFriction = 0.0001 (
+        customData = {
+            string apiName = "rollingFriction"
+        }
         doc = """Rolling friction coefficient (resistance to rolling motion).
 
         Scales the normal force into a rolling one, and can be interpreted as the depth
@@ -1818,6 +2159,9 @@ class "NewtonMaterialAPI" (
         }
     )
     float newton:torsionalFriction = 0.005 (
+        customData = {
+            string apiName = "torsionalFriction"
+        }
         doc = """Torsional friction coefficient (resistance to spinning at a contact point).
 
         Scales the normal force into a torsional one, and can be interpreted as the
@@ -1839,6 +2183,7 @@ class "NewtonMPMMaterialAPI" (
         token[] apiSchemaCanOnlyApplyTo = ["Material"]
         string apiSchemaType = "singleApply"
         string className = "MPMMaterialAPI"
+        string fileName = "mpmMaterialAPI"
     }
     doc = """Provides constitutive parameters for an implicit MPM solver.
 
@@ -1848,6 +2193,9 @@ class "NewtonMPMMaterialAPI" (
 )
 {
     float newton:mpm:dilatancy = 0 (
+        customData = {
+            string apiName = "mpmDilatancy"
+        }
         doc = """Dilatancy coefficient coupling shear flow to volume change.
 
         Zero selects non-dilatant flow and one selects associated flow.
@@ -1862,6 +2210,9 @@ class "NewtonMPMMaterialAPI" (
         }
     )
     float newton:mpm:elasticDamping = 0 (
+        customData = {
+            string apiName = "mpmElasticDamping"
+        }
         doc = """Absolute elastic damping coefficient.
 
         Range: [0, inf)
@@ -1873,6 +2224,9 @@ class "NewtonMPMMaterialAPI" (
         }
     )
     float newton:mpm:hardening = 0 (
+        customData = {
+            string apiName = "mpmHardening"
+        }
         doc = """Isotropic hardening coefficient applied to the yield surface.
 
         Defines how quickly the yield surface expands and shrinks with the
@@ -1887,6 +2241,9 @@ class "NewtonMPMMaterialAPI" (
         }
     )
     float newton:mpm:hardeningRate = 1 (
+        customData = {
+            string apiName = "mpmHardeningRate"
+        }
         doc = """Plastic-volume update rate under compression.
 
         Range: [0, inf)
@@ -1898,6 +2255,9 @@ class "NewtonMPMMaterialAPI" (
         }
     )
     float newton:mpm:initialPlasticVolumeStrain = 1 (
+        customData = {
+            string apiName = "mpmInitialPlasticVolumeStrain"
+        }
         doc = """Initial plastic volume strain used by the hardening model.
 
         This is the determinant of the plastic deformation gradient. A value
@@ -1912,6 +2272,9 @@ class "NewtonMPMMaterialAPI" (
         }
     )
     float newton:mpm:internalFriction = 0.5 (
+        customData = {
+            string apiName = "mpmInternalFriction"
+        }
         doc = """Internal friction coefficient.
 
         This controls the MPM pressure-dependent yield response rather than
@@ -1926,6 +2289,9 @@ class "NewtonMPMMaterialAPI" (
         }
     )
     float newton:mpm:poissonsRatio = 0.3 (
+        customData = {
+            string apiName = "mpmPoissonsRatio"
+        }
         doc = """Poisson's ratio for the elastic response.
 
         Range: (-1, 0.5]
@@ -1938,6 +2304,9 @@ class "NewtonMPMMaterialAPI" (
         }
     )
     float newton:mpm:softeningRate = 1 (
+        customData = {
+            string apiName = "mpmSofteningRate"
+        }
         doc = """Plastic-volume update rate under expansion.
 
         Range: [0, inf)
@@ -1949,6 +2318,9 @@ class "NewtonMPMMaterialAPI" (
         }
     )
     float newton:mpm:tensileYieldRatio = 0 (
+        customData = {
+            string apiName = "mpmTensileYieldRatio"
+        }
         doc = """Ratio of tensile to compressive yield pressure.
 
         Range: [0, 1]
@@ -1961,6 +2333,9 @@ class "NewtonMPMMaterialAPI" (
         }
     )
     float newton:mpm:viscosity = 0 (
+        customData = {
+            string apiName = "mpmViscosity"
+        }
         doc = """Plastic viscosity.
 
         Range: [0, inf)
@@ -1972,6 +2347,9 @@ class "NewtonMPMMaterialAPI" (
         }
     )
     float newton:mpm:yieldPressure = -inf (
+        customData = {
+            string apiName = "mpmYieldPressure"
+        }
         doc = """Compressive pressure at which the material yields.
 
         If `newton:mpm:yieldPressure` is set to `-inf`, the engine's default
@@ -1986,6 +2364,9 @@ class "NewtonMPMMaterialAPI" (
         }
     )
     float newton:mpm:yieldStress = 0 (
+        customData = {
+            string apiName = "mpmYieldStress"
+        }
         doc = """Pressure-independent deviatoric yield stress.
 
         Added on top of the pressure-dependent yield stress defined by
@@ -2000,6 +2381,9 @@ class "NewtonMPMMaterialAPI" (
         }
     )
     float newton:mpm:youngsModulus = -inf (
+        customData = {
+            string apiName = "mpmYoungsModulus"
+        }
         doc = """Young's modulus.
 
         If `newton:mpm:youngsModulus` is set to `-inf`, the engine's default
@@ -2049,6 +2433,9 @@ class "NewtonCurvesDeformableMaterialAPI" (
 )
 {
     float newton:curvesBendDamping = -inf (
+        customData = {
+            string apiName = "curvesBendDamping"
+        }
         doc = """Newton bend damping for curve deformables.
 
         Damps the bend mode whose stiffness is `physics:curvesBendStiffness`.
@@ -2064,6 +2451,9 @@ class "NewtonCurvesDeformableMaterialAPI" (
         }
     )
     float newton:curvesShearDamping = -inf (
+        customData = {
+            string apiName = "curvesShearDamping"
+        }
         doc = """Newton transverse shear damping for curve deformables.
 
         Damps the shear mode whose stiffness is `physics:curvesShearStiffness`.
@@ -2079,6 +2469,9 @@ class "NewtonCurvesDeformableMaterialAPI" (
         }
     )
     float newton:curvesStretchDamping = -inf (
+        customData = {
+            string apiName = "curvesStretchDamping"
+        }
         doc = """Newton stretch damping for curve deformables.
 
         Damps the stretch mode whose stiffness is `physics:curvesStretchStiffness`.
@@ -2094,6 +2487,9 @@ class "NewtonCurvesDeformableMaterialAPI" (
         }
     )
     float newton:curvesTwistDamping = -inf (
+        customData = {
+            string apiName = "curvesTwistDamping"
+        }
         doc = """Newton twist damping for curve deformables.
 
         Damps the twist mode whose stiffness is `physics:curvesTwistStiffness`.
@@ -2133,6 +2529,9 @@ class "NewtonMimicAPI" (
 )
 {
     float newton:mimicCoef0 = 0 (
+        customData = {
+            string apiName = "mimicCoef0"
+        }
         doc = """Offset added after scaling the leader joint's position/angle.
 
         In the mimic equation which constrains the joint DOFs, `joint0 = coef0 + coef1 * joint1`,
@@ -2142,6 +2541,9 @@ class "NewtonMimicAPI" (
         Units: distance or degrees (matches the joint type for single-DOF joints)"""
     )
     float newton:mimicCoef1 = 1 (
+        customData = {
+            string apiName = "mimicCoef1"
+        }
         doc = """Scale factor applied to the leader joint's position/angle.
 
         In the mimic equation which constrains the joint DOFs, `joint0 = coef0 + coef1 * joint1`,
@@ -2154,11 +2556,17 @@ class "NewtonMimicAPI" (
         Units: dimensionless"""
     )
     bool newton:mimicEnabled = 1 (
+        customData = {
+            string apiName = "mimicEnabled"
+        }
         doc = """Whether the mimic constraint is active.
 
         When disabled, the follower joint moves independently, as though the mimic constraint was not applied."""
     )
     rel newton:mimicJoint (
+        customData = {
+            string apiName = "mimicJoint"
+        }
         doc = """Joint that will be mimicked.
 
         Must be the same joint type as the joint this API is applied to."""
@@ -2168,11 +2576,10 @@ class "NewtonMimicAPI" (
 class NewtonActuator "NewtonActuator" (
     customData = {
         string className = "Actuator"
+        string usdexExperimental = """The Newton actuator schema family is provisional. Attribute names,
+            defaults, and composition rules may change without notice in subsequent releases."""
     }
     doc = """Defines a physical actuator that computes effort to apply to a joint.
-
-    EXPERIMENTAL: The Newton actuator schema family is provisional. Attribute names,
-    defaults, and composition rules may change without notice in subsequent releases.
 
     An actuator computes effort (i.e. force/torque for linear/rotational actuators) to apply
     to a `PhysicsRevoluteJoint` or `PhysicsPrismaticJoint` specified via the `newton:targets`
@@ -2195,6 +2602,9 @@ class NewtonActuator "NewtonActuator" (
 )
 {
     rel newton:targets (
+        customData = {
+            string apiName = "targets"
+        }
         doc = """The joint driven by this actuator.
 
         The relationship must be authored. Parsers should raise an error if no target
@@ -2228,6 +2638,9 @@ class "NewtonActuatorDelayAPI" (
 )
 {
     int newton:delaySteps = 1 (
+        customData = {
+            string apiName = "delaySteps"
+        }
         doc = """Number of actuator timesteps to delay commanded inputs.
 
         A value of 0 disables command input delay.
@@ -2272,6 +2685,7 @@ class "NewtonPDControlAPI" (
         token[] apiSchemaCanOnlyApplyTo = ["NewtonActuator"]
         string apiSchemaType = "singleApply"
         string className = "PDControlAPI"
+        string fileName = "pdControlAPI"
     }
     doc = """Stateless PD (Proportional-Derivative) controller.
 
@@ -2280,12 +2694,18 @@ class "NewtonPDControlAPI" (
 )
 {
     float newton:constEffort = 0 (
+        customData = {
+            string apiName = "constEffort"
+        }
         doc = """Constant bias effort added to the controller output (in joint space).
 
         Range: (-inf, inf)
         Units: force or torque"""
     )
     float newton:kd = 0 (
+        customData = {
+            string apiName = "kd"
+        }
         doc = """Derivative gain (in joint space).
 
         Multiplied by velocity error (target_vel - current_vel) to produce
@@ -2300,6 +2720,9 @@ class "NewtonPDControlAPI" (
         }
     )
     float newton:kp = 0 (
+        customData = {
+            string apiName = "kp"
+        }
         doc = """Proportional gain (in joint space).
 
         Multiplied by position error (target_pos - current_pos) to produce
@@ -2321,6 +2744,7 @@ class "NewtonPIDControlAPI" (
         token[] apiSchemaCanOnlyApplyTo = ["NewtonActuator"]
         string apiSchemaType = "singleApply"
         string className = "PIDControlAPI"
+        string fileName = "pidControlAPI"
     }
     doc = """Stateful PID (Proportional-Integral-Derivative) controller.
 
@@ -2332,12 +2756,18 @@ class "NewtonPIDControlAPI" (
 )
 {
     float newton:constEffort = 0 (
+        customData = {
+            string apiName = "constEffort"
+        }
         doc = """Constant bias effort added to the controller output (in joint space).
 
         Range: (-inf, inf)
         Units: force or torque"""
     )
     float newton:integralMax = inf (
+        customData = {
+            string apiName = "integralMax"
+        }
         doc = """Anti-windup limit for the integral term.
 
         The accumulated integral is clamped to [-integralMax, +integralMax]
@@ -2352,6 +2782,9 @@ class "NewtonPIDControlAPI" (
         }
     )
     float newton:kd = 0 (
+        customData = {
+            string apiName = "kd"
+        }
         doc = """Derivative gain (in joint space).
 
         Multiplied by velocity error (target_vel - current_vel) to produce
@@ -2366,6 +2799,9 @@ class "NewtonPIDControlAPI" (
         }
     )
     float newton:ki = 0 (
+        customData = {
+            string apiName = "ki"
+        }
         doc = """Integral gain.
 
         Multiplied by the accumulated position error integral to eliminate
@@ -2380,6 +2816,9 @@ class "NewtonPIDControlAPI" (
         }
     )
     float newton:kp = 0 (
+        customData = {
+            string apiName = "kp"
+        }
         doc = """Proportional gain (in joint space).
 
         Multiplied by position error (target_pos - current_pos) to produce
@@ -2413,6 +2852,9 @@ class "NewtonNeuralControlAPI" (
 )
 {
     asset newton:modelPath (
+        customData = {
+            string apiName = "modelPath"
+        }
         doc = "Path to the pre-trained neural model file (e.g. TorchScript .pt)."
     )
 }
@@ -2452,6 +2894,9 @@ class "NewtonMaxEffortClampingAPI" (
 )
 {
     float newton:maxEffort = inf (
+        customData = {
+            string apiName = "maxEffort"
+        }
         doc = """Maximum output effort limit (in joint space).
 
         The actuator output is clamped to the range [-maxEffort, +maxEffort].
@@ -2472,6 +2917,7 @@ class "NewtonDCMotorClampingAPI" (
         token[] apiSchemaCanOnlyApplyTo = ["NewtonActuator"]
         string apiSchemaType = "singleApply"
         string className = "DCMotorClampingAPI"
+        string fileName = "dcMotorClampingAPI"
     }
     doc = """DC motor four-quadrant effort clamp.
 
@@ -2487,6 +2933,9 @@ class "NewtonDCMotorClampingAPI" (
 )
 {
     float newton:maxMotorEffort = inf (
+        customData = {
+            string apiName = "maxMotorEffort"
+        }
         doc = """Effort limit for the effort-speed curve (in joint space).
 
         Caps the velocity-dependent effort envelope.
@@ -2500,6 +2949,9 @@ class "NewtonDCMotorClampingAPI" (
         }
     )
     float newton:saturationEffort = inf (
+        customData = {
+            string apiName = "saturationEffort"
+        }
         doc = """Peak motor effort at stall (zero velocity).
 
         This is the maximum effort the motor can produce when not spinning,
@@ -2514,6 +2966,9 @@ class "NewtonDCMotorClampingAPI" (
         }
     )
     float newton:velocityLimit = inf (
+        customData = {
+            string apiName = "velocityLimit"
+        }
         doc = """Maximum no-load joint velocity for the effort-speed curve.
 
         At this velocity, the motor can produce zero effort in the direction
@@ -2552,6 +3007,9 @@ class "NewtonPositionBasedClampingAPI" (
 )
 {
     float[] newton:lookupEfforts = [] (
+        customData = {
+            string apiName = "lookupEfforts"
+        }
         doc = """Maximum output effort values corresponding to each entry in `newton:lookupPositions`.
 
         Must be the same length as `newton:lookupPositions`.
@@ -2559,6 +3017,9 @@ class "NewtonPositionBasedClampingAPI" (
         Units: force or torque"""
     )
     float[] newton:lookupPositions = [] (
+        customData = {
+            string apiName = "lookupPositions"
+        }
         doc = """Sorted joint positions for the effort lookup table.
 
         Must be monotonically increasing and the same length as `newton:lookupEfforts`.
