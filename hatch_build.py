@@ -7,7 +7,7 @@ from hatchling.builders.hooks.plugin.interface import BuildHookInterface
 
 
 class SchemaBuildHook(BuildHookInterface):
-    """Generates the schema plugin from newton_usd_schemas/newton/schema.usda, for every build and editable install."""
+    """Generates the schema plugin from newton_usd_schemas/resources/newton/schema.usda, for every build and editable install."""
 
     PLUGIN_NAME = "custom"
 
@@ -18,6 +18,6 @@ class SchemaBuildHook(BuildHookInterface):
             # usd-exchange has no wheels for some platforms, such as macOS, which build the generated files in the repository
             return
 
-        package = pathlib.Path(self.root) / "newton_usd_schemas"
-        if genSchema(package / "newton" / "schema.usda", package, quiet=True) != 0:
-            raise RuntimeError("usdexGenSchema failed to generate the schema plugin from newton_usd_schemas/newton/schema.usda")
+        resources = pathlib.Path(self.root) / "newton_usd_schemas" / "resources"
+        if genSchema(resources / "newton" / "schema.usda", resources, quiet=True) != 0:
+            raise RuntimeError("usdexGenSchema failed to generate the schema plugin from newton_usd_schemas/resources/newton/schema.usda")

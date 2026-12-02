@@ -13,4 +13,4 @@ except ImportError:  # pragma: no cover
     raise ImportError("OpenUSD python modules must be installed to use newton_usd_schemas")  # pragma: no cover
 
 # register the newton schema plugin
-Plug.Registry().RegisterPlugins([(pathlib.Path(__file__).parent).absolute().as_posix()])
+Plug.Registry().RegisterPlugins([(pathlib.Path(__file__).parent / "resources").absolute().as_posix()])
