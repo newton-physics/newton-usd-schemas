@@ -111,6 +111,20 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 - Run tests: `uv run --group dev poe test`
 - Run auto-formatters: `uv run --group dev poe format`
 
+## Changing Schemas
+
+The schemas are defined in `schema/schema.usda`. The plugin, `newton_usd_schemas/generatedSchema.usda` and `newton_usd_schemas/plugInfo.json`, is generated from it by `usdexGenSchema`, which runs OpenUSD's `usdGenSchema` as bundled with the [OpenUSD Exchange SDK](https://docs.omniverse.nvidia.com/usd/code-docs/usd-exchange-sdk/latest/docs/schema-development.html). Change `schema/schema.usda`, never the generated files, and then regenerate them:
+
+```bash
+uv run --group dev poe generate-schema
+```
+
+`poe format` regenerates them too, and `poe lint` checks that they are current. Both run `usdexGenSchema` in an environment of its own through `uvx`, as the `usd-exchange` wheel bundles its own OpenUSD, so they need a platform that `usd-exchange` publishes wheels for, which does not include macOS.
+
+When adding a schema, set its `className` customData to its name without the `Newton` prefix, e.g. `string className = "SceneAPI"` for `NewtonSceneAPI`, so that its TfType is named `NewtonPhysics<Name>`, as the others are.
+
+`usdGenSchema` does not keep the full `doc` of a schema or property in `generatedSchema.usda`, as for any OpenUSD schema. It keeps the first sentence as `userDocBrief` customData instead, which applications may show to users, so write the first sentence of each `doc` to stand on its own. To brief it differently, author `userDocBrief` in its customData.
+
 ## Testing
 
 The unittests can be run in several ways:
