@@ -25,10 +25,11 @@
 - Added `NewtonCurrentDutyClampingAPI`, the current and duty limits of the firmware of a servo, with `newton:maxCurrent` and `newton:maxDuty`
   - The current limit uses the firmware estimates `newton:ktEstimate` and `newton:resistanceEstimate`, by default the motor's `newton:kt` and `newton:resistance`, and the motor's supply voltage (`newton:voltageSource = "input"`) or `newton:nominalVoltage` (`"nominal"`). It is skipped at or below `newton:minVoltage`.
   - `NewtonPDControlAPI` with `newton:outputSpace = "duty"`, `newton:kp` set to the firmware gain times the error gain and `newton:kd = 0`, `NewtonCurrentDutyClampingAPI` and `NewtonDCMotorAPI` together model a BAM voltage-controlled servo without friction; its command delay is authored with `NewtonActuatorDelayAPI` and its armature on the joint.
-- Added `NewtonSupply`, an abstract base for supplies such as batteries shared by the motors of several actuators, and `NewtonConstantResistanceBattery`, a battery modeled as an ideal voltage source behind a constant internal resistance with `newton:nominalVoltage`, `newton:resistance` and `newton:minVoltage`
+- Added `NewtonSupply`, an abstract base for supplies shared by the motors of several actuators, with `newton:busTimeConstant`, and `NewtonDCSource`, an ideal voltage source behind a constant series resistance with `newton:nominalVoltage` and `newton:resistance`
   - Actuators draw from a supply with the new `newton:supply` relationship on `NewtonActuator`.
   - Motors that provide a supply voltage, such as `NewtonDCMotorAPI`, use the supply's voltage instead of `newton:vin`.
-  - Consumers update the battery voltage once per step, after the actuators, so motors use the voltage computed from the previous step's currents.
+  - Consumers update the supply voltage once per step, after the actuators, so motors use the voltage computed from the previous step's currents.
+  - A net regenerative current raises the voltage of a `NewtonDCSource` above `newton:nominalVoltage`.
 - `NewtonMimicAPI` should only be applied to a single-DOF joint, a `PhysicsRevoluteJoint` or `PhysicsPrismaticJoint`, as its behavior on other joints is undefined. The validators now report it on other joints as a warning.
 
 ## Documentation

@@ -77,34 +77,34 @@ class TestNewtonSupply(unittest.TestCase):
         self.assertIsNone(Usd.SchemaRegistry().FindConcretePrimDefinition("NewtonSupply"))
 
 
-class TestNewtonConstantResistanceBattery(unittest.TestCase):
+class TestNewtonDCSource(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
-        self.prim: Usd.Prim = self.stage.DefinePrim("/Battery", "NewtonConstantResistanceBattery")
+        self.prim: Usd.Prim = self.stage.DefinePrim("/Source", "NewtonDCSource")
 
     def test_typed_schema_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsConstantResistanceBattery")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsConstantResistanceBattery")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsConstantResistanceBattery")
-        self.assertEqual(schema_type, "NewtonConstantResistanceBattery")
+        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsDCSource")
+        self.assertEqual(plug_type.typeName, "NewtonPhysicsDCSource")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsDCSource")
+        self.assertEqual(schema_type, "NewtonDCSource")
 
-    def test_prim_is_battery(self):
-        self.assertEqual(self.prim.GetTypeName(), "NewtonConstantResistanceBattery")
+    def test_prim_is_supply(self):
+        self.assertEqual(self.prim.GetTypeName(), "NewtonDCSource")
         self.assertTrue(self.prim.IsValid())
         self.assertTrue(self.prim.IsA("NewtonSupply"))
 
     def test_not_imageable(self):
         self.assertFalse(self.prim.IsA(UsdGeom.Imageable))
-        definition = Usd.SchemaRegistry().FindConcretePrimDefinition("NewtonConstantResistanceBattery")
+        definition = Usd.SchemaRegistry().FindConcretePrimDefinition("NewtonDCSource")
         self.assertIsNotNone(definition)
         self.assertEqual(
             sorted(definition.GetPropertyNames()),
-            ["newton:minVoltage", "newton:nominalVoltage", "newton:resistance"],
+            ["newton:busTimeConstant", "newton:nominalVoltage", "newton:resistance"],
         )
 
-    def test_bbox_cache_skips_battery(self):
+    def test_bbox_cache_skips_source(self):
         root = self.stage.DefinePrim("/World", "Xform")
-        self.stage.DefinePrim("/World/Battery", "NewtonConstantResistanceBattery")
+        self.stage.DefinePrim("/World/Source", "NewtonDCSource")
         cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), [UsdGeom.Tokens.default_])
         self.assertTrue(cache.ComputeWorldBound(root).GetRange().IsEmpty())
 
@@ -138,20 +138,23 @@ class TestNewtonConstantResistanceBattery(unittest.TestCase):
             self.assertAlmostEqual(hard.GetMinimum(), 0.0)
             self.assertIsNone(hard.GetMaximum())
 
-    def test_min_voltage(self):
-        attr = self.prim.GetAttribute("newton:minVoltage")
+    def test_bus_time_constant(self):
+        attr = self.prim.GetAttribute("newton:busTimeConstant")
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
-        self.assertTrue(attr.Set(9.0))
+        self.assertTrue(attr.Set(0.02))
         self.assertTrue(attr.HasAuthoredValue())
-        self.assertAlmostEqual(attr.Get(), 9.0, places=6)
+        self.assertAlmostEqual(attr.Get(), 0.02, places=6)
 
         if USD_HAS_LIMITS:
             hard = attr.GetHardLimits()
             self.assertTrue(hard.IsValid())
             self.assertAlmostEqual(hard.GetMinimum(), 0.0)
             self.assertIsNone(hard.GetMaximum())
+
+    def test_min_voltage_removed(self):
+        self.assertFalse(self.prim.HasAttribute("newton:minVoltage"))
 
 
 class TestNewtonActuatorDelayAPI(unittest.TestCase):

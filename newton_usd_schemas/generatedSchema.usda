@@ -2165,8 +2165,8 @@ class NewtonActuator "NewtonActuator" (
     `NewtonDCMotorAPI`). With a motor, the control law must output a duty (`newton:outputSpace = "duty"`),
     and the motor turns it into the effort of the motor. Effort clamping must not be combined with a motor.
 
-    The motor of an actuator may draw from a supply shared with other actuators, e.g. a battery
-    such as `NewtonConstantResistanceBattery`, via the `newton:supply` relationship.
+    The motor of an actuator may draw from a supply shared with other actuators, e.g. a
+    `NewtonDCSource`, via the `newton:supply` relationship.
 
     Note: Newton actuators use radians, diverging from `UsdPhysicsDriveAPI` which uses degrees.
     Actuator attributes are also documented in joint space, though this is not enforced,
@@ -2192,7 +2192,7 @@ class NewtonActuator "NewtonActuator" (
         doc = """The supply this actuator draws from, e.g. a battery.
 
         The relationship is optional. Only the first target is honored, and it must
-        identify a prim derived from `NewtonSupply` (e.g. `NewtonConstantResistanceBattery`).
+        identify a prim derived from `NewtonSupply` (e.g. `NewtonDCSource`).
         Parsers should raise an error if it does not. The supply type defines which actuators
         may target it.
         """
@@ -2206,44 +2206,61 @@ class "NewtonSupply" (
     defaults, and composition rules may change without notice in subsequent releases.
 
     A supply is defined by a prim of a concrete type derived from `NewtonSupply` (e.g.
-    `NewtonConstantResistanceBattery`), which determines the supply model.
+    `NewtonDCSource`), which determines the supply model.
 
     An actuator draws from a supply by targeting it with its `newton:supply` relationship.
-    The supply type defines how the supply affects its actuators and which actuators may
-    draw from it.
-    """
-)
-{
-}
+    The supply provides the supply voltage of the motors of its actuators: motors that read a
+    supply voltage (e.g. `NewtonDCMotorAPI`) use the voltage of the supply instead of their own.
+    Only actuators whose motor models the current it draws from the supply (e.g.
+    `NewtonDCMotorAPI`) may draw from a supply. Parsers should raise an error for other
+    actuators that target one.
 
-class NewtonConstantResistanceBattery "NewtonConstantResistanceBattery" (
-    doc = """Battery modeled as an ideal voltage source behind a constant internal resistance.
-
-    The battery provides the supply voltage of the motors of its actuators: motors that read a
-    supply voltage (e.g. `NewtonDCMotorAPI`) use the battery's voltage instead of their own.
-    Only actuators whose motor models the current it draws from the battery (e.g.
-    `NewtonDCMotorAPI`) may draw from this battery. Parsers should raise an error for
-    other actuators that target one.
-
-    As in [BAM](https://github.com/Rhoban/bam), the voltage drops with the total current of
-    the actuators that draw from the battery:
-
-        `voltage = max(nominalVoltage - resistance * max(0, sum(I)), minVoltage)`
-
-    `I` is the current an actuator's motor draws from the battery, e.g. `clamp(duty, -1, 1) * current`
-    with the motor `current` of `NewtonDCMotorAPI` (0 while the supply voltage is 0), since the battery
-    supplies the motor current only during the on-time of the duty cycle. It is signed: a regenerating actuator returns current and offsets
-    the others, but the voltage never rises above `newton:nominalVoltage`.
+    The supply type defines the settled voltage of the supply under the total current
+    `sum(I)` of the actuators that draw from it. `I` is the current an actuator's motor draws
+    from the supply, e.g. `clamp(duty, -1, 1) * current` with the motor `current` of
+    `NewtonDCMotorAPI` (0 while the supply voltage is 0), since the supply provides the motor
+    current only during the on-time of the duty cycle. It is signed: a regenerating actuator
+    returns current and offsets the others.
 
     The voltage is not updated by the actuators themselves: consumers update it once per
     step, after the actuators have stepped, so the voltage used at a step is computed from
-    the currents of the previous step. At the first step and after a reset, the voltage is
-    `newton:nominalVoltage`.
+    the currents of the previous step. The voltage of the supply follows its settled voltage
+    behind a first-order lag of time constant `newton:busTimeConstant`, and is never negative.
+    At the first step and after a reset, it is the voltage of the supply without load.
+    """
+)
+{
+    float newton:busTimeConstant = 0 (
+        doc = """Time constant of the first-order lag between the settled voltage of the supply and
+        the voltage its actuators read, e.g. of a capacitor across the output. 0 disables the lag.
 
-    This feedback loop settles only while the battery resistance is small enough. For
+        Range: [0, inf)
+        Units: seconds"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+}
+
+class NewtonDCSource "NewtonDCSource" (
+    doc = """Linear DC source: an ideal voltage source behind a constant series resistance, e.g. a
+    bench supply or a tether.
+
+    As in [BAM](https://github.com/Rhoban/bam), the settled voltage drops with the total current of
+    the actuators that draw from the source:
+
+        `voltage = nominalVoltage - resistance * sum(I)`
+
+    A net regenerative current raises the voltage above `newton:nominalVoltage`. The source
+    never disconnects. A capacitor of capacitance `C` across its output is authored as
+    `newton:busTimeConstant = resistance * C`.
+
+    This feedback loop settles only while the source resistance is small enough. For
     `NewtonDCMotorAPI` actuators with a duty control law and
-    `NewtonCurrentDutyClampingAPI` without an active current limit, it settles while
-    `resistance * sum(maxDuty^2 / r) < 1`, where `resistance` is the battery's
+    `NewtonCurrentDutyClampingAPI` without an active current limit, and without a bus lag, it
+    settles while `resistance * sum(maxDuty^2 / r) < 1`, where `resistance` is the source's
     `newton:resistance` and `r` is each actuator's motor `newton:resistance`. Above that
     bound, or while a current limit is active, the voltage may oscillate instead of
     converging."""
@@ -2252,8 +2269,7 @@ class NewtonConstantResistanceBattery "NewtonConstantResistanceBattery" (
     float newton:nominalVoltage (
         doc = """Supply voltage without load.
 
-        Must be authored. Parsers should raise an error if it is missing. Must not be less than
-        `newton:minVoltage`.
+        Must be authored. Parsers should raise an error if it is missing.
 
         Range: [0, inf)
         Units: volt"""
@@ -2265,7 +2281,7 @@ class NewtonConstantResistanceBattery "NewtonConstantResistanceBattery" (
     )
 
     float newton:resistance = 0 (
-        doc = """Internal resistance of the battery and its wiring.
+        doc = """Series resistance of the source and its wiring.
 
         Range: [0, inf)
         Units: ohm"""
@@ -2276,13 +2292,12 @@ class NewtonConstantResistanceBattery "NewtonConstantResistanceBattery" (
         }
     )
 
-    float newton:minVoltage = 0 (
-        doc = """Lower bound of the supply voltage under load.
-
-        Must not exceed `newton:nominalVoltage`.
+    float newton:busTimeConstant = 0 (
+        doc = """Time constant of the first-order lag between the settled voltage of the supply and
+        the voltage its actuators read, e.g. of a capacitor across the output. 0 disables the lag.
 
         Range: [0, inf)
-        Units: volt"""
+        Units: seconds"""
         limits = {
             dictionary hard = {
                 float minimum = 0
@@ -2855,7 +2870,7 @@ class NewtonDCMotorAPI "NewtonDCMotorAPI" (
     applied.
 
     The motor provides the supply voltage `V`: `newton:vin`, or the voltage of the supply the
-    actuator draws from if that supply provides one (e.g. `NewtonConstantResistanceBattery`).
+    actuator draws from (e.g. `NewtonDCSource`).
     The actuator then draws the current `clamp(duty, -1, 1) * current` from the supply.
 
     For a BAM fit, `newton:kt` and `newton:resistance` are the fit's `kt` and `R`, and
@@ -2898,8 +2913,7 @@ class NewtonDCMotorAPI "NewtonDCMotorAPI" (
     )
 
     float newton:vin (
-        doc = """Supply voltage, unless the actuator draws from a supply that provides its
-        voltage (e.g. `NewtonConstantResistanceBattery`).
+        doc = """Supply voltage, unless the actuator draws from a supply (e.g. `NewtonDCSource`).
 
         Range: (0, inf)
         Units: volt"""
