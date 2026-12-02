@@ -180,7 +180,6 @@ class TestNewtonBattery(unittest.TestCase):
         self.assertEqual(
             sorted(definition.GetPropertyNames()),
             [
-                "newton:busTimeConstant",
                 "newton:capacity",
                 "newton:coulombicEfficiency",
                 "newton:initialStateOfCharge",
@@ -341,21 +340,6 @@ class TestNewtonBattery(unittest.TestCase):
             self.assertTrue(hard.IsValid())
             self.assertAlmostEqual(hard.GetMinimum(), 0.0)
             self.assertAlmostEqual(hard.GetMaximum(), 1.0)
-
-    def test_bus_time_constant(self):
-        attr = self.prim.GetAttribute("newton:busTimeConstant")
-        self.assertFalse(attr.HasAuthoredValue())
-        self.assertAlmostEqual(attr.Get(), 0.0)
-
-        self.assertTrue(attr.Set(0.02))
-        self.assertTrue(attr.HasAuthoredValue())
-        self.assertAlmostEqual(attr.Get(), 0.02, places=6)
-
-        if USD_HAS_LIMITS:
-            hard = attr.GetHardLimits()
-            self.assertTrue(hard.IsValid())
-            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
-            self.assertIsNone(hard.GetMaximum())
 
 
 class TestNewtonActuatorDelayAPI(unittest.TestCase):

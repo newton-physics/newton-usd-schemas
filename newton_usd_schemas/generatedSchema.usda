@@ -2224,24 +2224,17 @@ class "NewtonSupply" (
 
     The voltage is not updated by the actuators themselves: consumers update it once per
     step, after the actuators have stepped, so the voltage used at a step is computed from
-    the currents of the previous step. The voltage of the supply follows its settled voltage
-    behind a first-order lag of time constant `newton:busTimeConstant`, and is never negative.
-    At the first step and after a reset, it is the voltage of the supply without load.
+    the currents of the previous step. Since those currents depend on the voltage, consumers
+    should solve the voltage together with that dependence, so that it settles whatever the
+    resistance of the supply while the solved voltage is positive: with `G` the sum over the actuators of the slope of `I` over the
+    supply voltage (`duty^2 / resistance` for `NewtonDCMotorAPI` at a fixed duty) and `V0` the
+    voltage the actuators read, a supply that settles at `Vs - R * sum(I)` is at
+    `(Vs - R * sum(I) + R * G * V0) / (1 + R * G)`. This is approximate while a current limit
+    acts on the duty. The voltage is never negative. At the first step and after a reset, it
+    is the voltage of the supply without load.
     """
 )
 {
-    float newton:busTimeConstant = 0 (
-        doc = """Time constant of the first-order lag between the settled voltage of the supply and
-        the voltage its actuators read. 0 disables the lag.
-
-        Range: [0, inf)
-        Units: seconds"""
-        limits = {
-            dictionary hard = {
-                float minimum = 0
-            }
-        }
-    )
 }
 
 class NewtonDCSource "NewtonDCSource" (
@@ -2254,16 +2247,9 @@ class NewtonDCSource "NewtonDCSource" (
         `voltage = nominalVoltage - resistance * sum(I)`
 
     A net regenerative current raises the voltage above `newton:nominalVoltage`. The source
-    never disconnects. A capacitor of capacitance `C` across its output is authored as
-    `newton:busTimeConstant = resistance * C`.
-
-    This feedback loop settles only while the source resistance is small enough. For
-    `NewtonDCMotorAPI` actuators with a duty control law and
-    `NewtonCurrentDutyClampingAPI` without an active current limit, and without a bus lag, it
-    settles while `resistance * sum(maxDuty^2 / r) < 1`, where `resistance` is the source's
-    `newton:resistance` and `r` is each actuator's motor `newton:resistance`. Above that
-    bound, or while a current limit is active, the voltage may oscillate instead of
-    converging."""
+    never disconnects. Its voltage follows the settled voltage behind a first-order lag of time
+    constant `newton:busTimeConstant`: a capacitor of capacitance `C` across its output is
+    authored as `newton:busTimeConstant = resistance * C`."""
 )
 {
     float newton:nominalVoltage (
@@ -2293,7 +2279,7 @@ class NewtonDCSource "NewtonDCSource" (
     )
 
     float newton:busTimeConstant = 0 (
-        doc = """Time constant of the first-order lag between the settled voltage of the supply and
+        doc = """Time constant of the first-order lag between the settled voltage of the source and
         the voltage its actuators read. 0 disables the lag.
 
         Range: [0, inf)
@@ -2332,10 +2318,7 @@ class NewtonBattery "NewtonBattery" (
     above `newton:maxVoltage`, or when it runs empty while discharging. A disconnected battery
     supplies 0 volt until it is reset. At the first step and after a reset, the state of
     charge is `newton:initialStateOfCharge`, the polarization voltages are 0 and the voltage
-    is `ocv(initialStateOfCharge)`.
-
-    `newton:busTimeConstant` lags only the voltage the actuators read: the state of charge,
-    the polarization voltages and the disconnection follow the cell current without lag."""
+    is `ocv(initialStateOfCharge)`."""
 )
 {
     float newton:capacity (
@@ -2456,19 +2439,6 @@ class NewtonBattery "NewtonBattery" (
             dictionary hard = {
                 float minimum = 0
                 float maximum = 1
-            }
-        }
-    )
-
-    float newton:busTimeConstant = 0 (
-        doc = """Time constant of the first-order lag between the settled voltage of the supply and
-        the voltage its actuators read. 0 disables the lag.
-
-        Range: [0, inf)
-        Units: seconds"""
-        limits = {
-            dictionary hard = {
-                float minimum = 0
             }
         }
     )
