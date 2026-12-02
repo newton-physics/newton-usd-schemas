@@ -1,5 +1,11 @@
 # Unreleased
 
+## Breaking Changes
+
+- The schema plugin is now generated from `schema/schema.usda` by `usdexGenSchema`, which runs OpenUSD's `usdGenSchema`, so the Newton schemas are defined as any other codeless schema is
+  - The schema registry has the first sentence of each schema and property `doc` as its `userDocBrief` customData, rather than its full `documentation`, as for OpenUSD's own schemas. Applications that show the `documentation` of a property, such as the tooltips of Kit's property panel, no longer show it for the Newton schemas.
+  - The plugin is a `resource` plugin, rather than a `library` plugin without a library.
+
 ## Features
 
 - Added a validator, `InertiaValidator`, that reports `newton:inertia` on `NewtonMassAPI` when it is authored but neither empty nor exactly 6 elements, has an infinite or NaN element, or has negative principal moments or principal moments that do not satisfy the triangle inequality
