@@ -55,6 +55,8 @@ cache-keys = [{ file = "pyproject.toml" }, { file = "hatch_build.py" }, { file =
 [tool.poe.tasks.generate-schema]
 help = "Generate the schema plugin from newton_usd_schemas/newton/schema.usda, as the build does"
 cmd = "usdexGenSchema newton_usd_schemas/newton/schema.usda newton_usd_schemas"
+# as the build hook does, so that the files are written in UTF-8 on Windows
+env = { PYTHONUTF8 = "1" }
 
 [tool.poe.tasks.test]
 help = "Run the unittests"
