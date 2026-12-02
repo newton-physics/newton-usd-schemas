@@ -9,7 +9,7 @@ pyproject.toml, so the rules are only active when the `newton-usd-schemas[valida
 """
 
 # Not guarded: usd-validate is always installed when its entry point imports this module
-from usd_validate import BaseRuleChecker, UsdValidatorAdapter, ValidatorFixer, register_rule, unregister_rule
+from usd_validate import BaseRuleChecker, UsdValidatorAdapter, register_rule, unregister_rule
 
 from ._collision import (
     COLLISION_PIPELINE_FIXERS,
@@ -29,7 +29,7 @@ from ._migration import (
     check_renamed_api_schemas,
     check_renamed_attributes,
 )
-from ._registration import Fixer, native_prim_task
+from ._registration import native_prim_task
 
 __all__ = [
     "CollisionPipelineChecker",
@@ -42,19 +42,11 @@ __all__ = [
 ]
 
 
-def _rule_fixers(fixers: list[Fixer]) -> tuple[ValidatorFixer, ...]:
-    """Declare a validator's fixers for its rule, which usd-validate applies when the native fixers are unavailable."""
-    return tuple(
-        ValidatorFixer(name=fixer.name, description=fixer.description, fix=fixer.fix, error_name=fixer.error_name, can_apply=fixer.can_apply)
-        for fixer in fixers
-    )
-
-
 class SdfMaxResolutionChecker(UsdValidatorAdapter):
     """`newton:sdfMaxResolution` must be divisible by 8."""
 
     task = staticmethod(native_prim_task(check_sdf_max_resolution))
-    fixers = _rule_fixers(SDF_MAX_RESOLUTION_FIXERS)
+    fixers = SDF_MAX_RESOLUTION_FIXERS
 
     @classmethod
     def validator_name(cls) -> str:
@@ -65,7 +57,7 @@ class CollisionPipelineChecker(UsdValidatorAdapter):
     """`NewtonCollisionPipelineAPI` capacities must not be 0, and contact reports require contact matching."""
 
     task = staticmethod(native_prim_task(check_collision_pipeline))
-    fixers = _rule_fixers(COLLISION_PIPELINE_FIXERS)
+    fixers = COLLISION_PIPELINE_FIXERS
 
     @classmethod
     def validator_name(cls) -> str:
@@ -96,7 +88,7 @@ class RenamedAttributesChecker(UsdValidatorAdapter):
     """Renamed attributes should be authored with their new names."""
 
     task = staticmethod(native_prim_task(check_renamed_attributes))
-    fixers = _rule_fixers(RENAMED_ATTRIBUTE_FIXERS)
+    fixers = RENAMED_ATTRIBUTE_FIXERS
 
     @classmethod
     def validator_name(cls) -> str:
@@ -107,7 +99,7 @@ class RenamedAPISchemasChecker(UsdValidatorAdapter):
     """Renamed API schemas should be applied with their new names."""
 
     task = staticmethod(native_prim_task(check_renamed_api_schemas))
-    fixers = _rule_fixers(RENAMED_API_SCHEMA_FIXERS)
+    fixers = RENAMED_API_SCHEMA_FIXERS
 
     @classmethod
     def validator_name(cls) -> str:

@@ -14,7 +14,7 @@ HAS_USD_VALIDATE = importlib.util.find_spec("usd_validate") is not None
 
 if HAS_USD_VALIDATE:
     import usd_validate
-    from usd_validate import CategoryRuleRegistry
+    from usd_validate import CategoryRuleRegistry, ValidatorFixerProtocol
 
     from newton_usd_schemas.validators._usd_validate import (
         CollisionPipelineChecker,
@@ -59,6 +59,13 @@ class TestUsdValidatePlugin(unittest.TestCase):
         names = [validator_name(name) for name in plug_info["Plugins"][0]["Info"]["Validators"] if name != "keywords"]
         newton_rules = [rule.validator_name() for _, rule in Plugin.rules]
         self.assertCountEqual(newton_rules + list(GENERIC_VALIDATOR_RULES), names)
+
+    def test_fixers_match_protocol(self):
+        """Declare every rule's fixers with the attributes usd-validate reads from them."""
+        for _, rule in Plugin.rules:
+            for fixer in rule.fixers:
+                with self.subTest(rule=rule.__name__, fixer=fixer.name):
+                    self.assertIsInstance(fixer, ValidatorFixerProtocol)
 
     def test_generic_rules_are_basic(self):
         basic = CategoryRuleRegistry().get_rules("Basic")

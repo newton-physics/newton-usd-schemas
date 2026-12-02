@@ -51,7 +51,8 @@ class Fixer(NamedTuple):
     """A fix for one error of a validator, independent of the `UsdValidation` version.
 
     `fix` and `can_apply` are called with the error, the edit target and the time code. `fix` authors in the edit target,
-    and returns whether it succeeded.
+    and returns whether it succeeded. The fields match usd-validate's `ValidatorFixerProtocol`, so a rule can declare the
+    same records as its fixers.
     """
 
     name: str
