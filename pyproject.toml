@@ -55,13 +55,13 @@ dependencies = ["usd-exchange[schema-dev]>=3.1.0rc2 ; sys_platform != 'darwin'"]
 package = true
 python-preference = "only-managed"
 # regenerate the schema plugin of an editable install when its source changes
-cache-keys = [{ file = "pyproject.toml" }, { file = "hatch_build.py" }, { file = "newton_usd_schemas/newton/schema.usda" }]
+cache-keys = [{ file = "pyproject.toml" }, { file = "hatch_build.py" }, { file = "newton_usd_schemas/resources/newton/schema.usda" }]
 
 # Dev Tools
 
 [tool.poe.tasks.generate-schema]
-help = "Generate the schema plugin from newton_usd_schemas/newton/schema.usda, as the build does"
-cmd = "usdexGenSchema newton_usd_schemas/newton/schema.usda newton_usd_schemas"
+help = "Generate the schema plugin from newton_usd_schemas/resources/newton/schema.usda, as the build does"
+cmd = "usdexGenSchema newton_usd_schemas/resources/newton/schema.usda newton_usd_schemas/resources"
 
 [tool.poe.tasks.test]
 help = "Run the unittests"
