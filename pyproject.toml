@@ -20,7 +20,7 @@ usd = [
     "usd-core>=26.11 ; python_version >= '3.14'",
 ]
 usdex = ["usd-exchange>=3.0.1"]
-validation = ["usd-validate>=1.24.0rc11"]
+validation = ["usd-validate>=1.24"]
 
 [project.entry-points."usd_validate"]
 newton_usd_schemas = "newton_usd_schemas.validators._usd_validate:Plugin"
