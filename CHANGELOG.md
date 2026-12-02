@@ -30,6 +30,9 @@
   - Motors that provide a supply voltage, such as `NewtonDCMotorAPI`, use the supply's voltage instead of `newton:vin`.
   - Consumers update the supply voltage once per step, after the actuators, so motors use the voltage computed from the previous step's currents.
   - A net regenerative current raises the voltage of a `NewtonDCSource` above `newton:nominalVoltage`.
+- Added `NewtonBattery`, a supply modeled as an equivalent-circuit battery pack: an open-circuit voltage table over the state of charge (`newton:ocvVoltage`, `newton:ocvStateOfCharge`) behind `newton:resistance` and the polarization pairs `newton:polarizationResistance` and `newton:polarizationTimeConstant`, with `newton:capacity`, `newton:coulombicEfficiency` and `newton:initialStateOfCharge`
+  - The battery disconnects below `newton:minVoltage`, above `newton:maxVoltage` or when it runs empty, and accepts at most `newton:maxChargeCurrent` while charging.
+  - All attributes are those of the whole pack, not of one cell, and `newton:capacity` is in ampere seconds.
 - `NewtonMimicAPI` should only be applied to a single-DOF joint, a `PhysicsRevoluteJoint` or `PhysicsPrismaticJoint`, as its behavior on other joints is undefined. The validators now report it on other joints as a warning.
 
 ## Documentation

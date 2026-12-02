@@ -2166,7 +2166,7 @@ class NewtonActuator "NewtonActuator" (
     and the motor turns it into the effort of the motor. Effort clamping must not be combined with a motor.
 
     The motor of an actuator may draw from a supply shared with other actuators, e.g. a
-    `NewtonDCSource`, via the `newton:supply` relationship.
+    `NewtonDCSource` or a `NewtonBattery`, via the `newton:supply` relationship.
 
     Note: Newton actuators use radians, diverging from `UsdPhysicsDriveAPI` which uses degrees.
     Actuator attributes are also documented in joint space, though this is not enforced,
@@ -2206,7 +2206,7 @@ class "NewtonSupply" (
     defaults, and composition rules may change without notice in subsequent releases.
 
     A supply is defined by a prim of a concrete type derived from `NewtonSupply` (e.g.
-    `NewtonDCSource`), which determines the supply model.
+    `NewtonDCSource` or `NewtonBattery`), which determines the supply model.
 
     An actuator draws from a supply by targeting it with its `newton:supply` relationship.
     The supply provides the supply voltage of the motors of its actuators: motors that read a
@@ -2288,6 +2288,171 @@ class NewtonDCSource "NewtonDCSource" (
         limits = {
             dictionary hard = {
                 float minimum = 0
+            }
+        }
+    )
+
+    float newton:busTimeConstant = 0 (
+        doc = """Time constant of the first-order lag between the settled voltage of the supply and
+        the voltage its actuators read, e.g. of a capacitor across the output. 0 disables the lag.
+
+        Range: [0, inf)
+        Units: seconds"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+}
+
+class NewtonBattery "NewtonBattery" (
+    doc = """Battery pack modeled as an equivalent circuit: an open-circuit voltage that depends on the
+    state of charge, behind a series resistance and any number of polarization pairs.
+
+    All attributes are those of the whole pack, not of one cell.
+
+    Under the cell current `i`, the settled voltage, the state of charge `s`, from 0 (empty) to
+    1 (full), and the voltage `v_k` of each polarization pair follow:
+
+        `voltage = ocv(s) - resistance * i - sum(v_k)`
+        `ds/dt = -efficiency * i / capacity`
+        `polarizationTimeConstant_k * dv_k/dt = polarizationResistance_k * i - v_k`
+
+    `ocv(s)` interpolates `newton:ocvVoltage` linearly over `newton:ocvStateOfCharge`, and
+    `efficiency` is 1 while discharging (`i > 0`) and `newton:coulombicEfficiency` while
+    charging. Without polarization pairs this is the internal-resistance model, with one pair
+    the Thevenin model and with two the dual-polarization model.
+
+    The cell current is the total current of the actuators that draw from the battery, except
+    that the battery accepts at most `newton:maxChargeCurrent` while charging, nothing once
+    full, and nothing while disconnected.
+
+    The battery disconnects when its settled voltage falls below `newton:minVoltage` or rises
+    above `newton:maxVoltage`, or when it runs empty while discharging. A disconnected battery
+    supplies 0 volt until it is reset. At the first step and after a reset, the state of
+    charge is `newton:initialStateOfCharge`, the polarization voltages are 0 and the voltage
+    is `ocv(initialStateOfCharge)`."""
+)
+{
+    float newton:capacity (
+        doc = """Charge of the full pack.
+
+        Must be authored. Parsers should raise an error if it is missing.
+
+        Range: (0, inf)
+        Units: ampere * seconds"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    float[] newton:ocvVoltage (
+        doc = """Open-circuit voltage of the pack at each breakpoint of `newton:ocvStateOfCharge`.
+
+        Must be authored, with at least two values that are non-negative, finite and do not
+        decrease. Parsers should raise an error otherwise.
+
+        Units: volt"""
+    )
+
+    float[] newton:ocvStateOfCharge (
+        doc = """State of charge at each value of `newton:ocvVoltage`.
+
+        If authored, must have the same length as `newton:ocvVoltage` and ascend strictly from
+        0 to 1. If not authored, the breakpoints are evenly spaced from 0 to 1.
+
+        Units: dimensionless"""
+    )
+
+    float newton:resistance = 0 (
+        doc = """Series resistance of the pack and its wiring.
+
+        Range: [0, inf)
+        Units: ohm"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    float[] newton:polarizationResistance = [] (
+        doc = """Resistance of each polarization pair. A pair of resistance 0 has no effect.
+
+        Must be non-negative and the same length as `newton:polarizationTimeConstant`.
+
+        Units: ohm"""
+    )
+
+    float[] newton:polarizationTimeConstant = [] (
+        doc = """Time constant of each polarization pair, its resistance times its capacitance.
+
+        Must be non-negative and the same length as `newton:polarizationResistance`.
+
+        Units: seconds"""
+    )
+
+    float newton:coulombicEfficiency = 1 (
+        doc = """Fraction of the charging current that is stored.
+
+        Range: (0, 1]
+        Units: dimensionless"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+                float maximum = 1
+            }
+        }
+    )
+
+    float newton:minVoltage = 0 (
+        doc = """Settled voltage below which the battery disconnects.
+
+        Range: [0, inf)
+        Units: volt"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    float newton:maxVoltage = inf (
+        doc = """Settled voltage above which the battery disconnects.
+
+        Range: [0, inf]
+        Units: volt"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    float newton:maxChargeCurrent = inf (
+        doc = """Largest current the battery accepts while charging.
+
+        Range: [0, inf]
+        Units: ampere"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    float newton:initialStateOfCharge = 1 (
+        doc = """State of charge at the first step and after a reset, from 0 (empty) to 1 (full).
+
+        Range: [0, 1]
+        Units: dimensionless"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+                float maximum = 1
             }
         }
     )

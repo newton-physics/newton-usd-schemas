@@ -157,6 +157,207 @@ class TestNewtonDCSource(unittest.TestCase):
         self.assertFalse(self.prim.HasAttribute("newton:minVoltage"))
 
 
+class TestNewtonBattery(unittest.TestCase):
+    def setUp(self):
+        self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
+        self.prim: Usd.Prim = self.stage.DefinePrim("/Battery", "NewtonBattery")
+
+    def test_typed_schema_registered(self):
+        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsBattery")
+        self.assertEqual(plug_type.typeName, "NewtonPhysicsBattery")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsBattery")
+        self.assertEqual(schema_type, "NewtonBattery")
+
+    def test_prim_is_supply(self):
+        self.assertEqual(self.prim.GetTypeName(), "NewtonBattery")
+        self.assertTrue(self.prim.IsValid())
+        self.assertTrue(self.prim.IsA("NewtonSupply"))
+
+    def test_not_imageable(self):
+        self.assertFalse(self.prim.IsA(UsdGeom.Imageable))
+        definition = Usd.SchemaRegistry().FindConcretePrimDefinition("NewtonBattery")
+        self.assertIsNotNone(definition)
+        self.assertEqual(
+            sorted(definition.GetPropertyNames()),
+            [
+                "newton:busTimeConstant",
+                "newton:capacity",
+                "newton:coulombicEfficiency",
+                "newton:initialStateOfCharge",
+                "newton:maxChargeCurrent",
+                "newton:maxVoltage",
+                "newton:minVoltage",
+                "newton:ocvStateOfCharge",
+                "newton:ocvVoltage",
+                "newton:polarizationResistance",
+                "newton:polarizationTimeConstant",
+                "newton:resistance",
+            ],
+        )
+
+    def test_bbox_cache_skips_battery(self):
+        root = self.stage.DefinePrim("/World", "Xform")
+        self.stage.DefinePrim("/World/Battery", "NewtonBattery")
+        cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), [UsdGeom.Tokens.default_])
+        self.assertTrue(cache.ComputeWorldBound(root).GetRange().IsEmpty())
+
+    def test_capacity(self):
+        attr = self.prim.GetAttribute("newton:capacity")
+        self.assertFalse(attr.HasAuthoredValue())
+        self.assertIsNone(attr.Get())
+
+        self.assertTrue(attr.Set(7200.0))
+        self.assertTrue(attr.HasAuthoredValue())
+        self.assertAlmostEqual(attr.Get(), 7200.0, places=6)
+
+        if USD_HAS_LIMITS:
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
+
+    def test_ocv_voltage(self):
+        attr = self.prim.GetAttribute("newton:ocvVoltage")
+        self.assertFalse(attr.HasAuthoredValue())
+        self.assertIsNone(attr.Get())
+
+        self.assertTrue(attr.Set([18.0, 22.5, 25.0]))
+        self.assertTrue(attr.HasAuthoredValue())
+        self.assertEqual(attr.Get(), [18.0, 22.5, 25.0])
+
+    def test_ocv_state_of_charge(self):
+        attr = self.prim.GetAttribute("newton:ocvStateOfCharge")
+        self.assertFalse(attr.HasAuthoredValue())
+        self.assertIsNone(attr.Get())
+
+        self.assertTrue(attr.Set([0.0, 0.25, 1.0]))
+        self.assertTrue(attr.HasAuthoredValue())
+        self.assertEqual(attr.Get(), [0.0, 0.25, 1.0])
+
+    def test_resistance(self):
+        attr = self.prim.GetAttribute("newton:resistance")
+        self.assertFalse(attr.HasAuthoredValue())
+        self.assertAlmostEqual(attr.Get(), 0.0)
+
+        self.assertTrue(attr.Set(0.5))
+        self.assertTrue(attr.HasAuthoredValue())
+        self.assertAlmostEqual(attr.Get(), 0.5, places=6)
+
+        if USD_HAS_LIMITS:
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
+
+    def test_polarization_resistance(self):
+        attr = self.prim.GetAttribute("newton:polarizationResistance")
+        self.assertFalse(attr.HasAuthoredValue())
+        self.assertEqual(attr.Get(), [])
+
+        self.assertTrue(attr.Set([0.25, 0.5]))
+        self.assertTrue(attr.HasAuthoredValue())
+        self.assertEqual(attr.Get(), [0.25, 0.5])
+
+    def test_polarization_time_constant(self):
+        attr = self.prim.GetAttribute("newton:polarizationTimeConstant")
+        self.assertFalse(attr.HasAuthoredValue())
+        self.assertEqual(attr.Get(), [])
+
+        self.assertTrue(attr.Set([10.0, 200.0]))
+        self.assertTrue(attr.HasAuthoredValue())
+        self.assertEqual(attr.Get(), [10.0, 200.0])
+
+    def test_coulombic_efficiency(self):
+        attr = self.prim.GetAttribute("newton:coulombicEfficiency")
+        self.assertFalse(attr.HasAuthoredValue())
+        self.assertAlmostEqual(attr.Get(), 1.0)
+
+        self.assertTrue(attr.Set(0.5))
+        self.assertTrue(attr.HasAuthoredValue())
+        self.assertAlmostEqual(attr.Get(), 0.5, places=6)
+
+        if USD_HAS_LIMITS:
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertAlmostEqual(hard.GetMaximum(), 1.0)
+
+    def test_min_voltage(self):
+        attr = self.prim.GetAttribute("newton:minVoltage")
+        self.assertFalse(attr.HasAuthoredValue())
+        self.assertAlmostEqual(attr.Get(), 0.0)
+
+        self.assertTrue(attr.Set(18.0))
+        self.assertTrue(attr.HasAuthoredValue())
+        self.assertAlmostEqual(attr.Get(), 18.0, places=6)
+
+        if USD_HAS_LIMITS:
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
+
+    def test_max_voltage(self):
+        attr = self.prim.GetAttribute("newton:maxVoltage")
+        self.assertFalse(attr.HasAuthoredValue())
+        self.assertEqual(attr.Get(), math.inf)
+
+        self.assertTrue(attr.Set(25.5))
+        self.assertTrue(attr.HasAuthoredValue())
+        self.assertAlmostEqual(attr.Get(), 25.5, places=6)
+
+        if USD_HAS_LIMITS:
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
+
+    def test_max_charge_current(self):
+        attr = self.prim.GetAttribute("newton:maxChargeCurrent")
+        self.assertFalse(attr.HasAuthoredValue())
+        self.assertEqual(attr.Get(), math.inf)
+
+        self.assertTrue(attr.Set(4.0))
+        self.assertTrue(attr.HasAuthoredValue())
+        self.assertAlmostEqual(attr.Get(), 4.0, places=6)
+
+        if USD_HAS_LIMITS:
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
+
+    def test_initial_state_of_charge(self):
+        attr = self.prim.GetAttribute("newton:initialStateOfCharge")
+        self.assertFalse(attr.HasAuthoredValue())
+        self.assertAlmostEqual(attr.Get(), 1.0)
+
+        self.assertTrue(attr.Set(0.5))
+        self.assertTrue(attr.HasAuthoredValue())
+        self.assertAlmostEqual(attr.Get(), 0.5, places=6)
+
+        if USD_HAS_LIMITS:
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertAlmostEqual(hard.GetMaximum(), 1.0)
+
+    def test_bus_time_constant(self):
+        attr = self.prim.GetAttribute("newton:busTimeConstant")
+        self.assertFalse(attr.HasAuthoredValue())
+        self.assertAlmostEqual(attr.Get(), 0.0)
+
+        self.assertTrue(attr.Set(0.02))
+        self.assertTrue(attr.HasAuthoredValue())
+        self.assertAlmostEqual(attr.Get(), 0.02, places=6)
+
+        if USD_HAS_LIMITS:
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
+
+
 class TestNewtonActuatorDelayAPI(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
