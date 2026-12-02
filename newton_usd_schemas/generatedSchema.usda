@@ -2232,7 +2232,7 @@ class "NewtonSupply" (
 {
     float newton:busTimeConstant = 0 (
         doc = """Time constant of the first-order lag between the settled voltage of the supply and
-        the voltage its actuators read, e.g. of a capacitor across the output. 0 disables the lag.
+        the voltage its actuators read. 0 disables the lag.
 
         Range: [0, inf)
         Units: seconds"""
@@ -2294,7 +2294,7 @@ class NewtonDCSource "NewtonDCSource" (
 
     float newton:busTimeConstant = 0 (
         doc = """Time constant of the first-order lag between the settled voltage of the supply and
-        the voltage its actuators read, e.g. of a capacitor across the output. 0 disables the lag.
+        the voltage its actuators read. 0 disables the lag.
 
         Range: [0, inf)
         Units: seconds"""
@@ -2332,7 +2332,10 @@ class NewtonBattery "NewtonBattery" (
     above `newton:maxVoltage`, or when it runs empty while discharging. A disconnected battery
     supplies 0 volt until it is reset. At the first step and after a reset, the state of
     charge is `newton:initialStateOfCharge`, the polarization voltages are 0 and the voltage
-    is `ocv(initialStateOfCharge)`."""
+    is `ocv(initialStateOfCharge)`.
+
+    `newton:busTimeConstant` lags only the voltage the actuators read: the state of charge,
+    the polarization voltages and the disconnection follow the cell current without lag."""
 )
 {
     float newton:capacity (
@@ -2459,7 +2462,7 @@ class NewtonBattery "NewtonBattery" (
 
     float newton:busTimeConstant = 0 (
         doc = """Time constant of the first-order lag between the settled voltage of the supply and
-        the voltage its actuators read, e.g. of a capacitor across the output. 0 disables the lag.
+        the voltage its actuators read. 0 disables the lag.
 
         Range: [0, inf)
         Units: seconds"""
