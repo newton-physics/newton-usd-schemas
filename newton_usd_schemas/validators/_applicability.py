@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 The Newton Developers
 # SPDX-License-Identifier: Apache-2.0
 
-from pxr import Usd
+from pxr import Tf, Usd
 
 from ._registration import SUPPORTS_PYTHON_VALIDATORS, Finding, TimeRange, UsdValidation, native_prim_task, register_prim_validator, validator_name
 
@@ -16,16 +16,22 @@ OPENUSD_API_SCHEMA_APPLICABILITY_VALIDATOR = "usdValidation:APISchemaApplicabili
 def why_not_applicable(prim: Usd.Prim, schema: str) -> str | None:
     """Return why the applied API schema cannot be applied to the prim, or None if it can be.
 
-    Schemas that are not registered applied API schemas, and malformed instance names, are not checked.
+    Schemas that are not registered applied API schemas, malformed instance names, and schemas whose
+    apiSchemaCanOnlyApplyTo OpenUSD cannot resolve are not checked.
     """
     name, instance = Usd.SchemaRegistry.GetTypeNameAndInstance(schema)
     kind = Usd.SchemaRegistry.GetSchemaKind(name)
     schema_type = Usd.SchemaRegistry.GetAPITypeFromSchemaTypeName(name)
-    if kind == Usd.SchemaKind.SingleApplyAPI and not instance:
-        result = prim.CanApplyAPI(schema_type)
-    elif kind == Usd.SchemaKind.MultipleApplyAPI and instance:
-        result = prim.CanApplyAPI(schema_type, instance)
-    else:
+    try:
+        if kind == Usd.SchemaKind.SingleApplyAPI and not instance:
+            result = prim.CanApplyAPI(schema_type)
+        elif kind == Usd.SchemaKind.MultipleApplyAPI and instance:
+            result = prim.CanApplyAPI(schema_type, instance)
+        else:
+            return None
+    except Tf.ErrorException:
+        # CanApplyAPI raises when the schema's apiSchemaCanOnlyApplyTo names a type it cannot resolve, such as a TfType
+        # name rather than a schema name. That is a defect of the schema, not of the content.
         return None
     return None if result else result.whyNot
 

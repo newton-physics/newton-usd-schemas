@@ -5,6 +5,11 @@
 - Added the `validation` extra, which makes the validators available as `usd-validate` rules, including their fixes, with every OpenUSD version the schemas support
   - See [Validation](https://github.com/newton-physics/newton-usd-schemas/blob/main/docs/validation.md) for details
 
+## Fixes
+
+- Fixed the API schema applicability validator raising an error, instead of validating the prim's other schemas, when an API schema's `apiSchemaCanOnlyApplyTo` names a type that OpenUSD cannot resolve, such as a TfType name rather than a schema name
+  - Such schemas are not validated, like schemas that are not registered applied API schemas. Until OpenUSD 25.11, usdMtlx's `MaterialXConfigAPI` was declared this way.
+
 # 0.8.0
 
 ## Features

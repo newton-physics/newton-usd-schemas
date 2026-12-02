@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 The Newton Developers
 # SPDX-License-Identifier: Apache-2.0
 
+import pathlib
 import unittest
 
 from pxr import Sdf, Usd, UsdGeom, UsdPhysics
@@ -119,6 +120,37 @@ class TestAPISchemaApplicabilityValidator(ValidatorTestCase):
             validator = registry.GetOrLoadValidatorByName(newton_usd_schemas.validators.API_SCHEMA_APPLICABILITY_VALIDATOR)
             names = [error.GetName() for error in validator.Validate(prim)]
             assert names == ["FromOpenUSD"], names
+            """)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    @unittest.skipIf(HAS_OPENUSD_VALIDATOR, "OpenUSD provides the validator, so the other tests already defer to it")
+    def test_unresolvable_can_only_apply_to(self):
+        """Skip a schema whose apiSchemaCanOnlyApplyTo CanApplyAPI cannot resolve, and check the prim's other schemas."""
+        # A fresh interpreter, as OpenUSD only reads schemas from plugins registered before its schema registry exists
+        plugin = (pathlib.Path(__file__).parent / "assets" / "malformed_api_schema").as_posix()
+        result = run_python(f"""
+            from pxr import Plug, Sdf, Tf, Usd, UsdShade, UsdValidation
+
+            # Its apiSchemaCanOnlyApplyTo names the TfType UsdShadeMaterial rather than the schema Material
+            Plug.Registry().RegisterPlugins([{plugin!r}])
+            import newton_usd_schemas.validators
+
+            stage = Usd.Stage.CreateInMemory()
+            material = UsdShade.Material.Define(stage, "/Material").GetPrim()
+            material.SetMetadata("apiSchemas", Sdf.TokenListOp.Create(prependedItems=["MalformedCanOnlyApplyToAPI", "NewtonJointAPI"]))
+            schema = Usd.SchemaRegistry.GetAPITypeFromSchemaTypeName("MalformedCanOnlyApplyToAPI")
+            assert not schema.isUnknown, "the malformed schema is not registered"
+            try:
+                material.CanApplyAPI(schema)
+                raised = False
+            except Tf.ErrorException:
+                raised = True
+            assert raised, "CanApplyAPI accepts the malformed schema"
+
+            registry = UsdValidation.ValidationRegistry()
+            validator = registry.GetOrLoadValidatorByName(newton_usd_schemas.validators.API_SCHEMA_APPLICABILITY_VALIDATOR)
+            errors = [(error.GetName(), error.GetMessage().split("'")[1]) for error in validator.Validate(material)]
+            assert errors == [("APISchemaNotApplicable", "NewtonJointAPI")], errors
             """)
         self.assertEqual(result.returncode, 0, result.stderr)
 
