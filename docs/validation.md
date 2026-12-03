@@ -71,6 +71,12 @@ Run only the rules in a category:
 usd-validate --category NewtonJoints /tmp/my_robot.usda
 ```
 
+Run only one rule, by its name:
+
+```bash
+usd-validate --rule MimicJointChecker /tmp/my_robot.usda
+```
+
 Migrate content that uses renamed attributes or API schemas, by applying the fixes of the migration rules:
 
 ```bash

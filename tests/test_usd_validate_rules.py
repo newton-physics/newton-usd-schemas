@@ -2,7 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import importlib.util
+import json
 import pathlib
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -49,6 +52,45 @@ if HAS_USD_VALIDATE:
 MASSES = Vt.FloatArray([0.25, 0.5])
 
 
+def author_asset(path: str) -> None:
+    """Author an asset with issues for the Newton rules, and for the generic rules of usd-validate that they rely on."""
+    stage = Usd.Stage.CreateNew(path)
+    stage.SetDefaultPrim(UsdGeom.Xform.Define(stage, "/World").GetPrim())
+
+    collider = UsdGeom.Cube.Define(stage, "/World/Collider").GetPrim()
+    collider.ApplyAPI("NewtonSDFCollisionAPI")
+    collider.GetAttribute("newton:sdfMaxResolution").Set(100)
+    collider.GetAttribute("newton:contactGap").Set(-0.01)
+
+    leader = UsdPhysics.PrismaticJoint.Define(stage, "/World/Leader").GetPrim()
+    follower = UsdPhysics.RevoluteJoint.Define(stage, "/World/Follower").GetPrim()
+    follower.ApplyAPI("NewtonMimicAPI")
+    follower.GetRelationship("newton:mimicJoint").SetTargets([leader.GetPath()])
+
+    # The base Kamino API is listed first, so its solver default wins over the SCC API's
+    scene = UsdPhysics.Scene.Define(stage, "/World/Scene").GetPrim()
+    scene.ApplyAPI("NewtonKaminoSceneAPI")
+    scene.ApplyAPI("NewtonKaminoSccSceneAPI")
+
+    pipeline = UsdPhysics.Scene.Define(stage, "/World/Pipeline").GetPrim()
+    pipeline.ApplyAPI("NewtonCollisionPipelineAPI")
+    pipeline.GetAttribute("newton:collision:maxShapePairs").Set(0)
+    pipeline.GetAttribute("newton:collision:contactReport").Set(True)
+
+    # Authored through the apiSchemas metadata, as ApplyAPI refuses to apply NewtonJointAPI to a prim that is not a joint
+    not_a_joint = UsdGeom.Xform.Define(stage, "/World/NotAJoint").GetPrim()
+    not_a_joint.SetMetadata("apiSchemas", Sdf.TokenListOp.Create(prependedItems=["NewtonJointAPI"]))
+
+    deterministic = UsdPhysics.Scene.Define(stage, "/World/Deterministic").GetPrim()
+    deterministic.ApplyAPI("NewtonSceneAPI")
+    deterministic.GetAttribute("newton:deterministic").Set("always")
+
+    deformable = UsdGeom.Points.Define(stage, "/World/Deformable").GetPrim()
+    deformable.ApplyAPI("NewtonPointsDeformableSimAPI")
+    deformable.CreateAttribute("physics:masses", Sdf.ValueTypeNames.FloatArray).Set(MASSES)
+    stage.Save()
+
+
 class RulesTests:
     """Tests for the usd-validate rules, run with and without the native `UsdValidation` validators."""
 
@@ -56,41 +98,7 @@ class RulesTests:
         self.tmpdir = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmpdir.cleanup)
         self.path = (pathlib.Path(self.tmpdir.name) / "asset.usda").as_posix()
-        stage = Usd.Stage.CreateNew(self.path)
-        stage.SetDefaultPrim(UsdGeom.Xform.Define(stage, "/World").GetPrim())
-
-        collider = UsdGeom.Cube.Define(stage, "/World/Collider").GetPrim()
-        collider.ApplyAPI("NewtonSDFCollisionAPI")
-        collider.GetAttribute("newton:sdfMaxResolution").Set(100)
-        collider.GetAttribute("newton:contactGap").Set(-0.01)
-
-        leader = UsdPhysics.PrismaticJoint.Define(stage, "/World/Leader").GetPrim()
-        follower = UsdPhysics.RevoluteJoint.Define(stage, "/World/Follower").GetPrim()
-        follower.ApplyAPI("NewtonMimicAPI")
-        follower.GetRelationship("newton:mimicJoint").SetTargets([leader.GetPath()])
-
-        # The base Kamino API is listed first, so its solver default wins over the SCC API's
-        scene = UsdPhysics.Scene.Define(stage, "/World/Scene").GetPrim()
-        scene.ApplyAPI("NewtonKaminoSceneAPI")
-        scene.ApplyAPI("NewtonKaminoSccSceneAPI")
-
-        pipeline = UsdPhysics.Scene.Define(stage, "/World/Pipeline").GetPrim()
-        pipeline.ApplyAPI("NewtonCollisionPipelineAPI")
-        pipeline.GetAttribute("newton:collision:maxShapePairs").Set(0)
-        pipeline.GetAttribute("newton:collision:contactReport").Set(True)
-
-        # Authored through the apiSchemas metadata, as ApplyAPI refuses to apply NewtonJointAPI to a prim that is not a joint
-        not_a_joint = UsdGeom.Xform.Define(stage, "/World/NotAJoint").GetPrim()
-        not_a_joint.SetMetadata("apiSchemas", Sdf.TokenListOp.Create(prependedItems=["NewtonJointAPI"]))
-
-        deterministic = UsdPhysics.Scene.Define(stage, "/World/Deterministic").GetPrim()
-        deterministic.ApplyAPI("NewtonSceneAPI")
-        deterministic.GetAttribute("newton:deterministic").Set("always")
-
-        deformable = UsdGeom.Points.Define(stage, "/World/Deformable").GetPrim()
-        deformable.ApplyAPI("NewtonPointsDeformableSimAPI")
-        deformable.CreateAttribute("physics:masses", Sdf.ValueTypeNames.FloatArray).Set(MASSES)
-        stage.Save()
+        author_asset(self.path)
 
     def patch_api_schema_renames(self, renames: dict[str, str]) -> None:
         patcher = mock.patch.dict(_migration.RENAMED_API_SCHEMAS, renames, clear=True)
@@ -111,7 +119,8 @@ class RulesTests:
         layer.Reload()
         return result.status
 
-    def issues(self, engine: "ValidationEngine", rules=RULES if HAS_USD_VALIDATE else ()) -> dict:
+    def issues(self, engine: "ValidationEngine", rules: tuple | None = None) -> dict:
+        rules = RULES if rules is None else rules
         return {issue.rule: issue for issue in engine.validate(self.path).issues() if issue.rule in rules}
 
     def rule_issues(self, rule) -> list:
@@ -235,11 +244,8 @@ class RulesTests:
 
     def test_fix_sdf_max_resolution(self):
         issue = self.issues(self.engine(SdfMaxResolutionChecker))[SdfMaxResolutionChecker]
-        fixer = IssueFixer(self.path)
-        fixer.fix([issue])
-        fixer.save()
+        self.assertEqual(self.fix(issue), FixStatus.SUCCESS)
         layer = Sdf.Layer.FindOrOpen(self.path)
-        layer.Reload()
         self.assertEqual(layer.GetAttributeAtPath("/World/Collider.newton:sdfMaxResolution").default, 104)
         self.assertNotIn(SdfMaxResolutionChecker, self.issues(self.engine(SdfMaxResolutionChecker)))
 
@@ -306,6 +312,39 @@ class TestFallbackRules(RulesTests, unittest.TestCase):
             patcher = mock.patch.object(rule, "is_implemented", classmethod(lambda cls: False))
             patcher.start()
             self.addCleanup(patcher.stop)
+
+
+@unittest.skipUnless(HAS_USD_VALIDATE, "usd-validate is not installed")
+class TestCommandLine(unittest.TestCase):
+    """Select and skip the rules with usd-validate's command line options."""
+
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmpdir.cleanup)
+        self.path = (pathlib.Path(self.tmpdir.name) / "asset.usda").as_posix()
+        author_asset(self.path)
+
+    def reporting_rules(self, *args: str) -> set[str]:
+        """Return the names of the rules that report issues when usd-validate validates the asset with the arguments."""
+        report = pathlib.Path(self.tmpdir.name) / "report.json"
+        command = [sys.executable, "-m", "usd_validate", *args, "--json-output", report.as_posix(), self.path]
+        result = subprocess.run(command, capture_output=True, text=True, check=False)
+        self.assertTrue(report.exists(), result.stderr)
+        return {rule["rule"]["name"] for rule in json.loads(report.read_text())["rules"]}
+
+    def test_category(self):
+        """Run only the rules in the selected category."""
+        self.assertEqual(self.reporting_rules("--category", "NewtonJoints"), {"MimicJointChecker"})
+
+    def test_disable_category(self):
+        """Run the default rules except the ones in the disabled category."""
+        rules = self.reporting_rules("--disable-category", "NewtonJoints")
+        self.assertNotIn("MimicJointChecker", rules)
+        self.assertIn("SdfMaxResolutionChecker", rules)
+
+    def test_rule(self):
+        """Run only the selected rule."""
+        self.assertEqual(self.reporting_rules("--rule", "MimicJointChecker"), {"MimicJointChecker"})
 
 
 if __name__ == "__main__":
