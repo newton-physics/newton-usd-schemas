@@ -17,7 +17,7 @@
                         "schemaTypes": ["NewtonPhysicsCollisionPipelineAPI"]
                     },
                     "APISchemaApplicabilityValidator": {
-                        "doc": "API schemas authored on a prim must be applicable to it: a prim must be of a type, or have an API schema applied, that the schema can only be applied to, and a multiple-apply schema's instance name must be one it allows. Schemas that are not registered applied API schemas are not validated.",
+                        "doc": "API schemas authored on a prim must be applicable to it: a prim must be of a type, or have an API schema applied, that the schema can only be applied to, and a multiple-apply schema's instance name must be one it allows. Schemas that are not registered applied API schemas, and schemas whose apiSchemaCanOnlyApplyTo OpenUSD cannot resolve, are not validated.",
                         "keywords": ["APISchemaApplicability", "SchemaMetadata"]
                     },
                     "AttributeHardLimitsValidator": {
