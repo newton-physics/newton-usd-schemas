@@ -4,7 +4,7 @@
 import json
 import pathlib
 from collections.abc import Callable
-from typing import NamedTuple
+from typing import Any, NamedTuple, Protocol
 
 from pxr import Gf, Plug, Usd
 
@@ -35,7 +35,7 @@ class TimeRange(NamedTuple):
 
 
 class Finding(NamedTuple):
-    """A single validation failure, independent of the `UsdValidation` version."""
+    """A single validation failure, reported as a `UsdValidation.ValidationError` or a `usd-validate` issue."""
 
     name: str
     site: Usd.Object
@@ -45,6 +45,48 @@ class Finding(NamedTuple):
 
 
 PrimCheck = Callable[[Usd.Prim, TimeRange], list[Finding]]
+
+
+class ValidationErrorLike(Protocol):
+    """The parts of a validation error that fixes use, as both `UsdValidation` and usd-validate provide them."""
+
+    def GetName(self) -> str: ...  # noqa: N802
+
+    def GetSites(self) -> list[Any]: ...  # noqa: N802
+
+
+# A fix, or a check of whether it can apply, called with the error, the edit target and the time code
+FixFn = Callable[[ValidationErrorLike, Usd.EditTarget, Usd.TimeCode], bool]
+
+
+class Fixer(NamedTuple):
+    """A fix for one error of a validator, independent of the `UsdValidation` version.
+
+    `fix` authors in the edit target, and returns whether it succeeded. The fields match usd-validate's
+    `ValidatorFixerProtocol`, so a rule can declare the same records as its fixers.
+    """
+
+    name: str
+    description: str
+    fix: FixFn
+    can_apply: FixFn
+    error_name: str
+
+
+def native_fixers(fixers: list[Fixer]) -> list | None:
+    """Build the `UsdValidation` fixers for a validator, if `UsdValidation` supports Python fixers."""
+    if not SUPPORTS_PYTHON_FIXERS:
+        return None
+    return [
+        UsdValidation.ValidationFixer(
+            name=fixer.name,
+            description=fixer.description,
+            fixerImplFn=fixer.fix,
+            canApplyFn=fixer.can_apply,
+            errorName=fixer.error_name,
+        )
+        for fixer in fixers
+    ]
 
 
 def validator_name(key: str) -> str:

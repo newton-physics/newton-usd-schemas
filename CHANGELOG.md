@@ -1,3 +1,10 @@
+# Unreleased
+
+## Features
+
+- Added the `validation` extra, which makes the validators available as `usd-validate` rules, including their fixes, with every OpenUSD version the schemas support
+  - See [Validation](https://github.com/newton-physics/newton-usd-schemas/blob/main/docs/validation.md) for details
+
 # 0.8.0
 
 ## Features

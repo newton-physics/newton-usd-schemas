@@ -4,10 +4,12 @@
 from pxr import Sdf, Tf, Usd
 
 from ._registration import (
-    SUPPORTS_PYTHON_FIXERS,
     Finding,
+    Fixer,
     TimeRange,
     UsdValidation,
+    ValidationErrorLike,
+    native_fixers,
     native_prim_task,
     register_prim_validator,
     validator_name,
@@ -138,30 +140,27 @@ def rename_attribute(attr: Usd.Attribute, new_name: str, edit_target: Usd.EditTa
     return True
 
 
-def _attribute_fixers() -> list | None:
-    if not SUPPORTS_PYTHON_FIXERS:
-        return None
-
-    def can_fix(error: UsdValidation.ValidationError, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
-        attr = error.GetSites()[0].GetProperty()
-        return bool(attr) and renamed_to(attr.GetPrim(), attr.GetName()) is not None
-
-    def fix(error: UsdValidation.ValidationError, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
-        attr = error.GetSites()[0].GetProperty()
-        return rename_attribute(attr, renamed_to(attr.GetPrim(), attr.GetName()), edit_target)
-
-    return [
-        UsdValidation.ValidationFixer(
-            name="RenameAttribute",
-            description="Move the values of a renamed attribute to its new name.",
-            fixerImplFn=fix,
-            canApplyFn=can_fix,
-            errorName=RENAMED_ATTRIBUTE_ERROR,
-        )
-    ]
+def _can_rename_attribute(error: ValidationErrorLike, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
+    attr = error.GetSites()[0].GetProperty()
+    return bool(attr) and renamed_to(attr.GetPrim(), attr.GetName()) is not None
 
 
-register_prim_validator("RenamedAttributesValidator", native_prim_task(check_renamed_attributes), _attribute_fixers())
+def _fix_renamed_attribute(error: ValidationErrorLike, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
+    attr = error.GetSites()[0].GetProperty()
+    return rename_attribute(attr, renamed_to(attr.GetPrim(), attr.GetName()), edit_target)
+
+
+RENAMED_ATTRIBUTE_FIXERS = [
+    Fixer(
+        "RenameAttribute",
+        "Move the values of a renamed attribute to its new name.",
+        _fix_renamed_attribute,
+        _can_rename_attribute,
+        RENAMED_ATTRIBUTE_ERROR,
+    )
+]
+
+register_prim_validator("RenamedAttributesValidator", native_prim_task(check_renamed_attributes), native_fixers(RENAMED_ATTRIBUTE_FIXERS))
 
 
 # Renamed API schemas, from their old names to their new ones. Attributes that a renamed schema
@@ -234,29 +233,27 @@ def rename_api_schema(prim: Usd.Prim, old: str, new: str, edit_target: Usd.EditT
     return old not in authored_api_schemas(prim)
 
 
-def _api_schema_fixers() -> list | None:
-    if not SUPPORTS_PYTHON_FIXERS:
-        return None
-
-    def renamed(prim: Usd.Prim) -> list[str]:
-        return [schema for schema in authored_api_schemas(prim) if schema in RENAMED_API_SCHEMAS] if prim else []
-
-    def can_fix(error: UsdValidation.ValidationError, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
-        return bool(renamed(error.GetSites()[0].GetPrim()))
-
-    def fix(error: UsdValidation.ValidationError, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
-        prim = error.GetSites()[0].GetPrim()
-        return all(rename_api_schema(prim, old, RENAMED_API_SCHEMAS[old], edit_target) for old in renamed(prim))
-
-    return [
-        UsdValidation.ValidationFixer(
-            name="RenameAPISchema",
-            description="Replace a renamed API schema with its new name.",
-            fixerImplFn=fix,
-            canApplyFn=can_fix,
-            errorName=RENAMED_API_SCHEMA_ERROR,
-        )
-    ]
+def _renamed_api_schemas(prim: Usd.Prim) -> list[str]:
+    return [schema for schema in authored_api_schemas(prim) if schema in RENAMED_API_SCHEMAS] if prim else []
 
 
-register_prim_validator("RenamedAPISchemasValidator", native_prim_task(check_renamed_api_schemas), _api_schema_fixers())
+def _can_rename_api_schemas(error: ValidationErrorLike, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
+    return bool(_renamed_api_schemas(error.GetSites()[0].GetPrim()))
+
+
+def _fix_renamed_api_schemas(error: ValidationErrorLike, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
+    prim = error.GetSites()[0].GetPrim()
+    return all(rename_api_schema(prim, old, RENAMED_API_SCHEMAS[old], edit_target) for old in _renamed_api_schemas(prim))
+
+
+RENAMED_API_SCHEMA_FIXERS = [
+    Fixer(
+        "RenameAPISchema",
+        "Replace a renamed API schema with its new name.",
+        _fix_renamed_api_schemas,
+        _can_rename_api_schemas,
+        RENAMED_API_SCHEMA_ERROR,
+    )
+]
+
+register_prim_validator("RenamedAPISchemasValidator", native_prim_task(check_renamed_api_schemas), native_fixers(RENAMED_API_SCHEMA_FIXERS))
