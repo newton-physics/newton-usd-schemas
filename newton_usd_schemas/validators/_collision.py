@@ -3,7 +3,7 @@
 
 from pxr import Usd
 
-from ._registration import Finding, Fixer, TimeRange, UsdValidation, native_fixers, native_prim_task, register_prim_validator, validator_name
+from ._registration import Finding, Fixer, TimeRange, ValidationErrorLike, native_fixers, native_prim_task, register_prim_validator, validator_name
 
 SDF_MAX_RESOLUTION_VALIDATOR = validator_name("SdfMaxResolutionValidator")
 SDF_MAX_RESOLUTION_ERROR = "SdfMaxResolutionNotDivisibleBy8"
@@ -25,11 +25,11 @@ def round_sdf_max_resolution(value: int) -> int:
     return max(8, (value + 4) // 8 * 8)
 
 
-def _has_property_site(error: "UsdValidation.ValidationError", edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
+def _has_property_site(error: ValidationErrorLike, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
     return bool(error.GetSites()[0].GetProperty())
 
 
-def _fix_sdf_max_resolution(error: "UsdValidation.ValidationError", edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
+def _fix_sdf_max_resolution(error: ValidationErrorLike, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
     attr = error.GetSites()[0].GetProperty()
     with Usd.EditContext(attr.GetStage(), edit_target):
         return attr.Set(round_sdf_max_resolution(attr.Get()))
@@ -83,7 +83,7 @@ def check_collision_pipeline(prim: Usd.Prim, time_range: TimeRange) -> list[Find
     return findings
 
 
-def _fix_collision_pipeline_capacity(error: "UsdValidation.ValidationError", edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
+def _fix_collision_pipeline_capacity(error: ValidationErrorLike, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
     attr = error.GetSites()[0].GetProperty()
     with Usd.EditContext(attr.GetStage(), edit_target):
         return attr.Set(-1)

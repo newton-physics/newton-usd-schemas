@@ -4,7 +4,7 @@
 import json
 import pathlib
 from collections.abc import Callable
-from typing import NamedTuple
+from typing import Any, NamedTuple, Protocol
 
 from pxr import Gf, Plug, Usd
 
@@ -47,18 +47,29 @@ class Finding(NamedTuple):
 PrimCheck = Callable[[Usd.Prim, TimeRange], list[Finding]]
 
 
+class ValidationErrorLike(Protocol):
+    """The parts of a validation error that fixes use, as both `UsdValidation` and usd-validate provide them."""
+
+    def GetName(self) -> str: ...  # noqa: N802
+
+    def GetSites(self) -> list[Any]: ...  # noqa: N802
+
+
+# A fix, or a check of whether it can apply, called with the error, the edit target and the time code
+FixFn = Callable[[ValidationErrorLike, Usd.EditTarget, Usd.TimeCode], bool]
+
+
 class Fixer(NamedTuple):
     """A fix for one error of a validator, independent of the `UsdValidation` version.
 
-    `fix` and `can_apply` are called with the error, the edit target and the time code. `fix` authors in the edit target,
-    and returns whether it succeeded. The fields match usd-validate's `ValidatorFixerProtocol`, so a rule can declare the
-    same records as its fixers.
+    `fix` authors in the edit target, and returns whether it succeeded. The fields match usd-validate's
+    `ValidatorFixerProtocol`, so a rule can declare the same records as its fixers.
     """
 
     name: str
     description: str
-    fix: Callable
-    can_apply: Callable
+    fix: FixFn
+    can_apply: FixFn
     error_name: str
 
 

@@ -8,6 +8,7 @@ from ._registration import (
     Fixer,
     TimeRange,
     UsdValidation,
+    ValidationErrorLike,
     native_fixers,
     native_prim_task,
     register_prim_validator,
@@ -139,12 +140,12 @@ def rename_attribute(attr: Usd.Attribute, new_name: str, edit_target: Usd.EditTa
     return True
 
 
-def _can_rename_attribute(error: "UsdValidation.ValidationError", edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
+def _can_rename_attribute(error: ValidationErrorLike, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
     attr = error.GetSites()[0].GetProperty()
     return bool(attr) and renamed_to(attr.GetPrim(), attr.GetName()) is not None
 
 
-def _fix_renamed_attribute(error: "UsdValidation.ValidationError", edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
+def _fix_renamed_attribute(error: ValidationErrorLike, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
     attr = error.GetSites()[0].GetProperty()
     return rename_attribute(attr, renamed_to(attr.GetPrim(), attr.GetName()), edit_target)
 
@@ -236,11 +237,11 @@ def _renamed_api_schemas(prim: Usd.Prim) -> list[str]:
     return [schema for schema in authored_api_schemas(prim) if schema in RENAMED_API_SCHEMAS] if prim else []
 
 
-def _can_rename_api_schemas(error: "UsdValidation.ValidationError", edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
+def _can_rename_api_schemas(error: ValidationErrorLike, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
     return bool(_renamed_api_schemas(error.GetSites()[0].GetPrim()))
 
 
-def _fix_renamed_api_schemas(error: "UsdValidation.ValidationError", edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
+def _fix_renamed_api_schemas(error: ValidationErrorLike, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
     prim = error.GetSites()[0].GetPrim()
     return all(rename_api_schema(prim, old, RENAMED_API_SCHEMAS[old], edit_target) for old in _renamed_api_schemas(prim))
 
