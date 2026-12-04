@@ -2166,7 +2166,7 @@ class NewtonActuator "NewtonActuator" (
     and the motor turns it into the effort of the motor. Effort clamping must not be combined with a motor.
 
     The motor of an actuator may draw from a supply shared with other actuators, e.g. a
-    `NewtonDCSource` or a `NewtonBattery`, via the `newton:supply` relationship.
+    `NewtonDCSource` or a `NewtonBattery`, via the `newton:powerSupply` relationship.
 
     Note: Newton actuators use radians, diverging from `UsdPhysicsDriveAPI` which uses degrees.
     Actuator attributes are also documented in joint space, though this is not enforced,
@@ -2188,27 +2188,27 @@ class NewtonActuator "NewtonActuator" (
         """
     )
 
-    rel newton:supply (
+    rel newton:powerSupply (
         doc = """The supply this actuator draws from, e.g. a battery.
 
         The relationship is optional. Only the first target is honored, and it must
-        identify a prim derived from `NewtonSupply` (e.g. `NewtonDCSource`).
+        identify a prim derived from `NewtonPowerSupply` (e.g. `NewtonDCSource`).
         Parsers should raise an error if it does not. The supply type defines which actuators
         may target it.
         """
     )
 }
 
-class "NewtonSupply" (
+class "NewtonPowerSupply" (
     doc = """Base class for all supplies shared by one or more actuators, e.g. batteries.
 
     EXPERIMENTAL: The Newton actuator schema family is provisional. Attribute names,
     defaults, and composition rules may change without notice in subsequent releases.
 
-    A supply is defined by a prim of a concrete type derived from `NewtonSupply` (e.g.
+    A supply is defined by a prim of a concrete type derived from `NewtonPowerSupply` (e.g.
     `NewtonDCSource` or `NewtonBattery`), which determines the supply model.
 
-    An actuator draws from a supply by targeting it with its `newton:supply` relationship.
+    An actuator draws from a supply by targeting it with its `newton:powerSupply` relationship.
     The supply provides the supply voltage of the motors of its actuators: motors that read a
     supply voltage (e.g. `NewtonDCMotorAPI`) use the voltage of the supply instead of their own.
     Only actuators whose motor models the current it draws from the supply (e.g.
@@ -3007,12 +3007,12 @@ class NewtonDCMotorAPI "NewtonDCMotorAPI" (
     which would apply the effort-speed limit a second time. Parsers should raise an error if both are
     applied.
 
-    The motor provides the supply voltage `V`: `newton:vin`, or the voltage of the supply the
+    The motor provides the supply voltage `V`: `newton:supplyVoltage`, or the voltage of the supply the
     actuator draws from (e.g. `NewtonDCSource`).
     The actuator then draws the current `clamp(duty, -1, 1) * current` from the supply.
 
     For a BAM fit, `newton:kt` and `newton:resistance` are the fit's `kt` and `R`, and
-    `newton:vin` is the supply voltage of the servo, not a fitted value. The firmware P controller
+    `newton:supplyVoltage` is the supply voltage of the servo, not a fitted value. The firmware P controller
     is `NewtonPDControlAPI` with `newton:outputSpace = "duty"`, `newton:kp` set to the firmware
     gain times the error gain of the servo and `newton:kd = 0`. The firmware's `max_current` and `max_pwm`
     are `newton:maxCurrent` and `newton:maxDuty` of `NewtonCurrentDutyClampingAPI`. The fit's armature is
@@ -3021,7 +3021,7 @@ class NewtonDCMotorAPI "NewtonDCMotorAPI" (
     modeled, and BAM's current-controlled servo models are not covered.
 
     `newton:kt` and `newton:resistance` have no fallback values and must be authored, as must
-    `newton:vin` unless the actuator draws from a supply that provides its voltage.
+    `newton:supplyVoltage` unless the actuator draws from a supply that provides its voltage.
     Parsers should raise an error if any of them is missing.
     """
 )
@@ -3050,7 +3050,7 @@ class NewtonDCMotorAPI "NewtonDCMotorAPI" (
         }
     )
 
-    float newton:vin (
+    float newton:supplyVoltage (
         doc = """Supply voltage, unless the actuator draws from a supply (e.g. `NewtonDCSource`).
 
         Range: (0, inf)

@@ -26,7 +26,7 @@ class TestNewtonActuator(unittest.TestCase):
         self.assertEqual(self.prim.GetTypeName(), "NewtonActuator")
         self.assertTrue(self.prim.IsValid())
         self.assertTrue(self.prim.HasRelationship("newton:targets"))
-        self.assertTrue(self.prim.HasRelationship("newton:supply"))
+        self.assertTrue(self.prim.HasRelationship("newton:powerSupply"))
 
     def test_targets_relationship(self):
         rel = self.prim.GetRelationship("newton:targets")
@@ -36,9 +36,9 @@ class TestNewtonActuator(unittest.TestCase):
         self.assertEqual(len(targets), 1)
         self.assertEqual(str(targets[0]), "/World/Joint")
 
-    def test_supply_relationship(self):
-        self.assertTrue(self.prim.HasRelationship("newton:supply"))
-        rel = self.prim.GetRelationship("newton:supply")
+    def test_power_supply_relationship(self):
+        self.assertTrue(self.prim.HasRelationship("newton:powerSupply"))
+        rel = self.prim.GetRelationship("newton:powerSupply")
         self.assertFalse(rel.HasAuthoredTargets())
         rel.SetTargets([Sdf.Path("/World/Supply")])
         self.assertEqual([str(t) for t in rel.GetTargets()], ["/World/Supply"])
@@ -51,7 +51,7 @@ class TestNewtonActuator(unittest.TestCase):
         # The prim definition must not advertise Imageable properties it does not have.
         definition = Usd.SchemaRegistry().FindConcretePrimDefinition("NewtonActuator")
         self.assertIsNotNone(definition)
-        self.assertEqual(sorted(definition.GetPropertyNames()), ["newton:supply", "newton:targets"])
+        self.assertEqual(sorted(definition.GetPropertyNames()), ["newton:powerSupply", "newton:targets"])
 
     def test_bbox_cache_skips_actuator(self):
         # Regression test: when NewtonActuator declared UsdGeomImageable as its base
@@ -67,14 +67,14 @@ class TestNewtonActuator(unittest.TestCase):
 
 class TestNewtonSupply(unittest.TestCase):
     def test_typed_schema_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsSupply")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsSupply")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsSupply")
-        self.assertEqual(schema_type, "NewtonSupply")
+        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsPowerSupply")
+        self.assertEqual(plug_type.typeName, "NewtonPhysicsPowerSupply")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsPowerSupply")
+        self.assertEqual(schema_type, "NewtonPowerSupply")
 
     def test_abstract(self):
-        self.assertEqual(Usd.SchemaRegistry().GetSchemaKind("NewtonSupply"), Usd.SchemaKind.AbstractTyped)
-        self.assertIsNone(Usd.SchemaRegistry().FindConcretePrimDefinition("NewtonSupply"))
+        self.assertEqual(Usd.SchemaRegistry().GetSchemaKind("NewtonPowerSupply"), Usd.SchemaKind.AbstractTyped)
+        self.assertIsNone(Usd.SchemaRegistry().FindConcretePrimDefinition("NewtonPowerSupply"))
 
 
 class TestNewtonDCSource(unittest.TestCase):
@@ -88,10 +88,10 @@ class TestNewtonDCSource(unittest.TestCase):
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsDCSource")
         self.assertEqual(schema_type, "NewtonDCSource")
 
-    def test_prim_is_supply(self):
+    def test_prim_is_power_supply(self):
         self.assertEqual(self.prim.GetTypeName(), "NewtonDCSource")
         self.assertTrue(self.prim.IsValid())
-        self.assertTrue(self.prim.IsA("NewtonSupply"))
+        self.assertTrue(self.prim.IsA("NewtonPowerSupply"))
 
     def test_not_imageable(self):
         self.assertFalse(self.prim.IsA(UsdGeom.Imageable))
@@ -168,10 +168,10 @@ class TestNewtonBattery(unittest.TestCase):
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsBattery")
         self.assertEqual(schema_type, "NewtonBattery")
 
-    def test_prim_is_supply(self):
+    def test_prim_is_power_supply(self):
         self.assertEqual(self.prim.GetTypeName(), "NewtonBattery")
         self.assertTrue(self.prim.IsValid())
-        self.assertTrue(self.prim.IsA("NewtonSupply"))
+        self.assertTrue(self.prim.IsA("NewtonPowerSupply"))
 
     def test_not_imageable(self):
         self.assertFalse(self.prim.IsA(UsdGeom.Imageable))
@@ -1060,7 +1060,7 @@ class TestNewtonDCMotorAPI(unittest.TestCase):
         self.prim.ApplyAPI("NewtonDCMotorAPI")
         self.assertTrue(self.prim.HasAPI("NewtonDCMotorAPI"))
         self.assertTrue(self.prim.HasAPI("NewtonActuatorMotorBaseAPI"))
-        for name in ("kt", "resistance", "vin"):
+        for name in ("kt", "resistance", "supplyVoltage"):
             self.assertTrue(self.prim.HasAttribute(f"newton:{name}"), name)
         for name in ("maxDuty", "maxCurrent"):
             self.assertFalse(self.prim.HasAttribute(f"newton:{name}"), name)
@@ -1101,11 +1101,11 @@ class TestNewtonDCMotorAPI(unittest.TestCase):
             self.assertAlmostEqual(hard.GetMinimum(), 0.0)
             self.assertIsNone(hard.GetMaximum())
 
-    def test_vin(self):
-        self.assertFalse(self.prim.HasAttribute("newton:vin"))
+    def test_supply_voltage(self):
+        self.assertFalse(self.prim.HasAttribute("newton:supplyVoltage"))
 
         self.prim.ApplyAPI("NewtonDCMotorAPI")
-        attr = self.prim.GetAttribute("newton:vin")
+        attr = self.prim.GetAttribute("newton:supplyVoltage")
         self.assertFalse(attr.HasAuthoredValue())
         self.assertIsNone(attr.Get())
 

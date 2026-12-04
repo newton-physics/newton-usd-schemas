@@ -17,7 +17,7 @@
   - Renamed attributes should be authored with their new names, such as `newton:masses` rather than `physics:masses` on `NewtonPointsDeformableSimAPI`. Deprecated names are reported as warnings, and removed names as errors. A fix moves their values to the new names.
   - Renamed API schemas should be applied with their new names. Deprecated names are reported as warnings, and removed names as errors. A fix replaces the old names with the new ones.
 - Added `NewtonActuatorMotorBaseAPI`, the base of all actuator motors, which turn the duty of the control law into the effort of a motor; at most one motor may be applied to an actuator
-- Added `NewtonDCMotorAPI`, a DC motor driven by an average terminal voltage following the voltage-controlled servo model of [Rhoban/bam](https://github.com/Rhoban/bam), with `newton:kt`, `newton:resistance` and `newton:vin`
+- Added `NewtonDCMotorAPI`, a DC motor driven by an average terminal voltage following the voltage-controlled servo model of [Rhoban/bam](https://github.com/Rhoban/bam), with `newton:kt`, `newton:resistance` and `newton:supplyVoltage`
   - With a motor, the control law must output a duty (`newton:outputSpace = "duty"`), and duty clamping such as `NewtonCurrentDutyClampingAPI` bounds that duty. Control laws that output an effort and effort clamping must not be combined with a motor.
 - Added `newton:outputSpace` to `NewtonActuatorControlBaseAPI`, so every control law has it, which selects whether the control law outputs an effort (`"effort"`, the default) or a signed duty for a motor (`"duty"`); the units of the gains follow that space
 - Added `newton:inputSpace` to `NewtonActuatorClampingBaseAPI`, which declares whether the clamping of an actuator bounds an effort (`"effort"`) or a duty (`"duty"`); it must equal `newton:outputSpace` of the control law
@@ -25,9 +25,9 @@
 - Added `NewtonCurrentDutyClampingAPI`, the current and duty limits of the firmware of a servo, with `newton:maxCurrent` and `newton:maxDuty`
   - The current limit uses the firmware estimates `newton:ktEstimate` and `newton:resistanceEstimate`, by default the motor's `newton:kt` and `newton:resistance`, and the motor's supply voltage (`newton:voltageSource = "input"`) or `newton:nominalVoltage` (`"nominal"`). It is skipped at or below `newton:minVoltage`.
   - `NewtonPDControlAPI` with `newton:outputSpace = "duty"`, `newton:kp` set to the firmware gain times the error gain and `newton:kd = 0`, `NewtonCurrentDutyClampingAPI` and `NewtonDCMotorAPI` together model a BAM voltage-controlled servo without friction; its command delay is authored with `NewtonActuatorDelayAPI` and its armature on the joint.
-- Added `NewtonSupply`, an abstract base for supplies shared by the motors of several actuators, and `NewtonDCSource`, an ideal voltage source behind a constant series resistance with `newton:nominalVoltage`, `newton:resistance` and `newton:busTimeConstant`
-  - Actuators draw from a supply with the new `newton:supply` relationship on `NewtonActuator`.
-  - Motors that provide a supply voltage, such as `NewtonDCMotorAPI`, use the supply's voltage instead of `newton:vin`.
+- Added `NewtonPowerSupply`, an abstract base for supplies shared by the motors of several actuators, and `NewtonDCSource`, an ideal voltage source behind a constant series resistance with `newton:nominalVoltage`, `newton:resistance` and `newton:busTimeConstant`
+  - Actuators draw from a supply with the new `newton:powerSupply` relationship on `NewtonActuator`.
+  - Motors that provide a supply voltage, such as `NewtonDCMotorAPI`, use the supply's voltage instead of `newton:supplyVoltage`.
   - Consumers update the supply voltage once per step, after the actuators, so motors use the voltage computed from the previous step's currents, solved together with the dependence of those currents on the voltage.
   - A net regenerative current raises the voltage of a `NewtonDCSource` above `newton:nominalVoltage`.
 - Added `NewtonBattery`, a supply modeled as an equivalent-circuit battery pack: an open-circuit voltage table over the state of charge (`newton:ocvVoltage`, `newton:ocvStateOfCharge`) behind `newton:resistance` and the polarization pairs `newton:polarizationResistance` and `newton:polarizationTimeConstant`, with `newton:capacity`, `newton:coulombicEfficiency` and `newton:initialStateOfCharge`
