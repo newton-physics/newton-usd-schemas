@@ -134,8 +134,8 @@ class TestValidatorMetadata(ValidatorTestCase):
         metadata = self.metadata(validators.VBD_ROD_RELAXATION_VALIDATOR)
         self.assertEqual(metadata.name, "newton_usd_schemas.validators:VbdRodRelaxationValidator")
         self.assertTrue(metadata.doc)
-        self.assertEqual(sorted(metadata.GetKeywords()), ["NewtonValidators", "NewtonVbd", "NewtonVbdRodAPI"])
-        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonPhysicsVbdRodAPI"])
+        self.assertEqual(sorted(metadata.GetKeywords()), ["NewtonValidators", "NewtonVbd", "NewtonVbdCurvesMaterialAPI"])
+        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonPhysicsVbdCurvesMaterialAPI"])
         self.assertFalse(metadata.isTimeDependent)
 
     def test_api_schema_applicability(self):
@@ -248,9 +248,9 @@ class TestValidatorKeywords(ValidatorTestCase):
         """Select the VBD rod relaxation validator through the VBD topic keyword."""
         self.assertEqual(self.names("NewtonVbd"), [validators.VBD_ROD_RELAXATION_VALIDATOR])
 
-    def test_newton_vbd_rod_api(self):
+    def test_newton_vbd_curves_material_api(self):
         """Select the VBD rod relaxation validator through its schema keyword."""
-        self.assertEqual(self.names("NewtonVbdRodAPI"), [validators.VBD_ROD_RELAXATION_VALIDATOR])
+        self.assertEqual(self.names("NewtonVbdCurvesMaterialAPI"), [validators.VBD_ROD_RELAXATION_VALIDATOR])
 
     def test_newton_migration(self):
         self.assertEqual(self.names("NewtonMigration"), sorted([validators.RENAMED_API_SCHEMAS_VALIDATOR, validators.RENAMED_ATTRIBUTES_VALIDATOR]))

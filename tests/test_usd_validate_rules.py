@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, Vt
+from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade, Vt
 from validator_test_case import SUPPORTS_PYTHON_VALIDATORS
 
 import newton_usd_schemas  # noqa: F401
@@ -80,9 +80,9 @@ def author_asset(path: str) -> None:
     pipeline.GetAttribute("newton:collision:maxShapePairs").Set(0)
     pipeline.GetAttribute("newton:collision:contactReport").Set(True)
 
-    cable = UsdGeom.BasisCurves.Define(stage, "/World/Cable").GetPrim()
-    cable.ApplyAPI("NewtonVbdRodAPI")
-    cable.GetAttribute("newton:vbd:rod:bendRelaxationRatio").Set(Gf.Vec4f(1, math.inf, 0, 0))
+    material = UsdShade.Material.Define(stage, "/World/CableMaterial").GetPrim()
+    material.ApplyAPI("NewtonVbdCurvesMaterialAPI")
+    material.GetAttribute("newton:vbd:rod:bendRelaxationRatio").Set(Gf.Vec4f(1, math.inf, 0, 0))
 
     # Authored through the apiSchemas metadata, as ApplyAPI refuses to apply NewtonJointAPI to a prim that is not a joint
     not_a_joint = UsdGeom.Xform.Define(stage, "/World/NotAJoint").GetPrim()
@@ -177,7 +177,7 @@ class RulesTests:
     def test_vbd_rod_relaxation_issue(self):
         issue = self.issues(self.engine(VbdRodRelaxationChecker))[VbdRodRelaxationChecker]
         self.assertEqual(issue.severity, IssueSeverity.FAILURE)
-        self.assertEqual(issue.at.path, Sdf.Path("/World/Cable.newton:vbd:rod:bendRelaxationRatio"))
+        self.assertEqual(issue.at.path, Sdf.Path("/World/CableMaterial.newton:vbd:rod:bendRelaxationRatio"))
         self.assertIn("finite", issue.message)
         self.assertEqual(issue.suggestions, ())
 

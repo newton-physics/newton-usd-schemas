@@ -4,7 +4,7 @@
 import math
 import unittest
 
-from pxr import Gf, Plug, Sdf, Usd, UsdGeom, UsdShade
+from pxr import Gf, Plug, Sdf, Usd, UsdPhysics, UsdShade
 
 import newton_usd_schemas  # noqa: F401
 
@@ -122,24 +122,27 @@ class TestNewtonCurvesDeformableMaterialAPI(unittest.TestCase):
             self.assertIsNone(soft.GetMaximum())
 
 
-class TestNewtonVbdRodAPI(unittest.TestCase):
+class TestNewtonVbdCurvesMaterialAPI(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
-        self.curve: Usd.Prim = UsdGeom.BasisCurves.Define(self.stage, "/Cable").GetPrim()
+        self.material: Usd.Prim = UsdShade.Material.Define(self.stage, "/CableMaterial").GetPrim()
 
     def test_api_registered(self):
-        """Register the VBD rod plugin type and schema identifier."""
-        name = "NewtonPhysicsVbdRodAPI"
+        """Register the VBD curves material plugin type and schema identifier."""
+        name = "NewtonPhysicsVbdCurvesMaterialAPI"
         self.assertEqual(Plug.Registry().FindTypeByName(name).typeName, name)
-        self.assertEqual(Usd.SchemaRegistry().GetSchemaTypeName(name), "NewtonVbdRodAPI")
+        self.assertEqual(Usd.SchemaRegistry().GetSchemaTypeName(name), "NewtonVbdCurvesMaterialAPI")
 
     def test_api_application(self):
-        """Apply the VBD rod API to BasisCurves and expose only its four relaxation properties."""
-        self.assertFalse(self.curve.HasAPI("NewtonVbdRodAPI"))
-        self.assertTrue(self.curve.CanApplyAPI("NewtonVbdRodAPI"))
-        self.assertTrue(self.curve.ApplyAPI("NewtonVbdRodAPI"))
-        self.assertTrue(self.curve.HasAPI("NewtonVbdRodAPI"))
-        names = [name for name in self.curve.GetPropertyNames() if name.startswith("newton:")]
+        """Apply the VBD curves material API and expose its four relaxation properties."""
+        self.assertFalse(self.material.HasAPI("NewtonVbdCurvesMaterialAPI"))
+        self.assertTrue(self.material.CanApplyAPI("NewtonVbdCurvesMaterialAPI"))
+        self.assertTrue(self.material.ApplyAPI("NewtonVbdCurvesMaterialAPI"))
+        self.assertTrue(self.material.HasAPI("NewtonVbdCurvesMaterialAPI"))
+        self.assertTrue(self.material.HasAPI("PhysicsMaterialAPI"))
+        for name in UsdPhysics.MaterialAPI.GetSchemaAttributeNames():
+            self.assertTrue(self.material.HasAttribute(name), name)
+        names = [name for name in self.material.GetPropertyNames() if name.startswith("newton:")]
         self.assertEqual(
             sorted(names),
             [
@@ -151,19 +154,19 @@ class TestNewtonVbdRodAPI(unittest.TestCase):
         )
 
     def test_api_limitations(self):
-        """Restrict the VBD rod API to BasisCurves prims."""
-        for type_name in ("Xform", "Material", "NurbsCurves", "Mesh", "Points", "PhysicsRevoluteJoint"):
+        """Restrict the VBD curves material API to Material prims."""
+        for type_name in ("Xform", "BasisCurves", "NurbsCurves", "Mesh", "Points", "PhysicsRevoluteJoint"):
             with self.subTest(type_name=type_name):
-                prim = self.stage.DefinePrim("/NotBasisCurves", type_name)
-                self.assertFalse(prim.CanApplyAPI("NewtonVbdRodAPI"))
-                self.stage.RemovePrim("/NotBasisCurves")
+                prim = self.stage.DefinePrim("/NotMaterial", type_name)
+                self.assertFalse(prim.CanApplyAPI("NewtonVbdCurvesMaterialAPI"))
+                self.stage.RemovePrim("/NotMaterial")
 
     def check_coefficient(self, suffix: str) -> None:
         name = f"newton:vbd:rod:{suffix}"
-        self.assertFalse(self.curve.HasAttribute(name))
+        self.assertFalse(self.material.HasAttribute(name))
 
-        self.curve.ApplyAPI("NewtonVbdRodAPI")
-        attr = self.curve.GetAttribute(name)
+        self.material.ApplyAPI("NewtonVbdCurvesMaterialAPI")
+        attr = self.material.GetAttribute(name)
         self.assertIsNotNone(attr)
         self.assertFalse(attr.IsCustom())
         self.assertEqual(attr.GetTypeName(), Sdf.ValueTypeNames.Float4)

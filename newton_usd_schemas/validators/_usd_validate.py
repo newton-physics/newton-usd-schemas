@@ -109,7 +109,7 @@ class RenamedAPISchemasChecker(UsdValidatorAdapter):
 
 
 class VbdRodRelaxationChecker(UsdValidatorAdapter):
-    """`NewtonVbdRodAPI` coefficients must be authored at default time, and every component must be finite."""
+    """`NewtonVbdCurvesMaterialAPI` coefficients must be authored at default time, and every component must be finite."""
 
     task = staticmethod(native_prim_task(check_vbd_rod_relaxation))
 

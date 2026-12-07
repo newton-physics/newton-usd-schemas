@@ -2,9 +2,9 @@
 
 ## Features
 
-- Added `NewtonVbdRodAPI`, which extends a `BasisCurves` prim with VBD rod bend, twist, and stretch stress relaxation settings
+- Added `NewtonVbdCurvesMaterialAPI`, for authoring VBD cable bend, twist, and stretch relaxation on a bound `Material`
   - The schema is experimental, and its attributes may change without notice
-- Added a validator that reports an error when a `NewtonVbdRodAPI` attribute has time samples or an infinite component
+- Added a validator that reports an error when a `NewtonVbdCurvesMaterialAPI` attribute has time samples or an infinite component
 - Extended the attribute hard limits validator to check vector attributes component-wise
 - Added the `validation` extra, which makes the validators available as `usd-validate` rules, including their fixes, with every OpenUSD version the schemas support
   - See [Validation](https://github.com/newton-physics/newton-usd-schemas/blob/main/docs/validation.md) for details

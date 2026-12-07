@@ -19,7 +19,7 @@ VBD_ROD_RELAXATION_ATTRIBUTES = (
 
 
 def check_vbd_rod_relaxation(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
-    if not prim.HasAPI("NewtonVbdRodAPI"):
+    if not prim.HasAPI("NewtonVbdCurvesMaterialAPI"):
         return []
     findings = []
     for name in VBD_ROD_RELAXATION_ATTRIBUTES:
