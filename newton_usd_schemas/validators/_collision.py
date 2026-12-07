@@ -3,7 +3,7 @@
 
 from pxr import Usd
 
-from ._registration import SUPPORTS_PYTHON_FIXERS, Finding, TimeRange, UsdValidation, native_prim_task, register_prim_validator, validator_name
+from ._registration import Finding, Fixer, TimeRange, ValidationErrorLike, native_fixers, native_prim_task, register_prim_validator, validator_name
 
 SDF_MAX_RESOLUTION_VALIDATOR = validator_name("SdfMaxResolutionValidator")
 SDF_MAX_RESOLUTION_ERROR = "SdfMaxResolutionNotDivisibleBy8"
@@ -25,30 +25,27 @@ def round_sdf_max_resolution(value: int) -> int:
     return max(8, (value + 4) // 8 * 8)
 
 
-def _fixers() -> list | None:
-    if not SUPPORTS_PYTHON_FIXERS:
-        return None
-
-    def can_fix(error: UsdValidation.ValidationError, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
-        return bool(error.GetSites()[0].GetProperty())
-
-    def fix(error: UsdValidation.ValidationError, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
-        attr = error.GetSites()[0].GetProperty()
-        with Usd.EditContext(attr.GetStage(), edit_target):
-            return attr.Set(round_sdf_max_resolution(attr.Get()))
-
-    return [
-        UsdValidation.ValidationFixer(
-            name="RoundSdfMaxResolution",
-            description="Round newton:sdfMaxResolution to the nearest multiple of 8.",
-            fixerImplFn=fix,
-            canApplyFn=can_fix,
-            errorName=SDF_MAX_RESOLUTION_ERROR,
-        )
-    ]
+def _has_property_site(error: ValidationErrorLike, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
+    return bool(error.GetSites()[0].GetProperty())
 
 
-register_prim_validator("SdfMaxResolutionValidator", native_prim_task(check_sdf_max_resolution), _fixers())
+def _fix_sdf_max_resolution(error: ValidationErrorLike, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
+    attr = error.GetSites()[0].GetProperty()
+    with Usd.EditContext(attr.GetStage(), edit_target):
+        return attr.Set(round_sdf_max_resolution(attr.Get()))
+
+
+SDF_MAX_RESOLUTION_FIXERS = [
+    Fixer(
+        "RoundSdfMaxResolution",
+        "Round newton:sdfMaxResolution to the nearest multiple of 8.",
+        _fix_sdf_max_resolution,
+        _has_property_site,
+        SDF_MAX_RESOLUTION_ERROR,
+    )
+]
+
+register_prim_validator("SdfMaxResolutionValidator", native_prim_task(check_sdf_max_resolution), native_fixers(SDF_MAX_RESOLUTION_FIXERS))
 
 
 COLLISION_PIPELINE_VALIDATOR = validator_name("CollisionPipelineValidator")
@@ -86,27 +83,20 @@ def check_collision_pipeline(prim: Usd.Prim, time_range: TimeRange) -> list[Find
     return findings
 
 
-def _collision_pipeline_fixers() -> list | None:
-    if not SUPPORTS_PYTHON_FIXERS:
-        return None
-
-    def can_fix(error: UsdValidation.ValidationError, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
-        return bool(error.GetSites()[0].GetProperty())
-
-    def fix(error: UsdValidation.ValidationError, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
-        attr = error.GetSites()[0].GetProperty()
-        with Usd.EditContext(attr.GetStage(), edit_target):
-            return attr.Set(-1)
-
-    return [
-        UsdValidation.ValidationFixer(
-            name="LetEngineChooseCapacity",
-            description="Set the capacity to -1, so the engine chooses it.",
-            fixerImplFn=fix,
-            canApplyFn=can_fix,
-            errorName=COLLISION_PIPELINE_CAPACITY_ERROR,
-        )
-    ]
+def _fix_collision_pipeline_capacity(error: ValidationErrorLike, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
+    attr = error.GetSites()[0].GetProperty()
+    with Usd.EditContext(attr.GetStage(), edit_target):
+        return attr.Set(-1)
 
 
-register_prim_validator("CollisionPipelineValidator", native_prim_task(check_collision_pipeline), _collision_pipeline_fixers())
+COLLISION_PIPELINE_FIXERS = [
+    Fixer(
+        "LetEngineChooseCapacity",
+        "Set the capacity to -1, so the engine chooses it.",
+        _fix_collision_pipeline_capacity,
+        _has_property_site,
+        COLLISION_PIPELINE_CAPACITY_ERROR,
+    )
+]
+
+register_prim_validator("CollisionPipelineValidator", native_prim_task(check_collision_pipeline), native_fixers(COLLISION_PIPELINE_FIXERS))

@@ -2,6 +2,18 @@
 
 ## Features
 
+- Added the `validation` extra, which makes the validators available as `usd-validate` rules, including their fixes, with every OpenUSD version the schemas support
+  - See [Validation](https://github.com/newton-physics/newton-usd-schemas/blob/main/docs/validation.md) for details
+
+## Fixes
+
+- Fixed the API schema applicability validator raising an error, instead of validating the prim's other schemas, when an API schema's `apiSchemaCanOnlyApplyTo` names a type that OpenUSD cannot resolve, such as a TfType name rather than a schema name
+  - Such schemas are not validated, like schemas that are not registered applied API schemas. Until OpenUSD 25.11, usdMtlx's `MaterialXConfigAPI` was declared this way.
+
+# 0.8.0
+
+## Features
+
 - Added `newton:deterministic` to `NewtonSceneAPI`, which requests a reproducibility guarantee (`inherit`, `notGuaranteed`, `runToRun` or `gpuToGpu`) for the solver kernels
 - Added `NewtonKaminoSccSceneAPI`, which extends a `PhysicsScene` with bilateral and shared unilateral SCC solver controls
   - Applying `NewtonKaminoSccSceneAPI` implicitly applies `NewtonKaminoSceneAPI` and `NewtonSceneAPI` as well
@@ -34,6 +46,10 @@
   - The battery disconnects below `newton:minVoltage`, above `newton:maxVoltage` or when it runs empty, and accepts at most `newton:maxChargeCurrent` while charging.
   - All attributes are those of the whole pack, not of one cell, and `newton:capacity` is in ampere seconds.
 - `NewtonMimicAPI` should only be applied to a single-DOF joint, a `PhysicsRevoluteJoint` or `PhysicsPrismaticJoint`, as its behavior on other joints is undefined. The validators now report it on other joints as a warning.
+- Added a validator that reports token and string attribute values that are not one of the attribute's `allowedTokens`, including any element of a token or string array. A value equal to the schema fallback is accepted even when it is not an allowed token.
+  - The new `SchemaMetadata` keyword selects it together with the hard limits validator.
+- Added a validator that reports API schemas authored on prims they cannot be applied to, such as `NewtonJointAPI` on a prim that is not a `PhysicsJoint`. `ApplyAPI` refuses those prims, but authoring a schema in a prim's `apiSchemas` metadata does not.
+  - The `SchemaMetadata` keyword selects it too.
 
 ## Documentation
 
