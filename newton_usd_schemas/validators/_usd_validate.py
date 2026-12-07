@@ -30,6 +30,7 @@ from ._migration import (
     check_renamed_attributes,
 )
 from ._registration import native_prim_task
+from ._vbd import VBD_ROD_RELAXATION_VALIDATOR, check_vbd_rod_relaxation
 
 __all__ = [
     "CollisionPipelineChecker",
@@ -39,6 +40,7 @@ __all__ = [
     "RenamedAPISchemasChecker",
     "RenamedAttributesChecker",
     "SdfMaxResolutionChecker",
+    "VbdRodRelaxationChecker",
 ]
 
 
@@ -106,6 +108,16 @@ class RenamedAPISchemasChecker(UsdValidatorAdapter):
         return RENAMED_API_SCHEMAS_VALIDATOR
 
 
+class VbdRodRelaxationChecker(UsdValidatorAdapter):
+    """`NewtonVbdRodAPI` coefficients must be authored at default time, and every component must be finite."""
+
+    task = staticmethod(native_prim_task(check_vbd_rod_relaxation))
+
+    @classmethod
+    def validator_name(cls) -> str:
+        return VBD_ROD_RELAXATION_VALIDATOR
+
+
 class Plugin:
     """Registers the Newton rules with `usd-validate`."""
 
@@ -114,6 +126,7 @@ class Plugin:
         ("NewtonCollision", CollisionPipelineChecker),
         ("NewtonJoints", MimicJointChecker),
         ("NewtonKamino", KaminoSccSolverChecker),
+        ("NewtonVbd", VbdRodRelaxationChecker),
         ("NewtonMigration", RenamedAttributesChecker),
         ("NewtonMigration", RenamedAPISchemasChecker),
     )

@@ -685,6 +685,75 @@ class "NewtonKaminoSccSceneAPI" (
     )
 }
 
+class "NewtonVbdRodAPI" (
+    doc = """Configures viscoelastic stress relaxation for the VBD rod joints generated from a `BasisCurves` cable.
+
+    EXPERIMENTAL: `NewtonVbdRodAPI` is provisional. Attribute names, defaults,
+    and composition rules may change without notice in subsequent releases.
+
+    Each of the four components describes one Maxwell branch in parallel with the rod's
+    equilibrium elasticity. For each mode, the branch stiffness at a rod joint is its
+    ratio multiplied by the joint's equilibrium stiffness. When either the relaxation
+    time or the resulting stiffness is zero, the branch adds no stiffness in that mode.
+
+    Author these attributes at USD default time; time samples are ignored."""
+)
+{
+    uniform float4 newton:vbd:rod:relaxationTime = (0, 0, 0, 0) (
+        doc = """Relaxation time of each branch, shared by its bend, twist, and stretch modes.
+
+        Zero disables the branch.
+
+        Values must be finite.
+        Range: [0, inf)
+        Units: seconds"""
+        limits = {
+            dictionary hard = {
+                float4 minimum = (0, 0, 0, 0)
+            }
+        }
+    )
+
+    uniform float4 newton:vbd:rod:bendRelaxationRatio = (0, 0, 0, 0) (
+        doc = """Bend stiffness of each branch as a ratio of the rod's equilibrium bend stiffness.
+
+        Values must be finite.
+        Range: [0, inf)
+        Units: dimensionless"""
+        limits = {
+            dictionary hard = {
+                float4 minimum = (0, 0, 0, 0)
+            }
+        }
+    )
+
+    uniform float4 newton:vbd:rod:twistRelaxationRatio = (0, 0, 0, 0) (
+        doc = """Twist stiffness of each branch as a ratio of the rod's equilibrium twist stiffness.
+
+        Values must be finite.
+        Range: [0, inf)
+        Units: dimensionless"""
+        limits = {
+            dictionary hard = {
+                float4 minimum = (0, 0, 0, 0)
+            }
+        }
+    )
+
+    uniform float4 newton:vbd:rod:stretchRelaxationRatio = (0, 0, 0, 0) (
+        doc = """Stretch stiffness of each branch as a ratio of the rod's equilibrium stretch stiffness.
+
+        Values must be finite.
+        Range: [0, inf)
+        Units: dimensionless"""
+        limits = {
+            dictionary hard = {
+                float4 minimum = (0, 0, 0, 0)
+            }
+        }
+    )
+}
+
 class "NewtonVbdSceneAPI" (
     apiSchemas = ["NewtonSceneAPI"]
     doc = """Provides Newton's VBD (Vertex Block Descent) solver configuration.

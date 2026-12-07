@@ -6,6 +6,11 @@
             "Info": {
                 "Validators": {
                     "keywords": ["NewtonValidators"],
+                    "VbdRodRelaxationValidator": {
+                        "doc": "NewtonVbdRodAPI coefficients must be authored at default time, and every component must be finite.",
+                        "keywords": ["NewtonVbd", "NewtonVbdRodAPI"],
+                        "schemaTypes": ["NewtonPhysicsVbdRodAPI"]
+                    },
                     "SdfMaxResolutionValidator": {
                         "doc": "newton:sdfMaxResolution must be divisible by 8, as SDF volumes are allocated in 8x8x8 tiles.",
                         "keywords": ["NewtonCollision", "NewtonSDFCollisionAPI"],

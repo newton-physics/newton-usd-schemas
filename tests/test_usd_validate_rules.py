@@ -3,6 +3,7 @@
 
 import importlib.util
 import json
+import math
 import pathlib
 import subprocess
 import sys
@@ -10,7 +11,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from pxr import Sdf, Usd, UsdGeom, UsdPhysics, Vt
+from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, Vt
 from validator_test_case import SUPPORTS_PYTHON_VALIDATORS
 
 import newton_usd_schemas  # noqa: F401
@@ -38,6 +39,7 @@ if HAS_USD_VALIDATE:
         RenamedAPISchemasChecker,
         RenamedAttributesChecker,
         SdfMaxResolutionChecker,
+        VbdRodRelaxationChecker,
     )
 
     RULES = (
@@ -47,6 +49,7 @@ if HAS_USD_VALIDATE:
         KaminoSccSolverChecker,
         RenamedAttributesChecker,
         RenamedAPISchemasChecker,
+        VbdRodRelaxationChecker,
     )
 
 MASSES = Vt.FloatArray([0.25, 0.5])
@@ -76,6 +79,10 @@ def author_asset(path: str) -> None:
     pipeline.ApplyAPI("NewtonCollisionPipelineAPI")
     pipeline.GetAttribute("newton:collision:maxShapePairs").Set(0)
     pipeline.GetAttribute("newton:collision:contactReport").Set(True)
+
+    cable = UsdGeom.BasisCurves.Define(stage, "/World/Cable").GetPrim()
+    cable.ApplyAPI("NewtonVbdRodAPI")
+    cable.GetAttribute("newton:vbd:rod:bendRelaxationRatio").Set(Gf.Vec4f(1, math.inf, 0, 0))
 
     # Authored through the apiSchemas metadata, as ApplyAPI refuses to apply NewtonJointAPI to a prim that is not a joint
     not_a_joint = UsdGeom.Xform.Define(stage, "/World/NotAJoint").GetPrim()
@@ -167,6 +174,13 @@ class RulesTests:
         self.assertIn("NewtonKaminoSccSceneAPI", issue.message)
         self.assertEqual(issue.suggestions, ())
 
+    def test_vbd_rod_relaxation_issue(self):
+        issue = self.issues(self.engine(VbdRodRelaxationChecker))[VbdRodRelaxationChecker]
+        self.assertEqual(issue.severity, IssueSeverity.FAILURE)
+        self.assertEqual(issue.at.path, Sdf.Path("/World/Cable.newton:vbd:rod:bendRelaxationRatio"))
+        self.assertIn("finite", issue.message)
+        self.assertEqual(issue.suggestions, ())
+
     def test_renamed_attribute_issue(self):
         issue = self.issues(self.engine(RenamedAttributesChecker))[RenamedAttributesChecker]
         self.assertEqual(issue.severity, IssueSeverity.FAILURE)
@@ -214,6 +228,9 @@ class RulesTests:
 
     def test_kamino_category(self):
         self.assertEqual(set(self.issues(self.engine_for_category("NewtonKamino"))), {KaminoSccSolverChecker})
+
+    def test_vbd_category(self):
+        self.assertEqual(set(self.issues(self.engine_for_category("NewtonVbd"))), {VbdRodRelaxationChecker})
 
     def test_migration_category(self):
         self.patch_api_schema_renames({"NewtonLegacyMimicAPI": "NewtonMimicAPI"})

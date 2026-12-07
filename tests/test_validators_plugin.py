@@ -129,6 +129,15 @@ class TestValidatorMetadata(ValidatorTestCase):
         self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonPhysicsKaminoSccSceneAPI"])
         self.assertFalse(metadata.isTimeDependent)
 
+    def test_vbd_rod_relaxation(self):
+        """Register metadata for the VBD rod relaxation requirements."""
+        metadata = self.metadata(validators.VBD_ROD_RELAXATION_VALIDATOR)
+        self.assertEqual(metadata.name, "newton_usd_schemas.validators:VbdRodRelaxationValidator")
+        self.assertTrue(metadata.doc)
+        self.assertEqual(sorted(metadata.GetKeywords()), ["NewtonValidators", "NewtonVbd", "NewtonVbdRodAPI"])
+        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonPhysicsVbdRodAPI"])
+        self.assertFalse(metadata.isTimeDependent)
+
     def test_api_schema_applicability(self):
         metadata = self.metadata(validators.API_SCHEMA_APPLICABILITY_VALIDATOR)
         self.assertEqual(metadata.name, "newton_usd_schemas.validators:APISchemaApplicabilityValidator")
@@ -186,6 +195,7 @@ class TestValidatorKeywords(ValidatorTestCase):
                 validators.RENAMED_API_SCHEMAS_VALIDATOR,
                 validators.RENAMED_ATTRIBUTES_VALIDATOR,
                 validators.SDF_MAX_RESOLUTION_VALIDATOR,
+                validators.VBD_ROD_RELAXATION_VALIDATOR,
             ]
         )
         self.assertEqual(self.names("NewtonValidators"), expected)
@@ -233,6 +243,14 @@ class TestValidatorKeywords(ValidatorTestCase):
     def test_newton_kamino_scc_scene_api(self):
         """Select the SCC validator through its schema keyword."""
         self.assertEqual(self.names("NewtonKaminoSccSceneAPI"), [validators.KAMINO_SCC_SOLVER_VALIDATOR])
+
+    def test_newton_vbd(self):
+        """Select the VBD rod relaxation validator through the VBD topic keyword."""
+        self.assertEqual(self.names("NewtonVbd"), [validators.VBD_ROD_RELAXATION_VALIDATOR])
+
+    def test_newton_vbd_rod_api(self):
+        """Select the VBD rod relaxation validator through its schema keyword."""
+        self.assertEqual(self.names("NewtonVbdRodAPI"), [validators.VBD_ROD_RELAXATION_VALIDATOR])
 
     def test_newton_migration(self):
         self.assertEqual(self.names("NewtonMigration"), sorted([validators.RENAMED_API_SCHEMAS_VALIDATOR, validators.RENAMED_ATTRIBUTES_VALIDATOR]))

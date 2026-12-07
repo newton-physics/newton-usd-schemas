@@ -4,7 +4,7 @@
 import math
 import unittest
 
-from pxr import Sdf, Usd, UsdGeom, UsdPhysics
+from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics
 from validator_test_case import ValidatorTestCase, run_python
 
 from newton_usd_schemas import validators
@@ -121,6 +121,52 @@ class TestAttributeHardLimitsValidator(ValidatorTestCase):
         attr.GetHardLimits().SetMaximum(1.0)
         attr.Set(-math.inf)
         self.assertEqual(self.validate(self.prim), [(ERROR, attr.GetPath())])
+
+    def test_vector_within_limits(self):
+        """Accept vector attributes whose components all lie within their hard limits."""
+        curve = UsdGeom.BasisCurves.Define(self.stage, "/Cable").GetPrim()
+        curve.ApplyAPI("NewtonVbdRodAPI")
+        attr = curve.GetAttribute("newton:vbd:rod:relaxationTime")
+        attr.Set(Gf.Vec4f(0.0, 0.5, 2.0, math.inf))
+        self.assertEqual(self.validate(curve), [])
+
+    def test_vector_below_minimum(self):
+        """Report a vector attribute when any component falls below its hard minimum."""
+        curve = UsdGeom.BasisCurves.Define(self.stage, "/Cable").GetPrim()
+        curve.ApplyAPI("NewtonVbdRodAPI")
+        attr = curve.GetAttribute("newton:vbd:rod:bendRelaxationRatio")
+        for bad in (-0.5, -math.inf):
+            with self.subTest(bad=bad):
+                attr.Set(Gf.Vec4f(1.0, bad, 0.0, 0.0))
+                self.assertEqual(self.validate(curve), [(ERROR, attr.GetPath())])
+
+    def test_vector_nan(self):
+        """Report a vector attribute when any component is NaN."""
+        curve = UsdGeom.BasisCurves.Define(self.stage, "/Cable").GetPrim()
+        curve.ApplyAPI("NewtonVbdRodAPI")
+        attr = curve.GetAttribute("newton:vbd:rod:twistRelaxationRatio")
+        attr.Set(Gf.Vec4f(0.0, 0.0, math.nan, 0.0))
+        self.assertEqual(self.validate(curve), [(ERROR, attr.GetPath())])
+
+    def test_vector_above_maximum(self):
+        """Report a vector attribute when any component exceeds its hard maximum."""
+        attr = self.prim.CreateAttribute("custom:vec2", Sdf.ValueTypeNames.Float2)
+        attr.GetHardLimits().SetMinimum(Gf.Vec2f(0.0, 0.0))
+        attr.GetHardLimits().SetMaximum(Gf.Vec2f(1.0, 2.0))
+        attr.Set(Gf.Vec2f(1.0, 2.0))
+        self.assertEqual(self.validate(self.prim), [])
+        attr.Set(Gf.Vec2f(1.0, 2.5))
+        self.assertEqual(self.validate(self.prim), [(ERROR, attr.GetPath())])
+
+    def test_non_numeric_and_mismatched_limits_are_ignored(self):
+        """Ignore non-numeric attributes and hard limits whose type does not match the attribute."""
+        flag = self.prim.CreateAttribute("custom:flag", Sdf.ValueTypeNames.Bool)
+        flag.SetMetadata("limits", {"hard": {"minimum": 0}})
+        flag.Set(False)
+        vec = self.prim.CreateAttribute("custom:vec4", Sdf.ValueTypeNames.Float4)
+        vec.SetMetadata("limits", {"hard": {"minimum": 0.0}})
+        vec.Set(Gf.Vec4f(-1.0, 0.0, 0.0, 0.0))
+        self.assertEqual(self.validate(self.prim), [])
 
     def test_multiple_attributes(self):
         self.prim.ApplyAPI("NewtonSDFCollisionAPI")
