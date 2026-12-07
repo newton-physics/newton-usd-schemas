@@ -7,18 +7,22 @@
 - Added `NewtonActuatorMotorBaseAPI`, the base of all actuator motors, which turn the duty of the control law into the effort of a motor; at most one motor may be applied to an actuator
 - Added `NewtonDCMotorAPI`, a DC motor driven by an average terminal voltage following the voltage-controlled servo model of [Rhoban/bam](https://github.com/Rhoban/bam), with `newton:kt`, `newton:resistance`, `newton:supplyVoltage` and the `newton:powerSupply` relationship
   - With a motor, the control law must output a duty (`newton:outputSpace = "duty"`), and duty clamping such as `NewtonCurrentDutyClampingAPI` bounds that duty. Control laws that output an effort and effort clamping must not be combined with a motor.
-- Added `newton:outputSpace` to `NewtonActuatorControlBaseAPI`, so every control law has it, which selects whether the control law outputs an effort (`"effort"`, the default) or a signed duty for a motor (`"duty"`); the units of the gains follow that space
+- Added `newton:outputSpace` to `NewtonActuatorControlBaseAPI`, and so to every control law, which selects whether the control law outputs an effort (`"effort"`, the default) or a signed duty for a motor (`"duty"`); the units of the gains follow that space
   - Each clamping schema bounds one space, set by its type: `NewtonMaxEffortClampingAPI`, `NewtonEffortSpeedClampingAPI` and `NewtonPositionBasedClampingAPI` the effort, and `NewtonCurrentDutyClampingAPI` the duty.
 - Added `newton:bias` to `NewtonPDControlAPI` and `NewtonPIDControlAPI`, the constant bias added to the output of the control law, an effort or a duty as set by `newton:outputSpace`
 - Added `NewtonCurrentDutyClampingAPI`, the current and duty limits of the firmware of a servo, with `newton:maxCurrent` and `newton:maxDuty`
-  - The current limit uses the firmware estimates `newton:ktEstimate` and `newton:resistanceEstimate`, by default the motor's `newton:kt` and `newton:resistance`, and the motor's supply voltage (`newton:voltageSource = "input"`) or `newton:voltageEstimate` (`"nominal"`). It is skipped at or below `newton:minVoltageEstimate`.
+  - The current limit uses the firmware estimates `newton:ktEstimate` and `newton:resistanceEstimate`, by default the motor's `newton:kt` and `newton:resistance`, and the motor's supply voltage (`newton:voltageSource = "input"`) or `newton:voltageEstimate` (`"nominal"`). The current limit is skipped when `newton:maxCurrent` is 0 or the voltage estimate is at or below `newton:minVoltageEstimate`.
   - `NewtonPDControlAPI` with `newton:outputSpace = "duty"`, `newton:kp` set to the firmware gain times the error gain and `newton:kd = 0`, `NewtonCurrentDutyClampingAPI` and `NewtonDCMotorAPI` together model a BAM voltage-controlled servo without friction; its command delay is authored with `NewtonActuatorDelayAPI` and its armature on the joint.
-- Added `NewtonPowerSupply`, an abstract base for power supplies shared by the motors of several actuators, and `NewtonDCSource`, an ideal voltage source behind a constant series resistance with `newton:nominalVoltage`, `newton:resistance` and `newton:busTimeConstant`
+- Added `NewtonPowerSupply`, an abstract base for power supplies shared by the motors of one or more actuators, and `NewtonDCSource`, an ideal voltage source behind a constant series resistance with `newton:nominalVoltage`, `newton:resistance` and `newton:busTimeConstant`
   - A motor draws from a power supply with its `newton:powerSupply` relationship, such as on `NewtonDCMotorAPI`, and then uses the supply's voltage instead of `newton:supplyVoltage`.
   - A net regenerative current raises the voltage of a `NewtonDCSource` above `newton:nominalVoltage`.
 - Added `NewtonBattery`, a power supply modeled as an equivalent-circuit battery pack: an open-circuit voltage table over the state of charge (`newton:ocvVoltage`, `newton:ocvStateOfCharge`) behind `newton:resistance` and the polarization pairs `newton:polarizationResistance` and `newton:polarizationTimeConstant`, with `newton:capacity`, `newton:coulombicEfficiency` and `newton:initialStateOfCharge`
   - The battery disconnects below `newton:minVoltage`, above `newton:maxVoltage` or when it runs empty, and accepts at most `newton:maxChargeCurrent` while charging.
   - All attributes are those of the whole pack, not of one cell, and `newton:capacity` is in ampere seconds.
+
+## Documentation
+
+- Changed the example model format of `NewtonNeuralControlAPI` from TorchScript to ONNX, which Newton supports, and documented that the model must be trained for `newton:outputSpace`
 
 ## Fixes
 

@@ -550,7 +550,9 @@ class TestNewtonPIDControlAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), 1.5)
 
     def test_kp(self):
-        self.prim.ApplyAPI("NewtonPDControlAPI")
+        self.assertFalse(self.prim.HasAttribute("newton:kp"))
+
+        self.prim.ApplyAPI("NewtonPIDControlAPI")
         attr = self.prim.GetAttribute("newton:kp")
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
@@ -566,7 +568,9 @@ class TestNewtonPIDControlAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_kd(self):
-        self.prim.ApplyAPI("NewtonPDControlAPI")
+        self.assertFalse(self.prim.HasAttribute("newton:kd"))
+
+        self.prim.ApplyAPI("NewtonPIDControlAPI")
         attr = self.prim.GetAttribute("newton:kd")
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
@@ -812,6 +816,19 @@ class TestNewtonEffortSpeedClampingAPI(unittest.TestCase):
             self.assertAlmostEqual(hard.GetMinimum(), 0.0)
             self.assertIsNone(hard.GetMaximum())
 
+    def test_same_properties_as_deprecated_dc_motor_clamping(self):
+        registry = Usd.SchemaRegistry()
+        new = registry.FindAppliedAPIPrimDefinition("NewtonEffortSpeedClampingAPI")
+        old = registry.FindAppliedAPIPrimDefinition("NewtonDCMotorClampingAPI")
+        self.assertEqual(sorted(new.GetPropertyNames()), sorted(old.GetPropertyNames()))
+        for name in new.GetPropertyNames():
+            new_attr = new.GetAttributeDefinition(name)
+            old_attr = old.GetAttributeDefinition(name)
+            self.assertEqual(new_attr.GetTypeName(), old_attr.GetTypeName(), name)
+            self.assertEqual(new_attr.GetFallbackValue(), old_attr.GetFallbackValue(), name)
+            self.assertEqual(new_attr.GetVariability(), old_attr.GetVariability(), name)
+            self.assertEqual(new_attr.GetMetadata("limits"), old_attr.GetMetadata("limits"), name)
+
     def test_api_limitations(self):
         self.assertTrue(self.prim.CanApplyAPI("NewtonEffortSpeedClampingAPI"))
         xform = self.stage.DefinePrim("/NotActuator", "Xform")
@@ -954,7 +971,7 @@ class TestNewtonCurrentDutyClampingAPI(unittest.TestCase):
         self.assertTrue(self.prim.HasAPI("NewtonCurrentDutyClampingAPI"))
         self.assertTrue(self.prim.HasAPI("NewtonActuatorClampingBaseAPI"))
         self.assertFalse(self.prim.HasAttribute("newton:inputSpace"))
-        for name in ("voltageEstimate", "minVoltageEstimate"):
+        for name in ("maxCurrent", "maxDuty", "ktEstimate", "resistanceEstimate", "voltageSource", "voltageEstimate", "minVoltageEstimate"):
             self.assertTrue(self.prim.HasAttribute(f"newton:{name}"), name)
         for name in ("nominalVoltage", "minVoltage"):
             self.assertFalse(self.prim.HasAttribute(f"newton:{name}"), name)
@@ -1102,6 +1119,7 @@ class TestNewtonActuatorMotorBaseAPI(unittest.TestCase):
         self.assertFalse(self.prim.HasAPI("NewtonActuatorMotorBaseAPI"))
         self.prim.ApplyAPI("NewtonActuatorMotorBaseAPI")
         self.assertTrue(self.prim.HasAPI("NewtonActuatorMotorBaseAPI"))
+        self.assertEqual(Usd.SchemaRegistry().FindAppliedAPIPrimDefinition("NewtonActuatorMotorBaseAPI").GetPropertyNames(), [])
 
     def test_api_limitations(self):
         self.assertTrue(self.prim.CanApplyAPI("NewtonActuatorMotorBaseAPI"))
@@ -1193,8 +1211,10 @@ class TestNewtonDCMotorAPI(unittest.TestCase):
         rel = self.prim.GetRelationship("newton:powerSupply")
         self.assertFalse(rel.HasAuthoredTargets())
 
-        self.assertTrue(rel.SetTargets([Sdf.Path("/World/PowerSupply")]))
-        self.assertEqual(rel.GetTargets(), [Sdf.Path("/World/PowerSupply")])
+        supply = self.stage.DefinePrim("/PowerSupply", "NewtonDCSource")
+        self.assertTrue(rel.SetTargets([supply.GetPath()]))
+        self.assertEqual(rel.GetTargets(), [supply.GetPath()])
+        self.assertTrue(self.stage.GetPrimAtPath(rel.GetTargets()[0]).IsA("NewtonPowerSupply"))
 
     def test_api_limitations(self):
         self.assertTrue(self.prim.CanApplyAPI("NewtonDCMotorAPI"))
