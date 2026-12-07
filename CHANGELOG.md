@@ -4,11 +4,37 @@
 
 - Added the `validation` extra, which makes the validators available as `usd-validate` rules, including their fixes, with every OpenUSD version the schemas support
   - See [Validation](https://github.com/newton-physics/newton-usd-schemas/blob/main/docs/validation.md) for details
+- Added `NewtonActuatorMotorBaseAPI`, the base of all actuator motors, which turn the duty of the control law into the effort of a motor; at most one motor may be applied to an actuator
+- Added `NewtonDCMotorAPI`, a DC motor driven by an average terminal voltage following the voltage-controlled servo model of [Rhoban/bam](https://github.com/Rhoban/bam), with `newton:kt`, `newton:resistance`, `newton:supplyVoltage` and the `newton:powerSupply` relationship
+  - With a motor, the control law must output a duty (`newton:outputSpace = "duty"`), and duty clamping such as `NewtonCurrentDutyClampingAPI` bounds that duty. Control laws that output an effort and effort clamping must not be combined with a motor.
+- Added `newton:outputSpace` to `NewtonActuatorControlBaseAPI`, so every control law has it, which selects whether the control law outputs an effort (`"effort"`, the default) or a signed duty for a motor (`"duty"`); the units of the gains follow that space
+  - Each clamping schema bounds one space, set by its type: `NewtonMaxEffortClampingAPI`, `NewtonEffortSpeedClampingAPI` and `NewtonPositionBasedClampingAPI` the effort, and `NewtonCurrentDutyClampingAPI` the duty.
+- Added `newton:bias` to `NewtonPDControlAPI` and `NewtonPIDControlAPI`, the constant bias added to the output of the control law, an effort or a duty as set by `newton:outputSpace`
+- Added `NewtonCurrentDutyClampingAPI`, the current and duty limits of the firmware of a servo, with `newton:maxCurrent` and `newton:maxDuty`
+  - The current limit uses the firmware estimates `newton:ktEstimate` and `newton:resistanceEstimate`, by default the motor's `newton:kt` and `newton:resistance`, and the motor's supply voltage (`newton:voltageSource = "input"`) or `newton:voltageEstimate` (`"nominal"`). It is skipped at or below `newton:minVoltageEstimate`.
+  - `NewtonPDControlAPI` with `newton:outputSpace = "duty"`, `newton:kp` set to the firmware gain times the error gain and `newton:kd = 0`, `NewtonCurrentDutyClampingAPI` and `NewtonDCMotorAPI` together model a BAM voltage-controlled servo without friction; its command delay is authored with `NewtonActuatorDelayAPI` and its armature on the joint.
+- Added `NewtonPowerSupply`, an abstract base for power supplies shared by the motors of several actuators, and `NewtonDCSource`, an ideal voltage source behind a constant series resistance with `newton:nominalVoltage`, `newton:resistance` and `newton:busTimeConstant`
+  - A motor draws from a power supply with its `newton:powerSupply` relationship, such as on `NewtonDCMotorAPI`, and then uses the supply's voltage instead of `newton:supplyVoltage`.
+  - A net regenerative current raises the voltage of a `NewtonDCSource` above `newton:nominalVoltage`.
+- Added `NewtonBattery`, a power supply modeled as an equivalent-circuit battery pack: an open-circuit voltage table over the state of charge (`newton:ocvVoltage`, `newton:ocvStateOfCharge`) behind `newton:resistance` and the polarization pairs `newton:polarizationResistance` and `newton:polarizationTimeConstant`, with `newton:capacity`, `newton:coulombicEfficiency` and `newton:initialStateOfCharge`
+  - The battery disconnects below `newton:minVoltage`, above `newton:maxVoltage` or when it runs empty, and accepts at most `newton:maxChargeCurrent` while charging.
+  - All attributes are those of the whole pack, not of one cell, and `newton:capacity` is in ampere seconds.
 
 ## Fixes
 
 - Fixed the API schema applicability validator raising an error, instead of validating the prim's other schemas, when an API schema's `apiSchemaCanOnlyApplyTo` names a type that OpenUSD cannot resolve, such as a TfType name rather than a schema name
   - Such schemas are not validated, like schemas that are not registered applied API schemas. Until OpenUSD 25.11, usdMtlx's `MaterialXConfigAPI` was declared this way.
+
+## Breaking Changes
+
+- Deprecated `NewtonDCMotorClampingAPI` in favor of `NewtonEffortSpeedClampingAPI`, which defines the same clamp
+  - Its name suggests a model of the motor, which `NewtonDCMotorAPI` now provides, while the clamp only bounds the effort by the effort-speed characteristic.
+  - The validators report the old name as a warning, and their fix replaces it with the new one.
+  - Consumers that read `NewtonDCMotorClampingAPI`, such as Newton's USD importer, should accept both names while the old one is deprecated.
+- Deprecated `newton:constEffort` on `NewtonPDControlAPI` and `NewtonPIDControlAPI` in favor of `newton:bias`
+  - With `newton:outputSpace = "duty"`, the bias is a duty, not an effort.
+  - The validators report the old name as a warning, and their fix moves its value to `newton:bias`.
+  - Consumers should read `newton:bias`, falling back to `newton:constEffort` while it is deprecated.
 
 # 0.8.0
 
@@ -28,23 +54,6 @@
 - Added validators that report and migrate content which uses renamed attributes or API schemas
   - Renamed attributes should be authored with their new names, such as `newton:masses` rather than `physics:masses` on `NewtonPointsDeformableSimAPI`. Deprecated names are reported as warnings, and removed names as errors. A fix moves their values to the new names.
   - Renamed API schemas should be applied with their new names. Deprecated names are reported as warnings, and removed names as errors. A fix replaces the old names with the new ones.
-- Added `NewtonActuatorMotorBaseAPI`, the base of all actuator motors, which turn the duty of the control law into the effort of a motor; at most one motor may be applied to an actuator
-- Added `NewtonDCMotorAPI`, a DC motor driven by an average terminal voltage following the voltage-controlled servo model of [Rhoban/bam](https://github.com/Rhoban/bam), with `newton:kt`, `newton:resistance` and `newton:supplyVoltage`
-  - With a motor, the control law must output a duty (`newton:outputSpace = "duty"`), and duty clamping such as `NewtonCurrentDutyClampingAPI` bounds that duty. Control laws that output an effort and effort clamping must not be combined with a motor.
-- Added `newton:outputSpace` to `NewtonActuatorControlBaseAPI`, so every control law has it, which selects whether the control law outputs an effort (`"effort"`, the default) or a signed duty for a motor (`"duty"`); the units of the gains follow that space
-- Added `newton:inputSpace` to `NewtonActuatorClampingBaseAPI`, which declares whether the clamping of an actuator bounds an effort (`"effort"`) or a duty (`"duty"`); it must equal `newton:outputSpace` of the control law
-  - `NewtonMaxEffortClampingAPI`, `NewtonDCMotorClampingAPI` and `NewtonPositionBasedClampingAPI` support only `"effort"`, and `NewtonCurrentDutyClampingAPI` only `"duty"`.
-- Added `NewtonCurrentDutyClampingAPI`, the current and duty limits of the firmware of a servo, with `newton:maxCurrent` and `newton:maxDuty`
-  - The current limit uses the firmware estimates `newton:ktEstimate` and `newton:resistanceEstimate`, by default the motor's `newton:kt` and `newton:resistance`, and the motor's supply voltage (`newton:voltageSource = "input"`) or `newton:nominalVoltage` (`"nominal"`). It is skipped at or below `newton:minVoltage`.
-  - `NewtonPDControlAPI` with `newton:outputSpace = "duty"`, `newton:kp` set to the firmware gain times the error gain and `newton:kd = 0`, `NewtonCurrentDutyClampingAPI` and `NewtonDCMotorAPI` together model a BAM voltage-controlled servo without friction; its command delay is authored with `NewtonActuatorDelayAPI` and its armature on the joint.
-- Added `NewtonPowerSupply`, an abstract base for supplies shared by the motors of several actuators, and `NewtonDCSource`, an ideal voltage source behind a constant series resistance with `newton:nominalVoltage`, `newton:resistance` and `newton:busTimeConstant`
-  - Actuators draw from a supply with the new `newton:powerSupply` relationship on `NewtonActuator`.
-  - Motors that provide a supply voltage, such as `NewtonDCMotorAPI`, use the supply's voltage instead of `newton:supplyVoltage`.
-  - Consumers update the supply voltage once per step, after the actuators, so motors use the voltage computed from the previous step's currents, solved together with the dependence of those currents on the voltage.
-  - A net regenerative current raises the voltage of a `NewtonDCSource` above `newton:nominalVoltage`.
-- Added `NewtonBattery`, a supply modeled as an equivalent-circuit battery pack: an open-circuit voltage table over the state of charge (`newton:ocvVoltage`, `newton:ocvStateOfCharge`) behind `newton:resistance` and the polarization pairs `newton:polarizationResistance` and `newton:polarizationTimeConstant`, with `newton:capacity`, `newton:coulombicEfficiency` and `newton:initialStateOfCharge`
-  - The battery disconnects below `newton:minVoltage`, above `newton:maxVoltage` or when it runs empty, and accepts at most `newton:maxChargeCurrent` while charging.
-  - All attributes are those of the whole pack, not of one cell, and `newton:capacity` is in ampere seconds.
 - `NewtonMimicAPI` should only be applied to a single-DOF joint, a `PhysicsRevoluteJoint` or `PhysicsPrismaticJoint`, as its behavior on other joints is undefined. The validators now report it on other joints as a warning.
 - Added a validator that reports token and string attribute values that are not one of the attribute's `allowedTokens`, including any element of a token or string array. A value equal to the schema fallback is accepted even when it is not an allowed token.
   - The new `SchemaMetadata` keyword selects it together with the hard limits validator.

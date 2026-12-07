@@ -22,7 +22,7 @@ ERROR = "RenamedAPISchema"
 OLD = "NewtonLegacyMimicAPI"
 NEW = "NewtonMimicAPI"
 DEPRECATED = "NewtonMaxEffortClampingAPI"
-REPLACEMENT = "NewtonDCMotorClampingAPI"
+REPLACEMENT = "NewtonEffortSpeedClampingAPI"
 
 
 def patch_renames(test: unittest.TestCase, renames: dict[str, str]) -> None:
