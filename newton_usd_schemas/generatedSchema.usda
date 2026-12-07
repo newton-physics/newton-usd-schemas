@@ -2156,9 +2156,18 @@ class NewtonActuator "NewtonActuator" (
 
     Actuator command input delay can be included by applying `NewtonActuatorDelayAPI`. This is useful to model actuator communication or processing lag.
 
-    Additional effort clamping behaviors can be added by applying any number of `NewtonActuatorClampingBaseAPI`
-    derived schemas (e.g. `NewtonMaxEffortClampingAPI`). The order of clamping is not guaranteed to be preserved thus
+    Clamping behaviors can be added by applying `NewtonActuatorClampingBaseAPI` derived schemas. Each bounds
+    either the effort (e.g. `NewtonMaxEffortClampingAPI`) or, with a motor, the duty (e.g.
+    `NewtonCurrentDutyClampingAPI`). The order of clamping is not guaranteed to be preserved, thus
     clamping operations must be order independent.
+
+    A single motor can be added by applying a `NewtonActuatorMotorBaseAPI` derived schema (e.g.
+    `NewtonDCMotorAPI`). With a motor, the control law must output a duty (`newton:outputSpace = "duty"`),
+    and the motor turns it into the effort of the motor. Effort clamping must not be combined with a motor.
+
+    The motor of an actuator may draw from a power supply shared with other actuators, e.g. a
+    `NewtonDCSource` or a `NewtonBattery`, via the motor's `newton:powerSupply` relationship (e.g. on
+    `NewtonDCMotorAPI`).
 
     Note: Newton actuators use radians, diverging from `UsdPhysicsDriveAPI` which uses degrees.
     Actuator attributes are also documented in joint space, though this is not enforced,
@@ -2178,6 +2187,240 @@ class NewtonActuator "NewtonActuator" (
 
         Multi-DOF `PhysicsJoint` prims are not supported, even when locked via `LimitAPI` to a single axis.
         """
+    )
+}
+
+class "NewtonPowerSupply" (
+    doc = """Base class for all power supplies shared by one or more actuators, e.g. batteries.
+
+    EXPERIMENTAL: The Newton actuator schema family is provisional. Attribute names,
+    defaults, and composition rules may change without notice in subsequent releases.
+
+    A power supply is defined by a prim of a concrete type derived from `NewtonPowerSupply` (e.g.
+    `NewtonDCSource` or `NewtonBattery`), which determines the supply model.
+
+    A motor draws from a power supply by targeting it with its `newton:powerSupply` relationship
+    (e.g. on `NewtonDCMotorAPI`). The supply then provides the supply voltage of the motor instead
+    of the motor's `newton:supplyVoltage`.
+
+    The supply type defines the settled voltage of the supply under the total current
+    `sum(I)` of the actuators that draw from it. `I` is the current an actuator's motor draws
+    from the supply, e.g. `clamp(duty, -1, 1) * current` with the motor `current` of
+    `NewtonDCMotorAPI` (0 while the supply voltage is 0), since the supply provides the motor
+    current only during the on-time of the duty cycle. It is signed: a regenerating actuator
+    returns current and offsets the others. The voltage is never negative. At the first step
+    and after a reset, it is the voltage of the supply without load.
+    """
+)
+{
+}
+
+class NewtonDCSource "NewtonDCSource" (
+    doc = """Linear DC source: an ideal voltage source behind a constant series resistance, e.g. a
+    bench supply or a tether.
+
+    The settled voltage drops with the total current of the actuators that draw from the source.
+    Unlike [BAM](https://github.com/Rhoban/bam), the current is not clamped at zero and there is
+    no voltage floor above 0 volt:
+
+        `voltage = nominalVoltage - resistance * sum(I)`
+
+    A net regenerative current raises the voltage above `newton:nominalVoltage`. The source
+    never disconnects. Its voltage follows the settled voltage behind a first-order lag whose time
+    constant without load is `newton:busTimeConstant`: a capacitor of capacitance `C` across its output is
+    authored as `newton:busTimeConstant = resistance * C`."""
+)
+{
+    float newton:nominalVoltage (
+        doc = """Supply voltage without load.
+
+        Must be authored. Parsers should raise an error if it is missing.
+
+        Range: [0, inf)
+        Units: volt"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    float newton:resistance = 0 (
+        doc = """Series resistance of the source and its wiring.
+
+        Range: [0, inf)
+        Units: ohm"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    float newton:busTimeConstant = 0 (
+        doc = """Time constant, without load, of the first-order lag between the settled voltage of
+        the source and the voltage its actuators read. 0 disables the lag.
+
+        Range: [0, inf)
+        Units: seconds"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+}
+
+class NewtonBattery "NewtonBattery" (
+    doc = """Battery pack modeled as an equivalent circuit: an open-circuit voltage that depends on the
+    state of charge, behind a series resistance and any number of polarization pairs.
+
+    All attributes are those of the whole pack, not of one cell.
+
+    Under the pack current `i`, the settled voltage, the state of charge `s`, from 0 (empty) to
+    1 (full), and the voltage `v_k` of each polarization pair follow:
+
+        `voltage = openCircuitVoltage(s) - resistance * i - sum(v_k)`
+        `ds/dt = -efficiency * i / capacity`
+        `polarizationTimeConstant_k * dv_k/dt = polarizationResistance_k * i - v_k`
+
+    `openCircuitVoltage(s)` interpolates `newton:openCircuitVoltage` linearly over
+    `newton:stateOfChargeBreakpoints`, and `efficiency` is 1 while discharging (`i > 0`)
+    and `newton:coulombicEfficiency` while charging. Without polarization pairs this is the
+    internal-resistance model, with one pair the Thevenin model and with two the
+    dual-polarization model.
+
+    The pack current is the total current of the actuators that draw from the battery, except
+    that the battery accepts at most `newton:maxChargeCurrent` while charging, nothing once
+    full, and nothing while disconnected.
+
+    The battery disconnects when its settled voltage falls below `newton:minVoltage` or rises
+    above `newton:maxVoltage`, or when it runs empty while discharging. A disconnected battery
+    supplies no voltage until it is reset. At the first step and after a reset, the state of
+    charge is `newton:initialStateOfCharge`, the polarization voltages are 0 and the voltage
+    is `openCircuitVoltage(initialStateOfCharge)`."""
+)
+{
+    float newton:capacity (
+        doc = """Charge of the full pack.
+
+        Must be authored. Parsers should raise an error if it is missing.
+
+        Range: (0, inf)
+        Units: ampere * seconds"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    float[] newton:openCircuitVoltage (
+        doc = """Open-circuit voltage of the pack at each of `newton:stateOfChargeBreakpoints`.
+
+        Must be authored, with at least two values that are non-negative, finite and do not
+        decrease. Parsers should raise an error otherwise.
+
+        Units: volt"""
+    )
+
+    float[] newton:stateOfChargeBreakpoints (
+        doc = """State of charge at each value of `newton:openCircuitVoltage`.
+
+        If authored, must have the same length as `newton:openCircuitVoltage` and ascend
+        strictly from 0 to 1. If not authored, the breakpoints are evenly spaced from 0 to 1.
+
+        Units: dimensionless"""
+    )
+
+    float newton:resistance = 0 (
+        doc = """Series resistance of the pack and its wiring.
+
+        Range: [0, inf)
+        Units: ohm"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    float[] newton:polarizationResistance = [] (
+        doc = """Resistance of each polarization pair. A pair of resistance 0 has no effect.
+
+        Must be non-negative, finite and the same length as `newton:polarizationTimeConstant`.
+
+        Units: ohm"""
+    )
+
+    float[] newton:polarizationTimeConstant = [] (
+        doc = """Time constant of each polarization pair, its resistance times its capacitance.
+
+        Must be non-negative, finite and the same length as `newton:polarizationResistance`.
+
+        Units: seconds"""
+    )
+
+    float newton:coulombicEfficiency = 1 (
+        doc = """Fraction of the charging current that is stored.
+
+        Range: (0, 1]
+        Units: dimensionless"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+                float maximum = 1
+            }
+        }
+    )
+
+    float newton:minVoltage = 0 (
+        doc = """Settled voltage below which the battery disconnects.
+
+        Range: [0, inf)
+        Units: volt"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    float newton:maxVoltage = inf (
+        doc = """Settled voltage above which the battery disconnects.
+
+        Range: [0, inf]
+        Units: volt"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    float newton:maxChargeCurrent = inf (
+        doc = """Largest current the battery accepts while charging.
+
+        Range: [0, inf]
+        Units: ampere"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    float newton:initialStateOfCharge = 1 (
+        doc = """State of charge at the first step and after a reset, from 0 (empty) to 1 (full).
+
+        Range: [0, 1]
+        Units: dimensionless"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+                float maximum = 1
+            }
+        }
     )
 }
 
@@ -2212,12 +2455,16 @@ class NewtonActuatorDelayAPI "NewtonActuatorDelayAPI" (
 class NewtonActuatorControlBaseAPI "NewtonActuatorControlBaseAPI" (
     doc = """Base API for all actuator control laws.
 
-    Control laws compute actuator output effort (i.e. force/torque for linear/rotational actuators)
-    from authored controller parameters, commanded inputs such as control targets and optional
-    feedforward terms, and simulation and actuator state. This output may still be constrained by
-    one or more applied `NewtonActuatorClampingBaseAPI` derived schemas.
+    Control laws compute actuator output effort (i.e. force/torque for linear/rotational actuators),
+    or a duty for a motor such as `NewtonDCMotorAPI`, from authored controller
+    parameters, commanded inputs such as control targets and optional feedforward terms, and
+    simulation and actuator state. This output may still be constrained by applied
+    `NewtonActuatorClampingBaseAPI` derived schemas of the same space.
 
     Actuators must provide a single control law by applying a `NewtonActuatorControlBaseAPI` derived schema (e.g. `NewtonPDControlAPI`).
+
+    `newton:outputSpace` selects whether the control law outputs an effort (`"effort"`) or a signed
+    duty (`"duty"`).
 
     Applying any control law API (e.g. PD, PID, Network) automatically applies this base.
     Check `prim.HasAPI('NewtonActuatorControlBaseAPI')` to detect whether any control law is present.
@@ -2225,30 +2472,58 @@ class NewtonActuatorControlBaseAPI "NewtonActuatorControlBaseAPI" (
     Only one control law API should be applied to a given `NewtonActuator` prim."""
 )
 {
+    uniform token newton:outputSpace = "effort" (
+        allowedTokens = ["effort", "duty"]
+        doc = """Space of the control law output.
+
+        Options:
+        - "effort": force or torque (in joint space), for an actuator without a motor.
+        - "duty": signed duty, bounded to [-1, 1] before the motor, for an actuator with a motor such as
+          `NewtonDCMotorAPI`.
+
+        The units of the gains, the constant bias, the feedforward command and a neural model's output follow
+        this space. A control law that supports only one space overrides this attribute with that space as its
+        fallback and only allowed token. Parsers should raise an error if the value is not allowed by the
+        applied control law, if `"effort"` is combined with a motor, or if `"duty"` is used without one."""
+    )
 }
 
 class NewtonPDControlAPI "NewtonPDControlAPI" (
     apiSchemas = ["NewtonActuatorControlBaseAPI"]
     doc = """Stateless PD (Proportional-Derivative) controller.
 
-    Control law: `effort = constEffort + feedforward + kp*(target_pos - q) + kd*(target_vel - v)`"""
+    Control law: `output = bias + feedforward + kp*(target_pos - q) + kd*(target_vel - v)`
+
+    The output is an effort or a duty, as set by `newton:outputSpace`."""
 )
 {
-    float newton:constEffort = 0 (
-        doc = """Constant bias effort added to the controller output (in joint space).
+    float newton:bias = 0 (
+        doc = """Constant bias added to the controller output: an effort (in joint space) or a duty, as set
+        by `newton:outputSpace`.
 
         Range: (-inf, inf)
-        Units: force or torque"""
+        Units: force or torque with `newton:outputSpace = "effort"`; dimensionless with `"duty"`"""
+    )
+
+    float newton:constEffort = 0 (
+        doc = """Deprecated: use `newton:bias` instead.
+
+        Constant bias added to the controller output: an effort (in joint space) or a duty, as set
+        by `newton:outputSpace`. Parsers should use it only when `newton:bias` is not authored.
+
+        Range: (-inf, inf)
+        Units: force or torque with `newton:outputSpace = "effort"`; dimensionless with `"duty"`"""
     )
 
     float newton:kp = 0 (
         doc = """Proportional gain (in joint space).
 
         Multiplied by position error (target_pos - current_pos) to produce
-        a restoring effort proportional to displacement.
+        a restoring output proportional to displacement.
 
         Range: [0, inf)
-        Units: force / distance or torque / radians"""
+        Units: force / distance or torque / radians with `newton:outputSpace = "effort"`;
+        1 / distance or 1 / radians with `"duty"`"""
         limits = {
             dictionary hard = {
                 float minimum = 0
@@ -2260,10 +2535,11 @@ class NewtonPDControlAPI "NewtonPDControlAPI" (
         doc = """Derivative gain (in joint space).
 
         Multiplied by velocity error (target_vel - current_vel) to produce
-        a damping effort proportional to velocity.
+        a damping output proportional to velocity.
 
         Range: [0, inf)
-        Units: force * seconds / distance or torque * seconds / radians"""
+        Units: force * seconds / distance or torque * seconds / radians with `newton:outputSpace = "effort"`;
+        seconds / distance or seconds / radians with `"duty"`"""
         limits = {
             dictionary hard = {
                 float minimum = 0
@@ -2279,24 +2555,38 @@ class NewtonPIDControlAPI "NewtonPIDControlAPI" (
     Includes proportional, integral, and derivative terms for steady-state
     error elimination.
 
-    Control law: `effort = constEffort + feedforward + kp*(target_pos - q) + ki*integral(target_pos - q) + kd*(target_vel - v)`"""
+    Control law: `output = bias + feedforward + kp*(target_pos - q) + ki*integral(target_pos - q) + kd*(target_vel - v)`
+
+    The output is an effort or a duty, as set by `newton:outputSpace`."""
 )
 {
-    float newton:constEffort = 0 (
-        doc = """Constant bias effort added to the controller output (in joint space).
+    float newton:bias = 0 (
+        doc = """Constant bias added to the controller output: an effort (in joint space) or a duty, as set
+        by `newton:outputSpace`.
 
         Range: (-inf, inf)
-        Units: force or torque"""
+        Units: force or torque with `newton:outputSpace = "effort"`; dimensionless with `"duty"`"""
+    )
+
+    float newton:constEffort = 0 (
+        doc = """Deprecated: use `newton:bias` instead.
+
+        Constant bias added to the controller output: an effort (in joint space) or a duty, as set
+        by `newton:outputSpace`. Parsers should use it only when `newton:bias` is not authored.
+
+        Range: (-inf, inf)
+        Units: force or torque with `newton:outputSpace = "effort"`; dimensionless with `"duty"`"""
     )
 
     float newton:kp = 0 (
         doc = """Proportional gain (in joint space).
 
         Multiplied by position error (target_pos - current_pos) to produce
-        a restoring effort proportional to displacement.
+        a restoring output proportional to displacement.
 
         Range: [0, inf)
-        Units: force / distance or torque / radians"""
+        Units: force / distance or torque / radians with `newton:outputSpace = "effort"`;
+        1 / distance or 1 / radians with `"duty"`"""
         limits = {
             dictionary hard = {
                 float minimum = 0
@@ -2308,10 +2598,11 @@ class NewtonPIDControlAPI "NewtonPIDControlAPI" (
         doc = """Derivative gain (in joint space).
 
         Multiplied by velocity error (target_vel - current_vel) to produce
-        a damping effort proportional to velocity.
+        a damping output proportional to velocity.
 
         Range: [0, inf)
-        Units: force * seconds / distance or torque * seconds / radians"""
+        Units: force * seconds / distance or torque * seconds / radians with `newton:outputSpace = "effort"`;
+        seconds / distance or seconds / radians with `"duty"`"""
         limits = {
             dictionary hard = {
                 float minimum = 0
@@ -2326,7 +2617,8 @@ class NewtonPIDControlAPI "NewtonPIDControlAPI" (
         steady-state error.
 
         Range: [0, inf)
-        Units: force / (distance * seconds) or torque / (radians * seconds)"""
+        Units: force / (distance * seconds) or torque / (radians * seconds) with `newton:outputSpace = "effort"`;
+        1 / (distance * seconds) or 1 / (radians * seconds) with `"duty"`"""
         limits = {
             dictionary hard = {
                 float minimum = 0
@@ -2354,7 +2646,8 @@ class NewtonNeuralControlAPI "NewtonNeuralControlAPI" (
     apiSchemas = ["NewtonActuatorControlBaseAPI"]
     doc = """Neural-network actuator controller.
 
-    Computes actuator effort from a pre-trained model file (e.g. TorchScript .pt).
+    Computes actuator effort, or a duty as set by `newton:outputSpace`, from a pre-trained model
+    file (e.g. ONNX .onnx). The model must be trained for that output space.
 
     The parser is responsible for inspecting the model and dispatching to the
     appropriate runtime; unsupported model types must raise an error at parse time.
@@ -2362,18 +2655,24 @@ class NewtonNeuralControlAPI "NewtonNeuralControlAPI" (
 )
 {
     asset newton:modelPath (
-        doc = """Path to the pre-trained neural model file (e.g. TorchScript .pt)."""
+        doc = """Path to the pre-trained neural model file (e.g. ONNX .onnx)."""
     )
 }
 
 class NewtonActuatorClampingBaseAPI "NewtonActuatorClampingBaseAPI" (
     doc = """Base API for all actuator clamping strategies.
 
-    Any number of `NewtonActuatorClampingBaseAPI` derived schemas (e.g. `NewtonMaxEffortClampingAPI`) may be
-    applied to a `NewtonActuator` to constrain actuator output effort (i.e. force/torque for linear/rotational actuators). The order of clamping
-    is not guaranteed to be preserved thus clamping operations must be order independent.
+    Each `NewtonActuatorClampingBaseAPI` derived schema bounds the output of the control law in one space,
+    set by its type, which must equal `newton:outputSpace` of the control law. Effort clamping (e.g.
+    `NewtonMaxEffortClampingAPI`, `NewtonEffortSpeedClampingAPI`, `NewtonPositionBasedClampingAPI`) bounds
+    the effort (i.e. force/torque for linear/rotational actuators) and must not be combined with a motor.
+    Duty clamping (e.g. `NewtonCurrentDutyClampingAPI`) bounds the duty and requires a motor. Parsers should
+    raise an error if an effort clamping is applied with a motor, or a duty clamping without one.
 
-    Applying any clamping API (e.g. `NewtonMaxEffortClampingAPI`, `NewtonDCMotorClampingAPI`, `NewtonPositionBasedClampingAPI`) automatically
+    Any number of clamping schemas may be applied to a `NewtonActuator`. The order of clamping is not
+    guaranteed to be preserved, thus clamping operations must be order independent.
+
+    Applying any clamping API (e.g. `NewtonMaxEffortClampingAPI`, `NewtonCurrentDutyClampingAPI`) automatically
     applies this base. Check `prim.HasAPI('NewtonActuatorClampingBaseAPI')` to detect whether any clamping is present.
     """
 )
@@ -2403,9 +2702,74 @@ class NewtonMaxEffortClampingAPI "NewtonMaxEffortClampingAPI" (
     )
 }
 
+class NewtonEffortSpeedClampingAPI "NewtonEffortSpeedClampingAPI" (
+    apiSchemas = ["NewtonActuatorClampingBaseAPI"]
+    doc = """Four-quadrant effort clamp from the effort-speed characteristic of a DC motor:
+
+        `effort_max(vel) = min(saturationEffort * (1 - vel / velocityLimit),  maxMotorEffort)`
+        `effort_min(vel) = max(saturationEffort * (-1 - vel / velocityLimit), -maxMotorEffort)`
+
+    At zero velocity the motor can produce up to `saturationEffort` (capped by `maxMotorEffort`).
+    As velocity approaches `velocityLimit`, the effort available in the direction of motion drops to zero.
+    `saturationEffort` must be finite when `velocityLimit` is. Parsers should raise an error otherwise.
+
+    This clamp models a DC motor by its effort-speed limit only. It must not be combined with a
+    motor (e.g. `NewtonDCMotorAPI`), which models the motor itself including its back-EMF, so the
+    effort-speed limit would be applied a second time. Parsers should raise an error if one is applied.
+    """
+)
+{
+    float newton:maxMotorEffort = inf (
+        doc = """Effort limit for the effort-speed curve (in joint space).
+
+        Caps the velocity-dependent effort envelope.
+
+        Range: [0, inf)
+        Units: force or torque"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    float newton:saturationEffort = inf (
+        doc = """Peak motor effort at stall (zero velocity).
+
+        This is the maximum effort the motor can produce when not spinning,
+        before being capped by `maxMotorEffort`.
+
+        Range: [0, inf)
+        Units: force or torque"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    float newton:velocityLimit = inf (
+        doc = """Maximum no-load joint velocity for the effort-speed curve.
+
+        At this velocity, the motor can produce zero effort in the direction
+        of motion due to losses such as back-EMF. A value of inf disables the effort-speed
+        saturation effect.
+
+        Range: (0, inf)
+        Units: distance / seconds or radians / seconds"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+}
+
 class NewtonDCMotorClampingAPI "NewtonDCMotorClampingAPI" (
     apiSchemas = ["NewtonActuatorClampingBaseAPI"]
-    doc = """DC motor four-quadrant effort clamp.
+    doc = """Deprecated: use `NewtonEffortSpeedClampingAPI` instead, which defines the same clamp.
+
+    DC motor four-quadrant effort clamp.
 
     A four-quadrant effort clamp based on the DC motor effort-speed characteristic:
 
@@ -2413,7 +2777,12 @@ class NewtonDCMotorClampingAPI "NewtonDCMotorClampingAPI" (
         `effort_min(vel) = max(saturationEffort * (-1 - vel / velocityLimit), -maxMotorEffort)`
 
     At zero velocity the motor can produce up to `saturationEffort` (capped by `maxMotorEffort`).
-    As velocity approaches `velocityLimit`, available effort drops to zero in both directions.
+    As velocity approaches `velocityLimit`, the effort available in the direction of motion drops to zero.
+    `saturationEffort` must be finite when `velocityLimit` is. Parsers should raise an error otherwise.
+
+    This clamp models a DC motor by its effort-speed limit only. It must not be combined with a
+    motor (e.g. `NewtonDCMotorAPI`), which models the motor itself including its back-EMF, so the
+    effort-speed limit would be applied a second time. Parsers should raise an error if one is applied.
     """
 )
 {
@@ -2492,5 +2861,241 @@ class NewtonPositionBasedClampingAPI "NewtonPositionBasedClampingAPI" (
         Must be the same length as `newton:lookupPositions`.
 
         Units: force or torque"""
+    )
+}
+
+class NewtonCurrentDutyClampingAPI "NewtonCurrentDutyClampingAPI" (
+    apiSchemas = ["NewtonActuatorClampingBaseAPI"]
+    doc = """Current and duty limits of the firmware of a servo, as in BAM (Better Actuator Models).
+
+    This follows the voltage-controlled servo model of the [Rhoban/bam](https://github.com/Rhoban/bam)
+    library, whose identified fits are described in the ICRA 2025 paper "Extended Friction Models
+    for the Physics Simulation of Servo Actuators".
+
+    Bounds the duty of the control law (`newton:outputSpace = "duty"`) first by the current limit
+    and then by the duty limit, in this fixed order:
+
+        `duty_min = (ktEstimate*v - resistanceEstimate*maxCurrent) / V`
+        `duty_max = (ktEstimate*v + resistanceEstimate*maxCurrent) / V`
+        `duty = clamp(duty, duty_min, duty_max)`
+        `duty = clamp(duty, -maxDuty, maxDuty)`
+
+    `v` is the joint velocity and `V` the firmware's voltage estimate, selected by `newton:voltageSource`. The current limit is
+    skipped when `newton:maxCurrent` is 0 or when `V` is at or below `newton:minVoltageEstimate`.
+    `newton:ktEstimate` and `newton:resistanceEstimate` are the firmware's estimates of the motor
+    parameters. When they are not authored, the motor's `newton:kt` and `newton:resistance` are
+    used; author them to model firmware estimates that differ from the motor.
+
+    Requires a motor (e.g. `NewtonDCMotorAPI`) on the same prim. Parsers should raise an error otherwise.
+
+    The current limit keeps the motor current within `[-maxCurrent, maxCurrent]` only while the
+    estimates are accurate. The duty limit is applied last, so at high velocity the back-EMF can
+    still drive the current above `newton:maxCurrent`. For a BAM fit, both are firmware limits of
+    the servo, not fitted values.
+
+    `newton:voltageEstimate` has no fallback value and must be authored with
+    `newton:voltageSource = "nominal"`. Parsers should raise an error if it is missing.
+    """
+)
+{
+    float newton:maxCurrent = 0 (
+        doc = """Firmware current limit.
+
+        A value of 0 disables the current limit.
+
+        Range: [0, inf)
+        Units: ampere"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    float newton:maxDuty = 1 (
+        doc = """Largest duty magnitude.
+
+        A value of 1 allows the full duty cycle.
+
+        Range: [0, 1]
+        Units: dimensionless"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+                float maximum = 1
+            }
+        }
+    )
+
+    float newton:ktEstimate (
+        doc = """Firmware estimate of the motor torque constant (in joint space).
+
+        When not authored, the motor's `newton:kt` is used.
+
+        Range: (0, inf)
+        Units: force / ampere or torque / ampere"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    float newton:resistanceEstimate (
+        doc = """Firmware estimate of the motor winding resistance.
+
+        When not authored, the motor's `newton:resistance` is used.
+
+        Range: (0, inf)
+        Units: ohm"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    uniform token newton:voltageSource = "input" (
+        allowedTokens = ["input", "nominal"]
+        doc = """Voltage the firmware uses in its current estimate.
+
+        Options:
+        - "input": the supply voltage of the motor.
+        - "nominal": `newton:voltageEstimate`, independent of the actual supply voltage."""
+    )
+
+    float newton:voltageEstimate (
+        doc = """Firmware voltage estimate with `newton:voltageSource = "nominal"`.
+
+        Must not be authored with `newton:voltageSource = "input"`. Parsers should raise an error if it is.
+
+        Range: (0, inf)
+        Units: volt"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    float newton:minVoltageEstimate = 1e-6 (
+        doc = """Voltage estimate at or below which the current limit is skipped, to avoid dividing
+        by a near-zero voltage. It does not change the voltage delivered to the motor.
+
+        Range: (0, inf)
+        Units: volt"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+}
+
+class NewtonActuatorMotorBaseAPI "NewtonActuatorMotorBaseAPI" (
+    doc = """Base API for all actuator motors.
+
+    Motors turn the duty of the control law (`newton:outputSpace = "duty"`),
+    bounded by any applied duty clamping (e.g. `NewtonCurrentDutyClampingAPI`), into the effort of the
+    motor. Control laws with `newton:outputSpace = "effort"` and effort clamping (e.g.
+    `NewtonMaxEffortClampingAPI`) must not be combined with a motor. Parsers should raise an error if one
+    is applied.
+
+    At most one `NewtonActuatorMotorBaseAPI` derived schema (e.g. `NewtonDCMotorAPI`) may be applied to a
+    `NewtonActuator`. Parsers should raise an error otherwise.
+
+    Applying any motor API automatically applies this base.
+    Check `prim.HasAPI('NewtonActuatorMotorBaseAPI')` to detect whether any motor is present."""
+)
+{
+}
+
+class NewtonDCMotorAPI "NewtonDCMotorAPI" (
+    apiSchemas = ["NewtonActuatorMotorBaseAPI"]
+    doc = """DC motor driven by an average terminal voltage, as in BAM (Better Actuator Models).
+
+    This follows the voltage-controlled servo model of the [Rhoban/bam](https://github.com/Rhoban/bam)
+    library, whose identified fits are described in the ICRA 2025 paper "Extended Friction Models
+    for the Physics Simulation of Servo Actuators".
+
+    The motor computes the effort from the duty of the control law (`newton:outputSpace = "duty"`),
+    bounded by duty clamping (e.g. `NewtonCurrentDutyClampingAPI`), and the supply voltage `V`:
+
+        `voltage = clamp(duty, -1, 1) * V`
+        `current = (voltage - kt*v) / resistance`
+        `effort = kt*current`
+
+    `v` is the joint velocity.
+
+    Control laws that output an effort (`newton:outputSpace = "effort"`) must not be combined with this
+    motor. Parsers should raise an error if one is applied.
+
+    The motor models its back-EMF itself, so it must not be combined with `NewtonEffortSpeedClampingAPI`
+    (or the deprecated `NewtonDCMotorClampingAPI`), which would apply the effort-speed limit a second
+    time. Parsers should raise an error if both are applied.
+
+    The supply voltage `V` is `newton:supplyVoltage`, or the voltage of the power supply its
+    `newton:powerSupply` relationship targets (e.g. `NewtonDCSource`). The actuator then draws the
+    current `clamp(duty, -1, 1) * current` from the supply, or 0 while `V` is 0.
+
+    For a BAM fit, `newton:kt` and `newton:resistance` are the fit's `kt` and `R`, and
+    `newton:supplyVoltage` is the supply voltage of the servo, not a fitted value. The firmware P controller
+    is `NewtonPDControlAPI` with `newton:outputSpace = "duty"`, `newton:kp` set to the firmware
+    gain times the error gain of the servo and `newton:kd = 0`. The firmware's `max_current` and `max_pwm`
+    are `newton:maxCurrent` and `newton:maxDuty` of `NewtonCurrentDutyClampingAPI`. The fit's armature is
+    the armature of the actuated joint, and its command delay is `NewtonActuatorDelayAPI` with
+    `newton:delaySteps` = delay / actuator timestep. Friction and servo-specific firmware behavior are not
+    modeled, and BAM's current-controlled servo models are not covered.
+
+    `newton:kt` and `newton:resistance` have no fallback values and must be authored, as must
+    `newton:supplyVoltage` unless the motor draws from a power supply.
+    Parsers should raise an error if any of them is missing.
+    """
+)
+{
+    float newton:kt (
+        doc = """Motor torque constant (in joint space).
+
+        Range: (0, inf)
+        Units: force / ampere or torque / ampere"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    float newton:resistance (
+        doc = """Motor winding resistance.
+
+        Range: (0, inf)
+        Units: ohm"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    float newton:supplyVoltage (
+        doc = """Supply voltage, unless `newton:powerSupply` targets a power supply.
+
+        Range: (0, inf)
+        Units: volt"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    rel newton:powerSupply (
+        doc = """The power supply this motor draws from, e.g. a battery.
+
+        The relationship is optional. Only the first target is honored, and it must identify a
+        prim derived from `NewtonPowerSupply` (e.g. `NewtonDCSource`). Parsers should raise an
+        error if it does not. When authored, the supply provides the supply voltage instead of
+        `newton:supplyVoltage`.
+        """
     )
 }

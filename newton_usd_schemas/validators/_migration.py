@@ -24,6 +24,8 @@ RENAMED_API_SCHEMA_ERROR = "RenamedAPISchema"
 # and keywords in plugInfo.json must list the same schemas.
 RENAMED_ATTRIBUTES: dict[str, dict[str, str]] = {
     "NewtonPointsDeformableSimAPI": {"physics:masses": "newton:masses"},
+    "NewtonPDControlAPI": {"newton:constEffort": "newton:bias"},
+    "NewtonPIDControlAPI": {"newton:constEffort": "newton:bias"},
 }
 
 
@@ -165,7 +167,9 @@ register_prim_validator("RenamedAttributesValidator", native_prim_task(check_ren
 
 # Renamed API schemas, from their old names to their new ones. Attributes that a renamed schema
 # also renames belong in RENAMED_ATTRIBUTES, under the new schema name.
-RENAMED_API_SCHEMAS: dict[str, str] = {}
+RENAMED_API_SCHEMAS: dict[str, str] = {
+    "NewtonDCMotorClampingAPI": "NewtonEffortSpeedClampingAPI",
+}
 
 
 def authored_api_schemas(prim: Usd.Prim) -> list[str]:
