@@ -16,9 +16,17 @@
 - Added `NewtonPowerSupply`, an abstract base for power supplies shared by the motors of one or more actuators, and `NewtonDCSource`, an ideal voltage source behind a constant series resistance with `newton:nominalVoltage`, `newton:resistance` and `newton:busTimeConstant`
   - A motor draws from a power supply with its `newton:powerSupply` relationship, such as on `NewtonDCMotorAPI`, and then uses the supply's voltage instead of `newton:supplyVoltage`.
   - A net regenerative current raises the voltage of a `NewtonDCSource` above `newton:nominalVoltage`.
-- Added `NewtonBattery`, a power supply modeled as an equivalent-circuit battery pack: an open-circuit voltage table over the state of charge (`newton:ocvVoltage`, `newton:ocvStateOfCharge`) behind `newton:resistance` and the polarization pairs `newton:polarizationResistance` and `newton:polarizationTimeConstant`, with `newton:capacity`, `newton:coulombicEfficiency` and `newton:initialStateOfCharge`
+- Added `NewtonBattery`, a power supply modeled as an equivalent-circuit battery pack: an open-circuit voltage table over the state of charge (`newton:openCircuitVoltage`, `newton:stateOfChargeBreakpoints`) behind `newton:resistance` and the polarization pairs `newton:polarizationResistance` and `newton:polarizationTimeConstant`, with `newton:capacity`, `newton:coulombicEfficiency` and `newton:initialStateOfCharge`
   - The battery disconnects below `newton:minVoltage`, above `newton:maxVoltage` or when it runs empty, and accepts at most `newton:maxChargeCurrent` while charging.
   - All attributes are those of the whole pack, not of one cell, and `newton:capacity` is in ampere seconds.
+- Deprecated `NewtonDCMotorClampingAPI` in favor of `NewtonEffortSpeedClampingAPI`, which defines the same clamp
+  - Its name suggests a model of the motor, which `NewtonDCMotorAPI` now provides, while the clamp only bounds the effort by the effort-speed characteristic.
+  - The validators report the old name as a warning, and their fix replaces it with the new one.
+  - Consumers that read `NewtonDCMotorClampingAPI`, such as Newton's USD importer, should accept both names while the old one is deprecated.
+- Deprecated `newton:constEffort` on `NewtonPDControlAPI` and `NewtonPIDControlAPI` in favor of `newton:bias`
+  - With `newton:outputSpace = "duty"`, the bias is a duty, not an effort.
+  - The validators report the old name as a warning, and their fix moves its value to `newton:bias`.
+  - Consumers should read `newton:bias`, falling back to `newton:constEffort` while it is deprecated.
 
 ## Documentation
 
@@ -28,17 +36,6 @@
 
 - Fixed the API schema applicability validator raising an error, instead of validating the prim's other schemas, when an API schema's `apiSchemaCanOnlyApplyTo` names a type that OpenUSD cannot resolve, such as a TfType name rather than a schema name
   - Such schemas are not validated, like schemas that are not registered applied API schemas. Until OpenUSD 25.11, usdMtlx's `MaterialXConfigAPI` was declared this way.
-
-## Breaking Changes
-
-- Deprecated `NewtonDCMotorClampingAPI` in favor of `NewtonEffortSpeedClampingAPI`, which defines the same clamp
-  - Its name suggests a model of the motor, which `NewtonDCMotorAPI` now provides, while the clamp only bounds the effort by the effort-speed characteristic.
-  - The validators report the old name as a warning, and their fix replaces it with the new one.
-  - Consumers that read `NewtonDCMotorClampingAPI`, such as Newton's USD importer, should accept both names while the old one is deprecated.
-- Deprecated `newton:constEffort` on `NewtonPDControlAPI` and `NewtonPIDControlAPI` in favor of `newton:bias`
-  - With `newton:outputSpace = "duty"`, the bias is a duty, not an effort.
-  - The validators report the old name as a warning, and their fix moves its value to `newton:bias`.
-  - Consumers should read `newton:bias`, falling back to `newton:constEffort` while it is deprecated.
 
 # 0.8.0
 

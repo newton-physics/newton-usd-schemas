@@ -2280,14 +2280,15 @@ class NewtonBattery "NewtonBattery" (
     Under the pack current `i`, the settled voltage, the state of charge `s`, from 0 (empty) to
     1 (full), and the voltage `v_k` of each polarization pair follow:
 
-        `voltage = ocv(s) - resistance * i - sum(v_k)`
+        `voltage = openCircuitVoltage(s) - resistance * i - sum(v_k)`
         `ds/dt = -efficiency * i / capacity`
         `polarizationTimeConstant_k * dv_k/dt = polarizationResistance_k * i - v_k`
 
-    `ocv(s)` interpolates `newton:ocvVoltage` linearly over `newton:ocvStateOfCharge`, and
-    `efficiency` is 1 while discharging (`i > 0`) and `newton:coulombicEfficiency` while
-    charging. Without polarization pairs this is the internal-resistance model, with one pair
-    the Thevenin model and with two the dual-polarization model.
+    `openCircuitVoltage(s)` interpolates `newton:openCircuitVoltage` linearly over
+    `newton:stateOfChargeBreakpoints`, and `efficiency` is 1 while discharging (`i > 0`)
+    and `newton:coulombicEfficiency` while charging. Without polarization pairs this is the
+    internal-resistance model, with one pair the Thevenin model and with two the
+    dual-polarization model.
 
     The pack current is the total current of the actuators that draw from the battery, except
     that the battery accepts at most `newton:maxChargeCurrent` while charging, nothing once
@@ -2297,7 +2298,7 @@ class NewtonBattery "NewtonBattery" (
     above `newton:maxVoltage`, or when it runs empty while discharging. A disconnected battery
     supplies no voltage until it is reset. At the first step and after a reset, the state of
     charge is `newton:initialStateOfCharge`, the polarization voltages are 0 and the voltage
-    is `ocv(initialStateOfCharge)`."""
+    is `openCircuitVoltage(initialStateOfCharge)`."""
 )
 {
     float newton:capacity (
@@ -2314,8 +2315,8 @@ class NewtonBattery "NewtonBattery" (
         }
     )
 
-    float[] newton:ocvVoltage (
-        doc = """Open-circuit voltage of the pack at each breakpoint of `newton:ocvStateOfCharge`.
+    float[] newton:openCircuitVoltage (
+        doc = """Open-circuit voltage of the pack at each of `newton:stateOfChargeBreakpoints`.
 
         Must be authored, with at least two values that are non-negative, finite and do not
         decrease. Parsers should raise an error otherwise.
@@ -2323,11 +2324,11 @@ class NewtonBattery "NewtonBattery" (
         Units: volt"""
     )
 
-    float[] newton:ocvStateOfCharge (
-        doc = """State of charge at each value of `newton:ocvVoltage`.
+    float[] newton:stateOfChargeBreakpoints (
+        doc = """State of charge at each value of `newton:openCircuitVoltage`.
 
-        If authored, must have the same length as `newton:ocvVoltage` and ascend strictly from
-        0 to 1. If not authored, the breakpoints are evenly spaced from 0 to 1.
+        If authored, must have the same length as `newton:openCircuitVoltage` and ascend
+        strictly from 0 to 1. If not authored, the breakpoints are evenly spaced from 0 to 1.
 
         Units: dimensionless"""
     )

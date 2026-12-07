@@ -179,11 +179,11 @@ class TestNewtonBattery(unittest.TestCase):
                 "newton:maxChargeCurrent",
                 "newton:maxVoltage",
                 "newton:minVoltage",
-                "newton:ocvStateOfCharge",
-                "newton:ocvVoltage",
+                "newton:openCircuitVoltage",
                 "newton:polarizationResistance",
                 "newton:polarizationTimeConstant",
                 "newton:resistance",
+                "newton:stateOfChargeBreakpoints",
             ],
         )
 
@@ -208,8 +208,8 @@ class TestNewtonBattery(unittest.TestCase):
             self.assertAlmostEqual(hard.GetMinimum(), 0.0)
             self.assertIsNone(hard.GetMaximum())
 
-    def test_ocv_voltage(self):
-        attr = self.prim.GetAttribute("newton:ocvVoltage")
+    def test_open_circuit_voltage(self):
+        attr = self.prim.GetAttribute("newton:openCircuitVoltage")
         self.assertFalse(attr.HasAuthoredValue())
         self.assertIsNone(attr.Get())
 
@@ -217,8 +217,8 @@ class TestNewtonBattery(unittest.TestCase):
         self.assertTrue(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), [18.0, 22.5, 25.0])
 
-    def test_ocv_state_of_charge(self):
-        attr = self.prim.GetAttribute("newton:ocvStateOfCharge")
+    def test_state_of_charge_breakpoints(self):
+        attr = self.prim.GetAttribute("newton:stateOfChargeBreakpoints")
         self.assertFalse(attr.HasAuthoredValue())
         self.assertIsNone(attr.Get())
 
