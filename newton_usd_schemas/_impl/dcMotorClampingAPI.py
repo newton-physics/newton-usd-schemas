@@ -15,10 +15,9 @@ from . import _utils
 from .tokens import Tokens
 
 
+@_utils.deprecated("DCMotorClampingAPI is deprecated. Use `NewtonEffortSpeedClampingAPI` instead, which defines the same clamp.")
 class DCMotorClampingAPI(Usd.SchemaBase):
-    """Deprecated: use `NewtonEffortSpeedClampingAPI` instead, which defines the same clamp.
-    
-    DC motor four-quadrant effort clamp.
+    """DC motor four-quadrant effort clamp.
     
     A four-quadrant effort clamp based on the DC motor effort-speed characteristic:
     
@@ -31,7 +30,10 @@ class DCMotorClampingAPI(Usd.SchemaBase):
     
     This clamp models a DC motor by its effort-speed limit only. It must not be combined with a
     motor (e.g. `NewtonDCMotorAPI`), which models the motor itself including its back-EMF, so the
-    effort-speed limit would be applied a second time. Parsers should raise an error if one is applied."""
+    effort-speed limit would be applied a second time. Parsers should raise an error if one is applied.
+
+    .. warning::
+        This schema is deprecated. Use `NewtonEffortSpeedClampingAPI` instead, which defines the same clamp."""
 
     def __init__(self, prim: Union[Usd.Prim, Usd.SchemaBase, None] = None) -> None:
         super().__init__(Usd.Prim() if prim is None else prim)

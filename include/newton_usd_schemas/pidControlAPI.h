@@ -245,19 +245,20 @@ public:
     // --------------------------------------------------------------------- //
     // CONSTEFFORT
     // --------------------------------------------------------------------- //
-    /// Deprecated: use `newton:bias` instead.
-    /// 
     /// Constant bias added to the controller output: an effort (in joint space) or a duty, as set
     /// by `newton:outputSpace`. Parsers should use it only when `newton:bias` is not authored.
     /// 
     /// Range: (-inf, inf)
     /// Units: force or torque with `newton:outputSpace = "effort"`; dimensionless with `"duty"`
     ///
+    /// \deprecated Use `newton:bias` instead.
+    ///
     /// | ||
     /// | -- | -- |
     /// | Declaration | `float newton:constEffort = 0` |
     /// | C++ Type | float |
     /// | \ref Usd_Datatypes "Usd Type" | SdfValueTypeNames->Float |
+    [[deprecated("Use `newton:bias` instead.")]]
     UsdAttribute GetConstEffortAttr() const
     {
         return GetPrim().GetAttribute(NewtonTokens->newtonConstEffort);
@@ -268,6 +269,7 @@ public:
     /// If specified, author \p defaultValue as the attribute's default,
     /// sparsely (when it makes sense to do so) if \p writeSparsely is \c true -
     /// the default for \p writeSparsely is \c false.
+    [[deprecated("Use `newton:bias` instead.")]]
     UsdAttribute CreateConstEffortAttr(VtValue const &defaultValue = VtValue(), bool writeSparsely=false) const
     {
         return UsdSchemaBase::_CreateAttr(NewtonTokens->newtonConstEffort,
