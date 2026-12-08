@@ -101,16 +101,19 @@ class PDControlAPI(Usd.SchemaBase):
             writeSparsely,
         )
 
+    @_utils.deprecated("PDControlAPI.GetConstEffortAttr() is deprecated. Use `newton:bias` instead.")
     def GetConstEffortAttr(self) -> Usd.Attribute:
-        """Deprecated: use `newton:bias` instead.
-        
-        Constant bias added to the controller output: an effort (in joint space) or a duty, as set
+        """Constant bias added to the controller output: an effort (in joint space) or a duty, as set
         by `newton:outputSpace`. Parsers should use it only when `newton:bias` is not authored.
         
         Range: (-inf, inf)
-        Units: force or torque with `newton:outputSpace = "effort"`; dimensionless with `"duty"`"""
+        Units: force or torque with `newton:outputSpace = "effort"`; dimensionless with `"duty"`
+
+        .. warning::
+            This attribute is deprecated. Use `newton:bias` instead."""
         return self.GetPrim().GetAttribute(Tokens.newtonConstEffort)
 
+    @_utils.deprecated("PDControlAPI.CreateConstEffortAttr() is deprecated. Use `newton:bias` instead.")
     def CreateConstEffortAttr(self, defaultValue: Any = None, writeSparsely: bool = False) -> Usd.Attribute:
         """See GetConstEffortAttr(). If specified, author ``defaultValue`` as the attribute's default, sparsely if ``writeSparsely`` is true"""
         return _utils.createAttr(

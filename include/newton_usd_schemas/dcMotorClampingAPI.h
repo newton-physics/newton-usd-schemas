@@ -36,8 +36,6 @@ class SdfAssetPath;
 
 /// \class NewtonPhysicsDCMotorClampingAPI
 ///
-/// Deprecated: use `NewtonEffortSpeedClampingAPI` instead, which defines the same clamp.
-/// 
 /// DC motor four-quadrant effort clamp.
 /// 
 /// A four-quadrant effort clamp based on the DC motor effort-speed characteristic:
@@ -54,10 +52,13 @@ class SdfAssetPath;
 /// effort-speed limit would be applied a second time. Parsers should raise an error if one is applied.
 /// 
 ///
+/// \deprecated Use `NewtonEffortSpeedClampingAPI` instead, which defines the same clamp.
+///
 /// This class is generated for a binaryless schema: it is defined inline, so it requires no schema library.
 /// Register the schema's plugin with OpenUSD before using it.
 ///
-class NewtonPhysicsDCMotorClampingAPI : public UsdAPISchemaBase
+class [[deprecated("Use `NewtonEffortSpeedClampingAPI` instead, which defines the same clamp.")]]
+NewtonPhysicsDCMotorClampingAPI : public UsdAPISchemaBase
 {
 public:
     /// Compile time constant representing what kind of schema this class is.

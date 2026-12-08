@@ -3,7 +3,9 @@
 
 import json
 import pathlib
+import re
 import unittest
+import warnings
 from unittest import mock
 
 from pxr import Sdf, Tf, Usd
@@ -52,6 +54,11 @@ class TestSchemaClasses(unittest.TestCase):
         self.stage = Usd.Stage.CreateInMemory()
         self.types = _plugin_types()
         self.assertEqual(len(self.types), 36)
+        # test_deprecations checks the warnings of the deprecated schemas & properties, which the other tests use as they use any
+        catcher = warnings.catch_warnings()
+        catcher.__enter__()
+        self.addCleanup(catcher.__exit__, None, None, None)
+        warnings.filterwarnings("ignore", message=r".* is deprecated\. Use ", category=DeprecationWarning)
 
     def _schemas(self) -> list:
         """The identifier, TfType name, plugin info and class of every schema."""
@@ -232,6 +239,26 @@ class TestSchemaClasses(unittest.TestCase):
                     if isinstance(prop, Sdf.AttributeSpec) and prop.HasInfo("allowedTokens"):
                         self.assertTrue(set(prop.GetInfo("allowedTokens")).issubset(tokens), prop.name)
 
+    def test_deprecations(self):
+        # the deprecated schemas & properties warn where they're used, with the replacement their usdexDeprecated note names
+        actuator = self.stage.DefinePrim("/Actuator", "NewtonActuator")
+        message = r"DCMotorClampingAPI is deprecated\. Use `NewtonEffortSpeedClampingAPI` instead, which defines the same clamp\."
+        with self.assertWarnsRegex(DeprecationWarning, message) as caught:
+            newton_usd_schemas.DCMotorClampingAPI.Apply(actuator)
+        self.assertEqual(caught.filename, __file__)
+        self.assertRegex(newton_usd_schemas.DCMotorClampingAPI.__deprecated__, message)
+        for cls in (newton_usd_schemas.PDControlAPI, newton_usd_schemas.PIDControlAPI):
+            schema = cls.Apply(self.stage.DefinePrim(f"/{cls.__name__}", "NewtonActuator"))
+            for method in ("GetConstEffortAttr", "CreateConstEffortAttr"):
+                expected = rf"{cls.__name__}\.{method}\(\) is deprecated\. Use `newton:bias` instead\."
+                with self.subTest(f"{cls.__name__}.{method}"), self.assertWarnsRegex(DeprecationWarning, expected):
+                    getattr(schema, method)()
+        # their replacements don't warn
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", DeprecationWarning)
+            newton_usd_schemas.EffortSpeedClampingAPI.Apply(actuator)
+            newton_usd_schemas.PDControlAPI(self.stage.GetPrimAtPath("/PDControlAPI")).CreateBiasAttr()
+
     def test_headers(self):
         # in the repository rather than in the package, as only C++ projects use them
         include = PACKAGE.parent / "include"
@@ -240,7 +267,8 @@ class TestSchemaClasses(unittest.TestCase):
         self.assertEqual(len(headers), len(self.types) + 1)
         for _, type_name, _, _ in self._schemas():
             with self.subTest(type_name):
-                self.assertTrue(any(f"class {type_name} :" in text for text in headers.values()))
+                # a deprecated class is declared with its [[deprecated]] attribute on the line before its name
+                self.assertTrue(any(re.search(rf"^class (\[\[deprecated[^\n]*\]\]\n)?{type_name} :", text, re.M) for text in headers.values()))
         # a schema named for an acronym sets its fileName, so that its header and module are not named e.g. mPMSceneAPI
         modules = [path.stem for path in (PACKAGE / "_impl").glob("*.py")]
         for name in [*(pathlib.Path(header).stem for header in headers), *modules]:

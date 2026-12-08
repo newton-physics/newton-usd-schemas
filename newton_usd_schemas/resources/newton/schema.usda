@@ -3029,10 +3029,10 @@ class "NewtonPDControlAPI" (
     float newton:constEffort = 0 (
         customData = {
             string apiName = "constEffort"
+            string usdexDeprecated = "Use `newton:bias` instead."
+            string userDocBrief = "Deprecated: use `newton:bias` instead."
         }
-        doc = '''Deprecated: use `newton:bias` instead.
-
-        Constant bias added to the controller output: an effort (in joint space) or a duty, as set
+        doc = '''Constant bias added to the controller output: an effort (in joint space) or a duty, as set
         by `newton:outputSpace`. Parsers should use it only when `newton:bias` is not authored.
 
         Range: (-inf, inf)
@@ -3108,10 +3108,10 @@ class "NewtonPIDControlAPI" (
     float newton:constEffort = 0 (
         customData = {
             string apiName = "constEffort"
+            string usdexDeprecated = "Use `newton:bias` instead."
+            string userDocBrief = "Deprecated: use `newton:bias` instead."
         }
-        doc = '''Deprecated: use `newton:bias` instead.
-
-        Constant bias added to the controller output: an effort (in joint space) or a duty, as set
+        doc = '''Constant bias added to the controller output: an effort (in joint space) or a duty, as set
         by `newton:outputSpace`. Parsers should use it only when `newton:bias` is not authored.
 
         Range: (-inf, inf)
@@ -3357,10 +3357,10 @@ class "NewtonDCMotorClampingAPI" (
         string apiSchemaType = "singleApply"
         string className = "DCMotorClampingAPI"
         string fileName = "dcMotorClampingAPI"
+        string usdexDeprecated = "Use `NewtonEffortSpeedClampingAPI` instead, which defines the same clamp."
+        string userDocBrief = "Deprecated: use `NewtonEffortSpeedClampingAPI` instead, which defines the same clamp."
     }
-    doc = """Deprecated: use `NewtonEffortSpeedClampingAPI` instead, which defines the same clamp.
-
-    DC motor four-quadrant effort clamp.
+    doc = """DC motor four-quadrant effort clamp.
 
     A four-quadrant effort clamp based on the DC motor effort-speed characteristic:
 
