@@ -1349,6 +1349,154 @@ class NewtonActuator "NewtonActuator" (
     )
 }
 
+class "NewtonPowerSupply" (
+    customData = {
+        string userDocBrief = "Base class for all power supplies shared by one or more actuators, e.g."
+    }
+)
+{
+}
+
+class NewtonDCSource "NewtonDCSource" (
+    customData = {
+        string userDocBrief = "Linear DC source: an ideal voltage source behind a constant series resistance, e.g."
+    }
+)
+{
+    float newton:busTimeConstant = 0 (
+        customData = {
+            string userDocBrief = """Time constant, without load, of the first-order lag between the settled voltage of
+        the source and the voltage its actuators read."""
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+    float newton:nominalVoltage (
+        customData = {
+            string userDocBrief = "Supply voltage without load."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+    float newton:resistance = 0 (
+        customData = {
+            string userDocBrief = "Series resistance of the source and its wiring."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+}
+
+class NewtonBattery "NewtonBattery" (
+    customData = {
+        string userDocBrief = """Battery pack modeled as an equivalent circuit: an open-circuit voltage that depends on the
+    state of charge, behind a series resistance and any number of polarization pairs."""
+    }
+)
+{
+    float newton:capacity (
+        customData = {
+            string userDocBrief = "Charge of the full pack."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+    float newton:coulombicEfficiency = 1 (
+        customData = {
+            string userDocBrief = "Fraction of the charging current that is stored."
+        }
+        limits = {
+            dictionary hard = {
+                float maximum = 1
+                float minimum = 0
+            }
+        }
+    )
+    float newton:initialStateOfCharge = 1 (
+        customData = {
+            string userDocBrief = "State of charge at the first step and after a reset, from 0 (empty) to 1 (full)."
+        }
+        limits = {
+            dictionary hard = {
+                float maximum = 1
+                float minimum = 0
+            }
+        }
+    )
+    float newton:maxChargeCurrent = inf (
+        customData = {
+            string userDocBrief = "Largest current the battery accepts while charging."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+    float newton:maxVoltage = inf (
+        customData = {
+            string userDocBrief = "Settled voltage above which the battery disconnects."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+    float newton:minVoltage = 0 (
+        customData = {
+            string userDocBrief = "Settled voltage below which the battery disconnects."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+    float[] newton:openCircuitVoltage (
+        customData = {
+            string userDocBrief = "Open-circuit voltage of the pack at each of `newton:stateOfChargeBreakpoints`."
+        }
+    )
+    float[] newton:polarizationResistance = [] (
+        customData = {
+            string userDocBrief = "Resistance of each polarization pair."
+        }
+    )
+    float[] newton:polarizationTimeConstant = [] (
+        customData = {
+            string userDocBrief = "Time constant of each polarization pair, its resistance times its capacitance."
+        }
+    )
+    float newton:resistance = 0 (
+        customData = {
+            string userDocBrief = "Series resistance of the pack and its wiring."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+    float[] newton:stateOfChargeBreakpoints (
+        customData = {
+            string userDocBrief = "State of charge at each value of `newton:openCircuitVoltage`."
+        }
+    )
+}
+
 class "NewtonActuatorDelayAPI" (
     customData = {
         string userDocBrief = "Adds command input delay to an actuator to model communication or processing lag."
@@ -1373,6 +1521,12 @@ class "NewtonActuatorControlBaseAPI" (
     }
 )
 {
+    uniform token newton:outputSpace = "effort" (
+        allowedTokens = ["effort", "duty"]
+        customData = {
+            string userDocBrief = "Space of the control law output."
+        }
+    )
 }
 
 class "NewtonPDControlAPI" (
@@ -1382,9 +1536,15 @@ class "NewtonPDControlAPI" (
     }
 )
 {
+    float newton:bias = 0 (
+        customData = {
+            string userDocBrief = """Constant bias added to the controller output: an effort (in joint space) or a duty, as set
+        by `newton:outputSpace`."""
+        }
+    )
     float newton:constEffort = 0 (
         customData = {
-            string userDocBrief = "Constant bias effort added to the controller output (in joint space)."
+            string userDocBrief = "Deprecated: use `newton:bias` instead."
         }
     )
     float newton:kd = 0 (
@@ -1416,9 +1576,15 @@ class "NewtonPIDControlAPI" (
     }
 )
 {
+    float newton:bias = 0 (
+        customData = {
+            string userDocBrief = """Constant bias added to the controller output: an effort (in joint space) or a duty, as set
+        by `newton:outputSpace`."""
+        }
+    )
     float newton:constEffort = 0 (
         customData = {
-            string userDocBrief = "Constant bias effort added to the controller output (in joint space)."
+            string userDocBrief = "Deprecated: use `newton:bias` instead."
         }
     )
     float newton:integralMax = inf (
@@ -1504,10 +1670,54 @@ class "NewtonMaxEffortClampingAPI" (
     )
 }
 
+class "NewtonEffortSpeedClampingAPI" (
+    apiSchemas = ["NewtonActuatorClampingBaseAPI"]
+    customData = {
+        string userDocBrief = """Four-quadrant effort clamp from the effort-speed characteristic of a DC motor:
+
+        `effort_max(vel) = min(saturationEffort * (1 - vel / velocityLimit),  maxMotorEffort)`
+        `effort_min(vel) = max(saturationEffort * (-1 - vel / velocityLimit), -maxMotorEffort)`
+
+    At zero velocity the motor can produce up to `saturationEffort` (capped by `maxMotorEffort`)."""
+    }
+)
+{
+    float newton:maxMotorEffort = inf (
+        customData = {
+            string userDocBrief = "Effort limit for the effort-speed curve (in joint space)."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+    float newton:saturationEffort = inf (
+        customData = {
+            string userDocBrief = "Peak motor effort at stall (zero velocity)."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+    float newton:velocityLimit = inf (
+        customData = {
+            string userDocBrief = "Maximum no-load joint velocity for the effort-speed curve."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+}
+
 class "NewtonDCMotorClampingAPI" (
     apiSchemas = ["NewtonActuatorClampingBaseAPI"]
     customData = {
-        string userDocBrief = "DC motor four-quadrant effort clamp."
+        string userDocBrief = "Deprecated: use `NewtonEffortSpeedClampingAPI` instead, which defines the same clamp."
     }
 )
 {
@@ -1558,6 +1768,135 @@ class "NewtonPositionBasedClampingAPI" (
     float[] newton:lookupPositions = [] (
         customData = {
             string userDocBrief = "Sorted joint positions for the effort lookup table."
+        }
+    )
+}
+
+class "NewtonCurrentDutyClampingAPI" (
+    apiSchemas = ["NewtonActuatorClampingBaseAPI"]
+    customData = {
+        string userDocBrief = "Current and duty limits of the firmware of a servo, as in BAM (Better Actuator Models)."
+    }
+)
+{
+    float newton:ktEstimate (
+        customData = {
+            string userDocBrief = "Firmware estimate of the motor torque constant (in joint space)."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+    float newton:maxCurrent = 0 (
+        customData = {
+            string userDocBrief = "Firmware current limit."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+    float newton:maxDuty = 1 (
+        customData = {
+            string userDocBrief = "Largest duty magnitude."
+        }
+        limits = {
+            dictionary hard = {
+                float maximum = 1
+                float minimum = 0
+            }
+        }
+    )
+    float newton:minVoltageEstimate = 0.000001 (
+        customData = {
+            string userDocBrief = """Voltage estimate at or below which the current limit is skipped, to avoid dividing
+        by a near-zero voltage."""
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+    float newton:resistanceEstimate (
+        customData = {
+            string userDocBrief = "Firmware estimate of the motor winding resistance."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+    float newton:voltageEstimate (
+        customData = {
+            string userDocBrief = 'Firmware voltage estimate with `newton:voltageSource = "nominal"`.'
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+    uniform token newton:voltageSource = "input" (
+        allowedTokens = ["input", "nominal"]
+        customData = {
+            string userDocBrief = "Voltage the firmware uses in its current estimate."
+        }
+    )
+}
+
+class "NewtonActuatorMotorBaseAPI" (
+    customData = {
+        string userDocBrief = "Base API for all actuator motors."
+    }
+)
+{
+}
+
+class "NewtonDCMotorAPI" (
+    apiSchemas = ["NewtonActuatorMotorBaseAPI"]
+    customData = {
+        string userDocBrief = "DC motor driven by an average terminal voltage, as in BAM (Better Actuator Models)."
+    }
+)
+{
+    float newton:kt (
+        customData = {
+            string userDocBrief = "Motor torque constant (in joint space)."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+    rel newton:powerSupply (
+        customData = {
+            string userDocBrief = "The power supply this motor draws from, e.g."
+        }
+    )
+    float newton:resistance (
+        customData = {
+            string userDocBrief = "Motor winding resistance."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+    float newton:supplyVoltage (
+        customData = {
+            string userDocBrief = "Supply voltage, unless `newton:powerSupply` targets a power supply."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
         }
     )
 }
