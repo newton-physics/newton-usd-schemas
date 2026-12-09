@@ -122,19 +122,30 @@ class TestAttributeHardLimitsValidator(ValidatorTestCase):
         attr.Set(-math.inf)
         self.assertEqual(self.validate(self.prim), [(ERROR, attr.GetPath())])
 
+    def test_multiple_attributes(self):
+        self.prim.ApplyAPI("NewtonSDFCollisionAPI")
+        self.gap.Set(-1.0)
+        resolution = self.prim.GetAttribute("newton:sdfMaxResolution")
+        resolution.Set(0)
+        self.assertEqual(sorted(self.validate(self.prim)), sorted([(ERROR, self.gap.GetPath()), (ERROR, resolution.GetPath())]))
+
+    def curves_material(self, path: str = "/CableMaterial") -> Usd.Prim:
+        material = UsdShade.Material.Define(self.stage, path).GetPrim()
+        material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
+        return material
+
     def test_vector_within_limits(self):
-        """Accept vector attributes whose components all lie within their hard limits."""
-        material = UsdShade.Material.Define(self.stage, "/CableMaterial").GetPrim()
-        material.ApplyAPI("NewtonVbdCurvesMaterialAPI")
-        attr = material.GetAttribute("newton:vbd:rod:relaxationTime")
+        """Accept a vector attribute whose components all lie within its hard limits."""
+        material = self.curves_material()
+        attr = material.GetAttribute("newton:curvesRelaxationTime")
+        self.assertEqual(attr.GetHardLimits().GetMinimum(), Gf.Vec4f(0.0))
         attr.Set(Gf.Vec4f(0.0, 0.5, 2.0, math.inf))
         self.assertEqual(self.validate(material), [])
 
     def test_vector_below_minimum(self):
         """Report a vector attribute when any component falls below its hard minimum."""
-        material = UsdShade.Material.Define(self.stage, "/CableMaterial").GetPrim()
-        material.ApplyAPI("NewtonVbdCurvesMaterialAPI")
-        attr = material.GetAttribute("newton:vbd:rod:bendRelaxationRatio")
+        material = self.curves_material()
+        attr = material.GetAttribute("newton:curvesBendRelaxationRatio")
         for bad in (-0.5, -math.inf):
             with self.subTest(bad=bad):
                 attr.Set(Gf.Vec4f(1.0, bad, 0.0, 0.0))
@@ -142,38 +153,55 @@ class TestAttributeHardLimitsValidator(ValidatorTestCase):
 
     def test_vector_nan(self):
         """Report a vector attribute when any component is NaN."""
-        material = UsdShade.Material.Define(self.stage, "/CableMaterial").GetPrim()
-        material.ApplyAPI("NewtonVbdCurvesMaterialAPI")
-        attr = material.GetAttribute("newton:vbd:rod:twistRelaxationRatio")
+        material = self.curves_material()
+        attr = material.GetAttribute("newton:curvesTwistRelaxationRatio")
         attr.Set(Gf.Vec4f(0.0, 0.0, math.nan, 0.0))
         self.assertEqual(self.validate(material), [(ERROR, attr.GetPath())])
 
     def test_vector_above_maximum(self):
-        """Report a vector attribute when any component exceeds its hard maximum."""
-        attr = self.prim.CreateAttribute("custom:vec2", Sdf.ValueTypeNames.Float2)
-        attr.GetHardLimits().SetMinimum(Gf.Vec2f(0.0, 0.0))
-        attr.GetHardLimits().SetMaximum(Gf.Vec2f(1.0, 2.0))
-        attr.Set(Gf.Vec2f(1.0, 2.0))
+        """Compare each component with its own bounds, and report a vector attribute when any component exceeds its hard maximum."""
+        attr = self.prim.CreateAttribute("custom:vec3", Sdf.ValueTypeNames.Float3)
+        attr.GetHardLimits().SetMinimum(Gf.Vec3f(0.0, -1.0, 0.0))
+        attr.GetHardLimits().SetMaximum(Gf.Vec3f(1.0, 0.0, 2.0))
+        attr.Set(Gf.Vec3f(1.0, -1.0, 2.0))
         self.assertEqual(self.validate(self.prim), [])
-        attr.Set(Gf.Vec2f(1.0, 2.5))
+        attr.Set(Gf.Vec3f(1.0, -1.0, 2.5))
         self.assertEqual(self.validate(self.prim), [(ERROR, attr.GetPath())])
 
-    def test_non_numeric_and_mismatched_limits_are_ignored(self):
-        """Ignore non-numeric attributes and hard limits whose type does not match the attribute."""
+    def test_vector_time_samples_after_mismatched_default(self):
+        """Ignore a mismatched scalar default and still report the first vector time sample outside its hard limits."""
+        weak = Sdf.Layer.CreateAnonymous()
+        self.stage.GetRootLayer().subLayerPaths.append(weak.identifier)
+        with Usd.EditContext(self.stage, weak):
+            material = UsdShade.Material.Define(self.stage, "/Scalar").GetPrim()
+            material.CreateAttribute("newton:curvesRelaxationTime", Sdf.ValueTypeNames.Float).Set(-1.0)
+        material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
+        attr = material.GetAttribute("newton:curvesRelaxationTime")
+        self.assertEqual(attr.GetHardLimits().GetMinimum(), Gf.Vec4f(0.0))
+        self.assertEqual(attr.Get(), -1.0)
+        self.assertEqual(self.validate(material), [])
+        attr.Set(Gf.Vec4f(1.0), 0.0)
+        attr.Set(Gf.Vec4f(0.0, -1.0, 0.0, 0.0), 1.0)
+        attr.Set(Gf.Vec4f(-2.0), 2.0)
+        errors = self.validator.Validate(material)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("at time 1.0", errors[0].GetMessage())
+
+    def test_mismatched_values_and_limits_are_ignored(self):
+        """Ignore non-numeric or matrix values and values whose shape differs from that of their hard limits."""
         flag = self.prim.CreateAttribute("custom:flag", Sdf.ValueTypeNames.Bool)
-        flag.SetMetadata("limits", {"hard": {"minimum": 0}})
+        flag.SetMetadata("limits", {"hard": {"minimum": 1}})
         flag.Set(False)
+        matrix = self.prim.CreateAttribute("custom:matrix", Sdf.ValueTypeNames.Matrix2d)
+        matrix.SetMetadata("limits", {"hard": {"minimum": Gf.Matrix2d(0.0)}})
+        matrix.Set(Gf.Matrix2d(-1.0))
         vec = self.prim.CreateAttribute("custom:vec4", Sdf.ValueTypeNames.Float4)
         vec.SetMetadata("limits", {"hard": {"minimum": 0.0}})
         vec.Set(Gf.Vec4f(-1.0, 0.0, 0.0, 0.0))
+        capped = self.prim.CreateAttribute("custom:capped", Sdf.ValueTypeNames.Float4)
+        capped.SetMetadata("limits", {"hard": {"maximum": 1.0}})
+        capped.Set(Gf.Vec4f(2.0, 0.0, 0.0, 0.0))
         self.assertEqual(self.validate(self.prim), [])
-
-    def test_multiple_attributes(self):
-        self.prim.ApplyAPI("NewtonSDFCollisionAPI")
-        self.gap.Set(-1.0)
-        resolution = self.prim.GetAttribute("newton:sdfMaxResolution")
-        resolution.Set(0)
-        self.assertEqual(sorted(self.validate(self.prim)), sorted([(ERROR, self.gap.GetPath()), (ERROR, resolution.GetPath())]))
 
     def test_selected_by_keyword(self):
         self.gap.Set(-1.0)

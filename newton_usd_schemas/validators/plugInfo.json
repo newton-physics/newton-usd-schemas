@@ -6,10 +6,10 @@
             "Info": {
                 "Validators": {
                     "keywords": ["NewtonValidators"],
-                    "VbdRodRelaxationValidator": {
-                        "doc": "NewtonVbdCurvesMaterialAPI coefficients must be authored at default time, and every component must be finite.",
-                        "keywords": ["NewtonVbd", "NewtonVbdCurvesMaterialAPI"],
-                        "schemaTypes": ["NewtonPhysicsVbdCurvesMaterialAPI"]
+                    "CurvesMaterialValidator": {
+                        "doc": "Authored relaxation or Dahl coefficients and damping defaults other than -inf require PhysicsCurvesDeformableMaterialAPI. Damping overrides must be within the finite nonnegative float32 range, and relaxation and Dahl coefficients must be finite, nonnegative defaults of their declared type, with at most one positive stiffness input per mode and branch (ratio or absolute); values outside their hard limits are left to the hard limits validator.",
+                        "keywords": ["NewtonCurves", "NewtonCurvesDeformableMaterialAPI"],
+                        "schemaTypes": ["NewtonPhysicsCurvesDeformableMaterialAPI"]
                     },
                     "SdfMaxResolutionValidator": {
                         "doc": "newton:sdfMaxResolution must be divisible by 8, as SDF volumes are allocated in 8x8x8 tiles.",

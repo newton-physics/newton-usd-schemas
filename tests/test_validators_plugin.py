@@ -129,13 +129,13 @@ class TestValidatorMetadata(ValidatorTestCase):
         self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonPhysicsKaminoSccSceneAPI"])
         self.assertFalse(metadata.isTimeDependent)
 
-    def test_vbd_rod_relaxation(self):
-        """Register metadata for the VBD rod relaxation requirements."""
-        metadata = self.metadata(validators.VBD_ROD_RELAXATION_VALIDATOR)
-        self.assertEqual(metadata.name, "newton_usd_schemas.validators:VbdRodRelaxationValidator")
+    def test_curves_material(self):
+        """Register metadata for the curve material requirements."""
+        metadata = self.metadata(validators.CURVES_MATERIAL_VALIDATOR)
+        self.assertEqual(metadata.name, "newton_usd_schemas.validators:CurvesMaterialValidator")
         self.assertTrue(metadata.doc)
-        self.assertEqual(sorted(metadata.GetKeywords()), ["NewtonValidators", "NewtonVbd", "NewtonVbdCurvesMaterialAPI"])
-        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonPhysicsVbdCurvesMaterialAPI"])
+        self.assertEqual(sorted(metadata.GetKeywords()), ["NewtonCurves", "NewtonCurvesDeformableMaterialAPI", "NewtonValidators"])
+        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonPhysicsCurvesDeformableMaterialAPI"])
         self.assertFalse(metadata.isTimeDependent)
 
     def test_api_schema_applicability(self):
@@ -195,7 +195,7 @@ class TestValidatorKeywords(ValidatorTestCase):
                 validators.RENAMED_API_SCHEMAS_VALIDATOR,
                 validators.RENAMED_ATTRIBUTES_VALIDATOR,
                 validators.SDF_MAX_RESOLUTION_VALIDATOR,
-                validators.VBD_ROD_RELAXATION_VALIDATOR,
+                validators.CURVES_MATERIAL_VALIDATOR,
             ]
         )
         self.assertEqual(self.names("NewtonValidators"), expected)
@@ -244,13 +244,13 @@ class TestValidatorKeywords(ValidatorTestCase):
         """Select the SCC validator through its schema keyword."""
         self.assertEqual(self.names("NewtonKaminoSccSceneAPI"), [validators.KAMINO_SCC_SOLVER_VALIDATOR])
 
-    def test_newton_vbd(self):
-        """Select the VBD rod relaxation validator through the VBD topic keyword."""
-        self.assertEqual(self.names("NewtonVbd"), [validators.VBD_ROD_RELAXATION_VALIDATOR])
+    def test_newton_curves(self):
+        """Select the curve material validator through the curves topic keyword."""
+        self.assertEqual(self.names("NewtonCurves"), [validators.CURVES_MATERIAL_VALIDATOR])
 
-    def test_newton_vbd_curves_material_api(self):
-        """Select the VBD rod relaxation validator through its schema keyword."""
-        self.assertEqual(self.names("NewtonVbdCurvesMaterialAPI"), [validators.VBD_ROD_RELAXATION_VALIDATOR])
+    def test_newton_curves_deformable_material_api(self):
+        """Select the curve material validator through its schema keyword."""
+        self.assertEqual(self.names("NewtonCurvesDeformableMaterialAPI"), [validators.CURVES_MATERIAL_VALIDATOR])
 
     def test_newton_migration(self):
         self.assertEqual(self.names("NewtonMigration"), sorted([validators.RENAMED_API_SCHEMAS_VALIDATOR, validators.RENAMED_ATTRIBUTES_VALIDATOR]))

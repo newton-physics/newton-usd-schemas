@@ -18,13 +18,13 @@ if HAS_USD_VALIDATE:
 
     from newton_usd_schemas.validators._usd_validate import (
         CollisionPipelineChecker,
+        CurvesMaterialChecker,
         KaminoSccSolverChecker,
         MimicJointChecker,
         Plugin,
         RenamedAPISchemasChecker,
         RenamedAttributesChecker,
         SdfMaxResolutionChecker,
-        VbdRodRelaxationChecker,
     )
 
     # The validators that stand in for generic OpenUSD validators have no Newton rules, as the usd-validate rules that wrap
@@ -40,7 +40,7 @@ if HAS_USD_VALIDATE:
         "NewtonJoints": [MimicJointChecker],
         "NewtonKamino": [KaminoSccSolverChecker],
         "NewtonMigration": [RenamedAttributesChecker, RenamedAPISchemasChecker],
-        "NewtonVbd": [VbdRodRelaxationChecker],
+        "NewtonCurves": [CurvesMaterialChecker],
     }
 
 

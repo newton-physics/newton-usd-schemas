@@ -2,10 +2,14 @@
 
 ## Features
 
-- Added `NewtonVbdCurvesMaterialAPI`, for authoring VBD cable bend, twist, and stretch relaxation on a bound `Material`
-  - The schema is experimental, and its attributes may change without notice
-- Added a validator that reports an error when a `NewtonVbdCurvesMaterialAPI` attribute has time samples or an infinite component
-- Extended the attribute hard limits validator to check vector attributes component-wise
+- Added experimental stress relaxation and Dahl hysteresis to `NewtonCurvesDeformableMaterialAPI`
+  - `newton:curvesRelaxationTime` sets up to four relaxation times. For each branch, bend, twist and axial stretch take a stiffness ratio (`newton:curvesBendRelaxationRatio`, `newton:curvesTwistRelaxationRatio`, `newton:curvesStretchRelaxationRatio`) or an absolute stiffness (`newton:curvesBendRelaxationStiffness`, `newton:curvesTwistRelaxationStiffness`, `newton:curvesStretchRelaxationStiffness`).
+  - `newton:curvesDahlMaxPersistentCurvature` and `newton:curvesDahlTransitionCurvature` set the bend and twist hysteresis scales. Hysteresis is active only when both are positive.
+- Added a validator for curve materials with `NewtonCurvesDeformableMaterialAPI`
+  - A damping default other than `-inf`, or an authored relaxation or Dahl coefficient, requires `PhysicsCurvesDeformableMaterialAPI`
+  - Relaxation and Dahl coefficients must be finite, nonnegative default-time values of their declared type, and a relaxation branch must not author a positive ratio and a positive absolute stiffness for the same mode
+  - A damping default must be `-inf`, for the engine default, or a finite, nonnegative number within the float32 range
+- Added component-wise validation of vector attributes, such as `float4`, to the hard limits validator
 - Added the `validation` extra, which makes the validators available as `usd-validate` rules, including their fixes, with every OpenUSD version the schemas support
   - See [Validation](https://github.com/newton-physics/newton-usd-schemas/blob/main/docs/validation.md) for details
 

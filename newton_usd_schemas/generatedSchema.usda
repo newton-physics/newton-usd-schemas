@@ -2001,28 +2001,38 @@ class NewtonMPMMaterialAPI "NewtonMPMMaterialAPI" (
 
 class NewtonCurvesDeformableMaterialAPI "NewtonCurvesDeformableMaterialAPI" (
     apiSchemas = ["PhysicsMaterialAPI"]
-    doc = """`NewtonCurvesDeformableMaterialAPI` applies on top of a `Material`, providing extra damping attributes for Newton's curve deformables.
+    doc = """`NewtonCurvesDeformableMaterialAPI` applies on top of a `Material`, providing material properties for Newton's curve deformables.
 
     By applying this schema, the prim also inherits the `PhysicsMaterialAPI` schema.
 
     Apply this schema alongside `PhysicsCurvesDeformableMaterialAPI`, which provides
-    `physics:curvesThickness`, per-mode structural stiffnesses
-    `physics:curvesStretchStiffness`, `physics:curvesShearStiffness`,
+    per-mode structural stiffnesses `physics:curvesStretchStiffness`, `physics:curvesShearStiffness`,
     `physics:curvesBendStiffness` and `physics:curvesTwistStiffness`, and the isotropic
     fallback pair `physics:youngsModulus` and `physics:poissonsRatio`.
-    This schema extends a `PhysicsCurvesDeformableMaterialAPI` with corresponding damping
-    coefficients for each stiffness.
+    This schema extends a `PhysicsCurvesDeformableMaterialAPI` with a damping coefficient
+    for each stiffness and with experimental stress relaxation and Dahl hysteresis
+    coefficients.
 
     Newton requires `physics:youngsModulus` and `physics:poissonsRatio` to be honored for
     curve deformables. Where a stiffness is unauthored it is derived from them and
-    `physics:curvesThickness`: `physics:youngsModulus` governs the stretch and bend response,
+    the simulation geometry's `physics:thicknesses`: `physics:youngsModulus` governs the stretch and bend response,
     while both together give the shear modulus
     `G = physics:youngsModulus / (2 * (1 + physics:poissonsRatio))`, which governs the
     transverse shear and twist response.
 
     The proposal defines no damping modulus, so damping has no equivalent derivation: each
     damping attribute is independent, and an unauthored one falls back to the engine's
-    default rather than to another mode's damping."""
+    default rather than to another mode's damping.
+
+    EXPERIMENTAL: The stress relaxation and Dahl coefficients are provisional. Attribute names,
+    defaults, and composition rules may change without notice in subsequent releases.
+    Both apply to bend and twist; relaxation also applies to axial stretch. Author these
+    coefficients at USD default time.
+    Each relaxation component represents a Maxwell branch in parallel with the equilibrium
+    elasticity. One active branch with positive equilibrium stiffness gives a standard linear solid (SLS).
+    For each mode and branch, author a positive stiffness ratio or a positive
+    absolute stiffness. A zero relaxation time disables the branch. Dahl hysteresis evolves
+    with deformation and is active only when both of its curvature scales are positive."""
 )
 {
     float newton:curvesStretchDamping = -inf (
@@ -2088,24 +2098,8 @@ class NewtonCurvesDeformableMaterialAPI "NewtonCurvesDeformableMaterialAPI" (
             }
         }
     )
-}
 
-class NewtonVbdCurvesMaterialAPI "NewtonVbdCurvesMaterialAPI" (
-    apiSchemas = ["PhysicsMaterialAPI"]
-    doc = """Configures viscoelastic stress relaxation for VBD cable curves bound to this physics material.
-
-    EXPERIMENTAL: `NewtonVbdCurvesMaterialAPI` is provisional. Attribute names, defaults,
-    and composition rules may change without notice in subsequent releases.
-
-    Each of the four components describes one Maxwell branch in parallel with the rod's
-    equilibrium elasticity. For each mode, the branch stiffness at a rod joint is its
-    ratio multiplied by the joint's equilibrium stiffness. When either the relaxation
-    time or the resulting stiffness is zero, the branch adds no stiffness in that mode.
-
-    Author these attributes at USD default time; time samples are ignored."""
-)
-{
-    uniform float4 newton:vbd:rod:relaxationTime = (0, 0, 0, 0) (
+    uniform float4 newton:curvesRelaxationTime = (0, 0, 0, 0) (
         doc = """Relaxation time of each branch, shared by its bend, twist, and stretch modes.
 
         Zero disables the branch.
@@ -2120,8 +2114,8 @@ class NewtonVbdCurvesMaterialAPI "NewtonVbdCurvesMaterialAPI" (
         }
     )
 
-    uniform float4 newton:vbd:rod:bendRelaxationRatio = (0, 0, 0, 0) (
-        doc = """Bend stiffness of each branch as a ratio of the rod's equilibrium bend stiffness.
+    uniform float4 newton:curvesBendRelaxationRatio = (0, 0, 0, 0) (
+        doc = """Bend stiffness of each relaxation branch as a ratio of the curve's equilibrium bend stiffness.
 
         Values must be finite.
         Range: [0, inf)
@@ -2133,8 +2127,8 @@ class NewtonVbdCurvesMaterialAPI "NewtonVbdCurvesMaterialAPI" (
         }
     )
 
-    uniform float4 newton:vbd:rod:twistRelaxationRatio = (0, 0, 0, 0) (
-        doc = """Twist stiffness of each branch as a ratio of the rod's equilibrium twist stiffness.
+    uniform float4 newton:curvesTwistRelaxationRatio = (0, 0, 0, 0) (
+        doc = """Twist stiffness of each relaxation branch as a ratio of the curve's equilibrium twist stiffness.
 
         Values must be finite.
         Range: [0, inf)
@@ -2146,8 +2140,8 @@ class NewtonVbdCurvesMaterialAPI "NewtonVbdCurvesMaterialAPI" (
         }
     )
 
-    uniform float4 newton:vbd:rod:stretchRelaxationRatio = (0, 0, 0, 0) (
-        doc = """Stretch stiffness of each branch as a ratio of the rod's equilibrium stretch stiffness.
+    uniform float4 newton:curvesStretchRelaxationRatio = (0, 0, 0, 0) (
+        doc = """Stretch stiffness of each relaxation branch as a ratio of the curve's equilibrium stretch stiffness.
 
         Values must be finite.
         Range: [0, inf)
@@ -2155,6 +2149,87 @@ class NewtonVbdCurvesMaterialAPI "NewtonVbdCurvesMaterialAPI" (
         limits = {
             dictionary hard = {
                 float4 minimum = (0, 0, 0, 0)
+            }
+        }
+    )
+
+    uniform float4 newton:curvesBendRelaxationStiffness = (0, 0, 0, 0) (
+        doc = """Bend stiffness of each relaxation branch, in the units of `physics:curvesBendStiffness`
+        and independent of the equilibrium stiffness.
+
+        Use this or the bend relaxation ratio for each branch component.
+
+        Values must be finite.
+        Range: [0, inf)
+        Units: force * distance * distance"""
+        limits = {
+            dictionary hard = {
+                float4 minimum = (0, 0, 0, 0)
+            }
+        }
+    )
+
+    uniform float4 newton:curvesTwistRelaxationStiffness = (0, 0, 0, 0) (
+        doc = """Twist stiffness of each relaxation branch, in the units of `physics:curvesTwistStiffness`
+        and independent of the equilibrium stiffness.
+
+        Use this or the twist relaxation ratio for each branch component.
+
+        Values must be finite.
+        Range: [0, inf)
+        Units: force * distance * distance"""
+        limits = {
+            dictionary hard = {
+                float4 minimum = (0, 0, 0, 0)
+            }
+        }
+    )
+
+    uniform float4 newton:curvesStretchRelaxationStiffness = (0, 0, 0, 0) (
+        doc = """Stretch stiffness of each relaxation branch, in the units of `physics:curvesStretchStiffness`
+        and independent of the equilibrium stiffness.
+
+        Use this or the stretch relaxation ratio for each branch component.
+
+        Values must be finite.
+        Range: [0, inf)
+        Units: force"""
+        limits = {
+            dictionary hard = {
+                float4 minimum = (0, 0, 0, 0)
+            }
+        }
+    )
+
+    uniform float newton:curvesDahlMaxPersistentCurvature = 0 (
+        doc = """Maximum bend or twist strain per rest length that Dahl friction can sustain at zero applied moment.
+
+        For each bend or twist component, the limiting friction moment is this curvature
+        times the section stiffness (`physics:curvesBendStiffness` or `physics:curvesTwistStiffness`).
+        Zero disables Dahl hysteresis, as does a zero `newton:curvesDahlTransitionCurvature`.
+
+        Values must be finite.
+        Range: [0, inf)
+        Units: radians / distance"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+
+    uniform float newton:curvesDahlTransitionCurvature = 0 (
+        doc = """Increment in bend or twist strain per rest length that closes about 63% of the
+        remaining gap to the limiting friction moment during monotonic loading.
+
+        Zero disables Dahl hysteresis, as does a zero `newton:curvesDahlMaxPersistentCurvature`.
+
+        Values must be finite.
+        Range: [0, inf)
+        Units: radians / distance"""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
             }
         }
     )

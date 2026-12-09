@@ -19,6 +19,7 @@ from ._collision import (
     check_collision_pipeline,
     check_sdf_max_resolution,
 )
+from ._curves import CURVES_MATERIAL_VALIDATOR, check_curves_material
 from ._joints import MIMIC_JOINT_VALIDATOR, check_mimic_joint
 from ._kamino import KAMINO_SCC_SOLVER_VALIDATOR, check_kamino_scc_solver
 from ._migration import (
@@ -30,17 +31,16 @@ from ._migration import (
     check_renamed_attributes,
 )
 from ._registration import native_prim_task
-from ._vbd import VBD_ROD_RELAXATION_VALIDATOR, check_vbd_rod_relaxation
 
 __all__ = [
     "CollisionPipelineChecker",
+    "CurvesMaterialChecker",
     "KaminoSccSolverChecker",
     "MimicJointChecker",
     "Plugin",
     "RenamedAPISchemasChecker",
     "RenamedAttributesChecker",
     "SdfMaxResolutionChecker",
-    "VbdRodRelaxationChecker",
 ]
 
 
@@ -108,14 +108,20 @@ class RenamedAPISchemasChecker(UsdValidatorAdapter):
         return RENAMED_API_SCHEMAS_VALIDATOR
 
 
-class VbdRodRelaxationChecker(UsdValidatorAdapter):
-    """`NewtonVbdCurvesMaterialAPI` coefficients must be authored at default time, and every component must be finite."""
+class CurvesMaterialChecker(UsdValidatorAdapter):
+    """Validate `NewtonCurvesDeformableMaterialAPI` coefficients and damping defaults.
 
-    task = staticmethod(native_prim_task(check_vbd_rod_relaxation))
+    Authored relaxation or Dahl coefficients and damping defaults other than -inf require `PhysicsCurvesDeformableMaterialAPI`.
+    Damping overrides must be within the finite nonnegative float32 range. Relaxation and Dahl coefficients must be finite,
+    nonnegative defaults of their declared type, with at most one positive stiffness input per mode and branch (ratio or absolute).
+    Values outside their hard limits are left to the hard limits rule.
+    """
+
+    task = staticmethod(native_prim_task(check_curves_material))
 
     @classmethod
     def validator_name(cls) -> str:
-        return VBD_ROD_RELAXATION_VALIDATOR
+        return CURVES_MATERIAL_VALIDATOR
 
 
 class Plugin:
@@ -126,7 +132,7 @@ class Plugin:
         ("NewtonCollision", CollisionPipelineChecker),
         ("NewtonJoints", MimicJointChecker),
         ("NewtonKamino", KaminoSccSolverChecker),
-        ("NewtonVbd", VbdRodRelaxationChecker),
+        ("NewtonCurves", CurvesMaterialChecker),
         ("NewtonMigration", RenamedAttributesChecker),
         ("NewtonMigration", RenamedAPISchemasChecker),
     )
