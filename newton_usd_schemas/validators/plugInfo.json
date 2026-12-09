@@ -47,8 +47,8 @@
                     },
                     "RenamedAttributesValidator": {
                         "doc": "Renamed attributes should be authored with their new names. The fixer moves values from the old names to the new ones.",
-                        "keywords": ["NewtonMigration", "NewtonPointsDeformableSimAPI"],
-                        "schemaTypes": ["NewtonPhysicsPointsDeformableSimAPI"]
+                        "keywords": ["NewtonMigration", "NewtonPointsDeformableSimAPI", "NewtonPDControlAPI", "NewtonPIDControlAPI"],
+                        "schemaTypes": ["NewtonPhysicsPointsDeformableSimAPI", "NewtonPhysicsPDControlAPI", "NewtonPhysicsPIDControlAPI"]
                     },
                     "RenamedAPISchemasValidator": {
                         "doc": "Renamed API schemas should be applied with their new names. The fixer replaces the old names with the new ones.",

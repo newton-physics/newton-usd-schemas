@@ -238,7 +238,7 @@ class RulesTests:
 
     def test_deprecated_api_schema_issue(self):
         """Report an API schema that is still registered as a warning."""
-        self.patch_api_schema_renames({"NewtonMaxEffortClampingAPI": "NewtonDCMotorClampingAPI"})
+        self.patch_api_schema_renames({"NewtonMaxEffortClampingAPI": "NewtonEffortSpeedClampingAPI"})
         self.apply_api_schema("NewtonMaxEffortClampingAPI")
         issue = self.issues(self.engine(RenamedAPISchemasChecker))[RenamedAPISchemasChecker]
         self.assertEqual(issue.severity, IssueSeverity.WARNING)
