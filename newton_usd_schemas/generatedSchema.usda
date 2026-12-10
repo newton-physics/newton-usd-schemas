@@ -1653,13 +1653,15 @@ class NewtonSDFCollisionAPI "NewtonSDFCollisionAPI" (
         both shapes in a colliding pair must have this attribute true for
         hydroelastic contacts to be generated."""
     )
-    float newton:hydroelasticStiffness = 1e10 (
+    float newton:hydroelasticStiffness = -inf (
         doc = """Hydroelastic contact stiffness coefficient.
 
         Contact force is computed as: `force = k_eff * area * depth`, where
         `k_eff` is the effective stiffness of the two shapes in series
         (harmonic mean). Higher values produce stiffer contacts. Only
         consulted when `newton:hydroelasticEnabled` is true.
+
+        If `newton:hydroelasticStiffness` is set to `-inf`, the engine's default should be used instead.
 
         Range: (0, inf)
         Units: force / (distance * distance * distance)"""

@@ -230,7 +230,7 @@ class TestNewtonSDFCollisionAPI(unittest.TestCase):
         attr = self.prim.GetAttribute("newton:hydroelasticStiffness")
         self.assertIsNotNone(attr)
         self.assertFalse(attr.HasAuthoredValue())
-        self.assertAlmostEqual(attr.Get(), 1e10)
+        self.assertEqual(attr.Get(), -math.inf)
 
         attr.Set(1e7)
         self.assertTrue(attr.HasAuthoredValue())

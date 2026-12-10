@@ -1,3 +1,12 @@
+# Unreleased
+
+## Fixes
+
+- Fixed the fallback of `newton:hydroelasticStiffness` on `NewtonSDFCollisionAPI`, which is now `-inf`, selecting the engine's default as the other attributes of the schema do, rather than `1e10`
+  - Newton's USD importer already treats `-inf` as its default of `1e10`, so Newton's behavior is unchanged.
+  - Consumers that read the fallback should treat `-inf` as their own default.
+  - The validators no longer report an authored `-inf`, which is below the hard minimum of 0.
+
 # 0.9.0
 
 ## Features
