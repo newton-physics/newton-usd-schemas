@@ -164,10 +164,10 @@ class TestNewtonSDFCollisionAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), -0.02)
 
         if USD_HAS_LIMITS:
-            soft = attr.GetSoftLimits()
-            self.assertTrue(soft.IsValid())
-            self.assertIsNone(soft.GetMinimum())
-            self.assertAlmostEqual(soft.GetMaximum(), 0.0)
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertIsNone(hard.GetMinimum())
+            self.assertAlmostEqual(hard.GetMaximum(), 0.0)
 
     def test_sdf_narrow_band_outer(self):
         self.prim.ApplyAPI("NewtonSDFCollisionAPI")
@@ -181,10 +181,10 @@ class TestNewtonSDFCollisionAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), 0.02)
 
         if USD_HAS_LIMITS:
-            soft = attr.GetSoftLimits()
-            self.assertTrue(soft.IsValid())
-            self.assertAlmostEqual(soft.GetMinimum(), 0.0)
-            self.assertIsNone(soft.GetMaximum())
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
 
     def test_sdf_texture_format(self):
         self.prim.ApplyAPI("NewtonSDFCollisionAPI")
@@ -230,7 +230,7 @@ class TestNewtonSDFCollisionAPI(unittest.TestCase):
         attr = self.prim.GetAttribute("newton:hydroelasticStiffness")
         self.assertIsNotNone(attr)
         self.assertFalse(attr.HasAuthoredValue())
-        self.assertAlmostEqual(attr.Get(), 1e10)
+        self.assertEqual(attr.Get(), -math.inf)
 
         attr.Set(1e7)
         self.assertTrue(attr.HasAuthoredValue())

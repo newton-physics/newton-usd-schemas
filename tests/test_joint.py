@@ -140,6 +140,12 @@ class TestNewtonJointAPI(unittest.TestCase):
         self.assertTrue(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 174.5)
 
+        if USD_HAS_LIMITS:
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
+
     def test_limit_damping(self):
         self.revolute.ApplyAPI("NewtonJointAPI")
         attr = self.revolute.GetAttribute("newton:limitDamping")
@@ -151,6 +157,12 @@ class TestNewtonJointAPI(unittest.TestCase):
         self.assertTrue(success)
         self.assertTrue(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.1745)
+
+        if USD_HAS_LIMITS:
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
 
 
 if __name__ == "__main__":

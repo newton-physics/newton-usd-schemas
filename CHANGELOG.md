@@ -1,3 +1,25 @@
+# Unreleased
+
+## Documentation
+
+- Documented that `newton:contactMargin` on `NewtonCollisionAPI` may be negative, which permits some penetration, although its recommended range, declared as a soft limit, starts at 0
+
+## Fixes
+
+- Fixed the fallback of `newton:hydroelasticStiffness` on `NewtonSDFCollisionAPI`, which is now `-inf`, selecting the engine's default as the other attributes of the schema do, rather than `1e10`
+  - Newton's USD importer already treats `-inf` as its default of `1e10`, so Newton's behavior is unchanged.
+  - Consumers that read the fallback should treat `-inf` as their own default.
+  - The validators no longer report an authored `-inf`, which is below the hard minimum of 0.
+- Fixed attributes that declared their documented range as a soft limit, which the validators do not check, or declared no limits at all, rather than a hard limit, so the validators now report authored values outside it, such as a negative `newton:contactStiffness`
+  - `newton:limitStiffness` and `newton:limitDamping` on `NewtonJointAPI` must be at least 0.
+  - `newton:sdfNarrowBandInner` on `NewtonSDFCollisionAPI` must be at most 0, and `newton:sdfNarrowBandOuter` at least 0.
+  - `newton:contactStiffness`, `newton:contactDamping`, `newton:contactFrictionGain` and `newton:contactAdhesion` on `NewtonMaterialAPI` must be at least 0.
+  - `newton:mpm:voxelSize` and `newton:mpm:airDrag` on `NewtonMPMSceneAPI`, and `newton:mpm:youngsModulus` and `newton:mpm:yieldPressure` on `NewtonMPMMaterialAPI`, must be at least 0.
+  - `newton:curvesStretchDamping`, `newton:curvesShearDamping`, `newton:curvesBendDamping` and `newton:curvesTwistDamping` on `NewtonCurvesDeformableMaterialAPI` must be at least 0.
+  - `newton:collision:softContactGap` and `newton:collision:maxSpeculativeContactGap` on `NewtonCollisionPipelineAPI` must be at least 0.
+  - A `-inf` fallback, which selects the engine's default, remains valid.
+  - `newton:contactAdhesion` is disabled by 0, no longer by any value of 0 or less. Content that authors a negative value to disable adhesion should author 0 instead.
+
 # 0.9.0
 
 ## Features

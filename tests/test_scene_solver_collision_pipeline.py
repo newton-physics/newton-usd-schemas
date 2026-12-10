@@ -138,10 +138,10 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), 0.02)
 
         if USD_HAS_LIMITS:
-            soft = attr.GetSoftLimits()
-            self.assertTrue(soft.IsValid())
-            self.assertAlmostEqual(soft.GetMinimum(), 0.0)
-            self.assertIsNone(soft.GetMaximum())
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
 
     def test_enable_rigid_soft_full_surface_contact(self):
         """Verify the enable rigid soft full surface contact property."""
@@ -338,10 +338,10 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), 0.1)
 
         if USD_HAS_LIMITS:
-            soft = attr.GetSoftLimits()
-            self.assertTrue(soft.IsValid())
-            self.assertAlmostEqual(soft.GetMinimum(), 0.0)
-            self.assertIsNone(soft.GetMaximum())
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
 
 
 if __name__ == "__main__":

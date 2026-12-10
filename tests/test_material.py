@@ -95,10 +95,10 @@ class TestNewtonMaterialAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), 5000.0)
 
         if USD_HAS_LIMITS:
-            soft = attr.GetSoftLimits()
-            self.assertTrue(soft.IsValid())
-            self.assertAlmostEqual(soft.GetMinimum(), 0.0)
-            self.assertIsNone(soft.GetMaximum())
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
 
     def test_contact_damping(self):
         self.assertFalse(self.material.HasAttribute("newton:contactDamping"))
@@ -115,10 +115,10 @@ class TestNewtonMaterialAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), 200.0)
 
         if USD_HAS_LIMITS:
-            soft = attr.GetSoftLimits()
-            self.assertTrue(soft.IsValid())
-            self.assertAlmostEqual(soft.GetMinimum(), 0.0)
-            self.assertIsNone(soft.GetMaximum())
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
 
     def test_contact_friction_stiffness(self):
         self.assertFalse(self.material.HasAttribute("newton:contactFrictionGain"))
@@ -135,10 +135,10 @@ class TestNewtonMaterialAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), 2000.0)
 
         if USD_HAS_LIMITS:
-            soft = attr.GetSoftLimits()
-            self.assertTrue(soft.IsValid())
-            self.assertAlmostEqual(soft.GetMinimum(), 0.0)
-            self.assertIsNone(soft.GetMaximum())
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
 
     def test_contact_adhesion(self):
         self.assertFalse(self.material.HasAttribute("newton:contactAdhesion"))
@@ -155,10 +155,10 @@ class TestNewtonMaterialAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), 0.05)
 
         if USD_HAS_LIMITS:
-            soft = attr.GetSoftLimits()
-            self.assertTrue(soft.IsValid())
-            self.assertAlmostEqual(soft.GetMinimum(), 0.0)
-            self.assertIsNone(soft.GetMaximum())
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
 
 
 if __name__ == "__main__":
