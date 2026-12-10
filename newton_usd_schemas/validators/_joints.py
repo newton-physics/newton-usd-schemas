@@ -1,11 +1,50 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 The Newton Developers
 # SPDX-License-Identifier: Apache-2.0
 
-from pxr import Usd, UsdPhysics
+from collections import defaultdict
+
+from pxr import Sdf, Usd, UsdPhysics
 
 from ._registration import Finding, TimeRange, UsdValidation, native_prim_task, register_prim_validator, validator_name
 
 MIMIC_JOINT_VALIDATOR = validator_name("MimicJointValidator")
+
+# OpenUSD 26.05 renamed LoadUsdPhysicsFromRange, and deprecated the old name
+_load_physics = getattr(UsdPhysics, "UsdPhysicsLoadStageFromPrimRange", None) or UsdPhysics.LoadUsdPhysicsFromRange
+_SINGLE_DOF_JOINT_TYPES = (UsdPhysics.ObjectType.RevoluteJoint, UsdPhysics.ObjectType.PrismaticJoint)
+
+
+def _adds_mobility(prim: Usd.Prim) -> bool:
+    return prim.HasAPI("NewtonArticulationRootAPI") and bool(prim.GetAttribute("newton:jointsAddMobility").Get())
+
+
+def stacked_joints(stage: Usd.Stage) -> dict[Sdf.Path, Sdf.Path]:
+    """Return the stacked joints of the stage, each with the path of its articulation.
+
+    A stacked joint is an enabled single-DOF joint that connects the same pair of bodies as another, in an articulation
+    whose `newton:jointsAddMobility` is true. The articulation of a joint is the one the `UsdPhysics` parser attributes
+    it to, unless the joint is excluded from it, as a constraint that closes a loop rather than adding mobility.
+    """
+    # Parsing the stage is much slower than finding that no articulation adds mobility, as in most content
+    if not any(_adds_mobility(prim) for prim in stage.Traverse(Usd.TraverseInstanceProxies())):
+        return {}
+    parsed = _load_physics(stage, [Sdf.Path.absoluteRootPath])
+    joints = {
+        path: desc
+        for joint_type in _SINGLE_DOF_JOINT_TYPES
+        for path, desc in zip(*parsed.get(joint_type, ([], [])), strict=True)
+        if desc.jointEnabled and not desc.excludeFromArticulation
+    }
+    stacked = {}
+    for path, articulation in zip(*parsed.get(UsdPhysics.ObjectType.Articulation, ([], [])), strict=True):
+        if not _adds_mobility(stage.GetPrimAtPath(path)):
+            continue
+        by_bodies = defaultdict(list)
+        for joint in articulation.articulatedJoints:
+            if joint in joints:
+                by_bodies[frozenset((joints[joint].body0, joints[joint].body1))].append(joint)
+        stacked.update((joint, path) for group in by_bodies.values() if len(group) > 1 for joint in group)
+    return stacked
 
 
 def _is_mimic_disabled(prim: Usd.Prim) -> bool:
@@ -29,13 +68,17 @@ def check_mimic_joint(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
         return []
     findings = []
     # Classified by prim type, as Newton does, so a generic joint locked to a single axis is still reported
-    if not prim.IsA(UsdPhysics.RevoluteJoint) and not prim.IsA(UsdPhysics.PrismaticJoint):
+    single_dof = prim.IsA(UsdPhysics.RevoluteJoint) or prim.IsA(UsdPhysics.PrismaticJoint)
+    if not single_dof:
         message = (
             f"NewtonMimicAPI on <{prim.GetPath()}> is applied to a {prim.GetTypeName()}, which is not a single-DOF joint. "
             "Its behavior is undefined, so it should only be applied to a PhysicsRevoluteJoint or PhysicsPrismaticJoint."
         )
         findings.append(Finding("MimicJointNotSingleDOF", prim, message, UsdValidation.ValidationErrorType.Warn))
-    return findings + _check_leader(prim)
+    findings += _check_leader(prim)
+    if single_dof:
+        findings += _check_stacked(prim)
+    return findings
 
 
 def _check_leader(prim: Usd.Prim) -> list[Finding]:
@@ -67,6 +110,33 @@ def _check_leader(prim: Usd.Prim) -> list[Finding]:
         ]
 
     return []
+
+
+_MERGED_STACKED_JOINTS = (
+    "Engines that do not support stacked joints may merge them into a compound joint, and then cannot honor a mimic of " "one of them."
+)
+
+
+def _check_stacked(prim: Usd.Prim) -> list[Finding]:
+    stacked = stacked_joints(prim.GetStage())
+    findings = []
+    if prim.GetPath() in stacked:
+        message = (
+            f"NewtonMimicAPI on <{prim.GetPath()}> is applied to a stacked joint, which connects the same pair of bodies "
+            f"as another single-DOF joint of <{stacked[prim.GetPath()]}>, whose newton:jointsAddMobility is true. "
+            f"{_MERGED_STACKED_JOINTS}"
+        )
+        findings.append(Finding("MimicJointStackedFollower", prim, message, UsdValidation.ValidationErrorType.Warn))
+    rel = prim.GetRelationship("newton:mimicJoint")
+    targets = rel.GetForwardedTargets()
+    if len(targets) == 1 and targets[0] != prim.GetPath() and targets[0] in stacked:
+        message = (
+            f"newton:mimicJoint on <{prim.GetPath()}> targets <{targets[0]}>, a stacked joint, which connects the same "
+            f"pair of bodies as another single-DOF joint of <{stacked[targets[0]]}>, whose newton:jointsAddMobility is "
+            f"true. {_MERGED_STACKED_JOINTS}"
+        )
+        findings.append(Finding("MimicJointStackedLeader", rel, message, UsdValidation.ValidationErrorType.Warn))
+    return findings
 
 
 register_prim_validator("MimicJointValidator", native_prim_task(check_mimic_joint))
