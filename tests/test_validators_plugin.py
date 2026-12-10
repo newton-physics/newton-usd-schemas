@@ -129,6 +129,15 @@ class TestValidatorMetadata(ValidatorTestCase):
         self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonPhysicsKaminoSccSceneAPI"])
         self.assertFalse(metadata.isTimeDependent)
 
+    def test_inertia(self):
+        """Register metadata for the inertia tensor requirements."""
+        metadata = self.metadata(validators.INERTIA_VALIDATOR)
+        self.assertEqual(metadata.name, "newton_usd_schemas.validators:InertiaValidator")
+        self.assertTrue(metadata.doc)
+        self.assertEqual(sorted(metadata.GetKeywords()), ["NewtonMass", "NewtonMassAPI", "NewtonValidators"])
+        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonPhysicsMassAPI"])
+        self.assertTrue(metadata.isTimeDependent)
+
     def test_api_schema_applicability(self):
         metadata = self.metadata(validators.API_SCHEMA_APPLICABILITY_VALIDATOR)
         self.assertEqual(metadata.name, "newton_usd_schemas.validators:APISchemaApplicabilityValidator")
@@ -181,6 +190,7 @@ class TestValidatorKeywords(ValidatorTestCase):
                 validators.ATTRIBUTE_ALLOWED_TOKENS_VALIDATOR,
                 validators.ATTRIBUTE_HARD_LIMITS_VALIDATOR,
                 validators.COLLISION_PIPELINE_VALIDATOR,
+                validators.INERTIA_VALIDATOR,
                 validators.KAMINO_SCC_SOLVER_VALIDATOR,
                 validators.MIMIC_JOINT_VALIDATOR,
                 validators.RENAMED_API_SCHEMAS_VALIDATOR,
@@ -233,6 +243,11 @@ class TestValidatorKeywords(ValidatorTestCase):
     def test_newton_kamino_scc_scene_api(self):
         """Select the SCC validator through its schema keyword."""
         self.assertEqual(self.names("NewtonKaminoSccSceneAPI"), [validators.KAMINO_SCC_SOLVER_VALIDATOR])
+
+    def test_newton_mass(self):
+        """Select the inertia validator through the mass topic and schema keywords."""
+        self.assertEqual(self.names("NewtonMass"), [validators.INERTIA_VALIDATOR])
+        self.assertEqual(self.names("NewtonMassAPI"), [validators.INERTIA_VALIDATOR])
 
     def test_newton_migration(self):
         self.assertEqual(self.names("NewtonMigration"), sorted([validators.RENAMED_API_SCHEMAS_VALIDATOR, validators.RENAMED_ATTRIBUTES_VALIDATOR]))
