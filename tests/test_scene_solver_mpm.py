@@ -88,10 +88,10 @@ class TestNewtonMPMSceneAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), 0.05)
 
         if USD_HAS_LIMITS:
-            soft = attr.GetSoftLimits()
-            self.assertTrue(soft.IsValid())
-            self.assertAlmostEqual(soft.GetMinimum(), 0.0)
-            self.assertIsNone(soft.GetMaximum())
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
 
     def test_grid_type(self):
         self.scene.ApplyAPI("NewtonMPMSceneAPI")
@@ -192,10 +192,10 @@ class TestNewtonMPMSceneAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), 0.1)
 
         if USD_HAS_LIMITS:
-            soft = attr.GetSoftLimits()
-            self.assertTrue(soft.IsValid())
-            self.assertAlmostEqual(soft.GetMinimum(), 0.0)
-            self.assertIsNone(soft.GetMaximum())
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
 
     def test_collider_basis_type(self):
         self.scene.ApplyAPI("NewtonMPMSceneAPI")

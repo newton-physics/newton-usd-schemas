@@ -49,10 +49,10 @@ class TestNewtonMPMMaterialAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), 1.0e6)
 
         if USD_HAS_LIMITS:
-            soft = attr.GetSoftLimits()
-            self.assertTrue(soft.IsValid())
-            self.assertAlmostEqual(soft.GetMinimum(), 0.0)
-            self.assertIsNone(soft.GetMaximum())
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
 
     def test_poissons_ratio(self):
         self.material.ApplyAPI("NewtonMPMMaterialAPI")
@@ -117,10 +117,10 @@ class TestNewtonMPMMaterialAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), 1.0e5)
 
         if USD_HAS_LIMITS:
-            soft = attr.GetSoftLimits()
-            self.assertTrue(soft.IsValid())
-            self.assertAlmostEqual(soft.GetMinimum(), 0.0)
-            self.assertIsNone(soft.GetMaximum())
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
 
     def test_tensile_yield_ratio(self):
         self.material.ApplyAPI("NewtonMPMMaterialAPI")
