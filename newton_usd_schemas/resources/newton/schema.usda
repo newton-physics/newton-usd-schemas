@@ -787,7 +787,7 @@ class "NewtonMPMSceneAPI" (
         Range: [0, inf)
         Units: mass / time"""
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -948,7 +948,7 @@ class "NewtonMPMSceneAPI" (
         Range: (0, inf)
         Units: distance"""
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -1177,7 +1177,7 @@ class "NewtonCollisionPipelineAPI" (
         Range: [0, inf)
         Units: distance"""
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -1226,7 +1226,7 @@ class "NewtonCollisionPipelineAPI" (
         Range: [0, inf)
         Units: distance"""
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -1357,6 +1357,11 @@ class "NewtonJointAPI" (
 
         Range: [0, inf) when authored (sentinel `-inf` defers to engine default).
         Units: effort * seconds / degrees (angular DOFs) or effort * seconds / distance (linear DOFs)."""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
     )
     float newton:limitStiffness = -inf (
         doc = """Stiffness of the joint limit spring.
@@ -1376,6 +1381,11 @@ class "NewtonJointAPI" (
 
         Range: [0, inf] when authored (sentinel `-inf` defers to engine default).
         Units: effort / degrees (angular DOFs) or effort / distance (linear DOFs)."""
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
     )
     float newton:velocityLimit = inf (
         doc = """Maximum allowable DOF velocity.
@@ -1519,6 +1529,9 @@ class "NewtonCollisionAPI" (
         `newton:contactMargin` is essential for thin shells and cloth to improve simulation stability and reduce
         self-intersections.
 
+        Negative values are outside the recommended range, but are allowed at your own risk: they deflate the
+        effective collision surface, which permits some penetration.
+
         Range: [0, inf)
         Units: distance"""
         limits = {
@@ -1586,13 +1599,15 @@ class "NewtonSDFCollisionAPI" (
         both shapes in a colliding pair must have this attribute true for
         hydroelastic contacts to be generated."""
     )
-    float newton:hydroelasticStiffness = 10000000000 (
+    float newton:hydroelasticStiffness = -inf (
         doc = """Hydroelastic contact stiffness coefficient.
 
         Contact force is computed as: `force = k_eff * area * depth`, where
         `k_eff` is the effective stiffness of the two shapes in series
         (harmonic mean). Higher values produce stiffer contacts. Only
         consulted when `newton:hydroelasticEnabled` is true.
+
+        If `newton:hydroelasticStiffness` is set to `-inf`, the engine's default should be used instead.
 
         Range: (0, inf)
         Units: force / (distance * distance * distance)"""
@@ -1622,7 +1637,7 @@ class "NewtonSDFCollisionAPI" (
         Range: (-inf, 0]
         Units: distance"""
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float maximum = 0
             }
         }
@@ -1633,7 +1648,7 @@ class "NewtonSDFCollisionAPI" (
         Range: [0, inf)
         Units: distance"""
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -1741,14 +1756,14 @@ class "NewtonMaterialAPI" (
         doc = """Contact adhesion distance.
 
         When two surfaces are within this distance, an attractive force pulls them together.
-        A value of 0 or less disables adhesion.
+        A value of 0 disables adhesion.
 
         If `newton:contactAdhesion` is set to `-inf`, the engine's default should be used instead.
 
         Range: [0, inf)
         Units: distance"""
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -1764,7 +1779,7 @@ class "NewtonMaterialAPI" (
         Range: [0, inf)
         Units: force * time / distance"""
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -1781,7 +1796,7 @@ class "NewtonMaterialAPI" (
         Range: [0, inf)
         Units: force * time / distance"""
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -1797,7 +1812,7 @@ class "NewtonMaterialAPI" (
         Range: [0, inf)
         Units: force/distance"""
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -1980,7 +1995,7 @@ class "NewtonMPMMaterialAPI" (
         Range: [0, inf)
         Units: force / (distance * distance)"""
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -2009,7 +2024,7 @@ class "NewtonMPMMaterialAPI" (
         Range: [0, inf)
         Units: force / (distance * distance)"""
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -2058,7 +2073,7 @@ class "NewtonCurvesDeformableMaterialAPI" (
         Range: [0, inf)
         Units: force * distance * distance * time"""
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -2073,7 +2088,7 @@ class "NewtonCurvesDeformableMaterialAPI" (
         Range: [0, inf)
         Units: force * time"""
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -2088,7 +2103,7 @@ class "NewtonCurvesDeformableMaterialAPI" (
         Range: [0, inf)
         Units: force * time"""
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -2103,7 +2118,7 @@ class "NewtonCurvesDeformableMaterialAPI" (
         Range: [0, inf)
         Units: force * distance * distance * time"""
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }

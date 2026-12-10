@@ -477,7 +477,7 @@ class "NewtonMPMSceneAPI" (
             string userDocBrief = "Numerical drag coefficient for background air."
         }
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -611,7 +611,7 @@ class "NewtonMPMSceneAPI" (
             string userDocBrief = "MPM background-grid voxel size."
         }
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -734,7 +734,7 @@ class "NewtonCollisionPipelineAPI" (
         rigid contacts."""
         }
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -770,7 +770,7 @@ class "NewtonCollisionPipelineAPI" (
         particle-shape (soft) contact queries."""
         }
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -846,10 +846,20 @@ class "NewtonJointAPI" (
         customData = {
             string userDocBrief = "Damping of the joint limit spring."
         }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
     )
     float newton:limitStiffness = -inf (
         customData = {
             string userDocBrief = "Stiffness of the joint limit spring."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
         }
     )
     float newton:velocityLimit = inf (
@@ -958,7 +968,7 @@ class "NewtonSDFCollisionAPI" (
             string userDocBrief = "Toggles hydroelastic contacts for this shape."
         }
     )
-    float newton:hydroelasticStiffness = 10000000000 (
+    float newton:hydroelasticStiffness = -inf (
         customData = {
             string userDocBrief = "Hydroelastic contact stiffness coefficient."
         }
@@ -983,7 +993,7 @@ class "NewtonSDFCollisionAPI" (
             string userDocBrief = "Inner (negative) narrow band distance for SDF computation."
         }
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float maximum = 0
             }
         }
@@ -993,7 +1003,7 @@ class "NewtonSDFCollisionAPI" (
             string userDocBrief = "Outer (positive) narrow band distance for SDF computation."
         }
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -1060,7 +1070,7 @@ class "NewtonMaterialAPI" (
             string userDocBrief = "Contact adhesion distance."
         }
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -1070,7 +1080,7 @@ class "NewtonMaterialAPI" (
             string userDocBrief = "Normal damping of the contact response."
         }
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -1080,7 +1090,7 @@ class "NewtonMaterialAPI" (
             string userDocBrief = "Gain of the tangential friction response."
         }
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -1090,7 +1100,7 @@ class "NewtonMaterialAPI" (
             string userDocBrief = "Normal stiffness of the contact response."
         }
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -1232,7 +1242,7 @@ class "NewtonMPMMaterialAPI" (
             string userDocBrief = "Compressive pressure at which the material yields."
         }
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -1252,7 +1262,7 @@ class "NewtonMPMMaterialAPI" (
             string userDocBrief = "Young's modulus."
         }
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -1271,7 +1281,7 @@ class "NewtonCurvesDeformableMaterialAPI" (
             string userDocBrief = "Newton bend damping for curve deformables."
         }
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -1281,7 +1291,7 @@ class "NewtonCurvesDeformableMaterialAPI" (
             string userDocBrief = "Newton transverse shear damping for curve deformables."
         }
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -1291,7 +1301,7 @@ class "NewtonCurvesDeformableMaterialAPI" (
             string userDocBrief = "Newton stretch damping for curve deformables."
         }
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
@@ -1301,7 +1311,7 @@ class "NewtonCurvesDeformableMaterialAPI" (
             string userDocBrief = "Newton twist damping for curve deformables."
         }
         limits = {
-            dictionary soft = {
+            dictionary hard = {
                 float minimum = 0
             }
         }
