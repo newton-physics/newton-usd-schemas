@@ -39,6 +39,11 @@ def principal_moments(inertia: list[float]) -> list[float]:
     return sorted(a[i][i] * scale for i in range(3))
 
 
+def _format(moments: list[float], tolerance: float) -> str:
+    """Format the moments to 6 significant digits, showing the rounding noise within the tolerance as 0."""
+    return "[" + ", ".join(f"{0.0 if abs(m) <= tolerance else m:.6g}" for m in moments) + "]"
+
+
 def _problem(inertia: list[float]) -> tuple[str, str] | None:
     """Return the error name and the description of what is wrong with the inertia, or None if it meets the requirements."""
     if not inertia:
@@ -51,9 +56,9 @@ def _problem(inertia: list[float]) -> tuple[str, str] | None:
     moments = principal_moments(inertia)
     tolerance = TOLERANCE * max(abs(x) for x in inertia)
     if moments[0] < -tolerance:
-        return INERTIA_INVALID_MOMENTS_ERROR, f"has a negative principal moment, in {moments}"
+        return INERTIA_INVALID_MOMENTS_ERROR, f"has a negative principal moment, in {_format(moments, tolerance)}"
     if moments[0] + moments[1] < moments[2] - tolerance:
-        return INERTIA_INVALID_MOMENTS_ERROR, f"has principal moments {moments} that do not satisfy the triangle inequality"
+        return INERTIA_INVALID_MOMENTS_ERROR, f"has principal moments {_format(moments, tolerance)} that do not satisfy the triangle inequality"
     return None
 
 
