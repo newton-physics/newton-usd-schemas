@@ -1,5 +1,9 @@
 # Unreleased
 
+## Documentation
+
+- Documented that `newton:contactMargin` on `NewtonCollisionAPI` may be negative, which permits some penetration, although its recommended range, declared as a soft limit, starts at 0
+
 ## Fixes
 
 - Fixed the fallback of `newton:hydroelasticStiffness` on `NewtonSDFCollisionAPI`, which is now `-inf`, selecting the engine's default as the other attributes of the schema do, rather than `1e10`

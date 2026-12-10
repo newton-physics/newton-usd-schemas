@@ -1513,6 +1513,9 @@ class NewtonCollisionAPI "NewtonCollisionAPI" (
         `newton:contactMargin` is essential for thin shells and cloth to improve simulation stability and reduce
         self-intersections.
 
+        Negative values are outside the recommended range, but are allowed at your own risk: they deflate the
+        effective collision surface, which permits some penetration.
+
         Range: [0, inf)
         Units: distance"""
         limits = {
