@@ -6,7 +6,7 @@
   - Every schema and property has a `userDocBrief` in the schema registry, the first sentence of its documentation, for applications to show users. As for OpenUSD's own schemas, the registry does not have their full `documentation`.
   - The plugin is in `newton_usd_schemas/resources`, as OpenUSD's own plugins are, so `plugInfo.json` & `generatedSchema.usda` are no longer at the root of the package. Code that registers the plugin itself should register that directory, or import `newton_usd_schemas`, which registers it
   - The wheel includes `resources/newton/schema.usda`, so that other schemas can sublayer it as `@newton/schema.usda@`
-  - The `usdex` extra requires `usd-exchange` 3.1.0rc6 or newer, which provides `usdexGenSchema`
+  - The `usdex` extra requires `usd-exchange` 3.1.0 or newer, which provides `usdexGenSchema`
 
 ## Features
 
