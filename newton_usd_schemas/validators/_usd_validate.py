@@ -19,6 +19,7 @@ from ._collision import (
     check_collision_pipeline,
     check_sdf_max_resolution,
 )
+from ._curves import CURVES_MATERIAL_VALIDATOR, check_curves_material
 from ._joints import MIMIC_JOINT_VALIDATOR, check_mimic_joint
 from ._kamino import KAMINO_SCC_SOLVER_VALIDATOR, check_kamino_scc_solver
 from ._migration import (
@@ -33,6 +34,7 @@ from ._registration import native_prim_task
 
 __all__ = [
     "CollisionPipelineChecker",
+    "CurvesMaterialChecker",
     "KaminoSccSolverChecker",
     "MimicJointChecker",
     "Plugin",
@@ -106,6 +108,22 @@ class RenamedAPISchemasChecker(UsdValidatorAdapter):
         return RENAMED_API_SCHEMAS_VALIDATOR
 
 
+class CurvesMaterialChecker(UsdValidatorAdapter):
+    """Validate `NewtonCurvesDeformableMaterialAPI` coefficients and damping defaults.
+
+    Authored relaxation or Dahl coefficients and damping defaults other than -inf require `PhysicsCurvesDeformableMaterialAPI`.
+    Damping overrides must be within the finite nonnegative float32 range. Relaxation and Dahl coefficients must be finite,
+    nonnegative defaults of their declared type, with at most one positive stiffness input per mode and branch (ratio or absolute).
+    Values outside their hard limits are left to the hard limits rule.
+    """
+
+    task = staticmethod(native_prim_task(check_curves_material))
+
+    @classmethod
+    def validator_name(cls) -> str:
+        return CURVES_MATERIAL_VALIDATOR
+
+
 class Plugin:
     """Registers the Newton rules with `usd-validate`."""
 
@@ -114,6 +132,7 @@ class Plugin:
         ("NewtonCollision", CollisionPipelineChecker),
         ("NewtonJoints", MimicJointChecker),
         ("NewtonKamino", KaminoSccSolverChecker),
+        ("NewtonCurves", CurvesMaterialChecker),
         ("NewtonMigration", RenamedAttributesChecker),
         ("NewtonMigration", RenamedAPISchemasChecker),
     )

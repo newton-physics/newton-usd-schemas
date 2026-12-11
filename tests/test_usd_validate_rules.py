@@ -3,6 +3,7 @@
 
 import importlib.util
 import json
+import math
 import pathlib
 import subprocess
 import sys
@@ -10,7 +11,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from pxr import Sdf, Usd, UsdGeom, UsdPhysics, Vt
+from pxr import Gf, Sdf, Ts, Usd, UsdGeom, UsdPhysics, UsdShade, Vt
 from validator_test_case import SUPPORTS_PYTHON_VALIDATORS
 
 import newton_usd_schemas  # noqa: F401
@@ -33,6 +34,7 @@ if HAS_USD_VALIDATE:
     from newton_usd_schemas.validators._collision import COLLISION_PIPELINE_FIXERS, SDF_MAX_RESOLUTION_FIXERS
     from newton_usd_schemas.validators._usd_validate import (
         CollisionPipelineChecker,
+        CurvesMaterialChecker,
         KaminoSccSolverChecker,
         MimicJointChecker,
         RenamedAPISchemasChecker,
@@ -47,6 +49,7 @@ if HAS_USD_VALIDATE:
         KaminoSccSolverChecker,
         RenamedAttributesChecker,
         RenamedAPISchemasChecker,
+        CurvesMaterialChecker,
     )
 
 MASSES = Vt.FloatArray([0.25, 0.5])
@@ -76,6 +79,15 @@ def author_asset(path: str) -> None:
     pipeline.ApplyAPI("NewtonCollisionPipelineAPI")
     pipeline.GetAttribute("newton:collision:maxShapePairs").Set(0)
     pipeline.GetAttribute("newton:collision:contactReport").Set(True)
+
+    material = UsdShade.Material.Define(stage, "/World/CableMaterial").GetPrim()
+    material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
+    material.GetAttribute("newton:curvesBendRelaxationRatio").Set(Gf.Vec4f(1, math.inf, 0, 0))
+    material.GetAttribute("newton:curvesStretchRelaxationRatio").Set(Gf.Vec4f(0, 1, 1, 1))
+    material.GetAttribute("newton:curvesStretchRelaxationStiffness").Set(Gf.Vec4f(1, 1, 1, 1))
+    spline = Ts.Spline("float")
+    spline.SetKnot(Ts.Knot("float", time=1.0, value=1.5))
+    material.GetAttribute("newton:curvesDahlTransitionCurvature").SetSpline(spline)
 
     # Authored through the apiSchemas metadata, as ApplyAPI refuses to apply NewtonJointAPI to a prim that is not a joint
     not_a_joint = UsdGeom.Xform.Define(stage, "/World/NotAJoint").GetPrim()
@@ -167,6 +179,32 @@ class RulesTests:
         self.assertIn("NewtonKaminoSccSceneAPI", issue.message)
         self.assertEqual(issue.suggestions, ())
 
+    def test_curves_material_issues(self):
+        """Report a missing companion API on the material, and an invalid value, animation, and conflicting branch inputs on their attributes."""
+        missing, issue, animated, conflict = self.rule_issues(CurvesMaterialChecker)
+        self.assertEqual(missing.at.path, Sdf.Path("/World/CableMaterial"))
+        self.assertIn("PhysicsCurvesDeformableMaterialAPI", missing.message)
+        self.assertEqual(issue.severity, IssueSeverity.FAILURE)
+        self.assertEqual(issue.at.path, Sdf.Path("/World/CableMaterial.newton:curvesBendRelaxationRatio"))
+        self.assertIn("finite and nonnegative", issue.message)
+        self.assertEqual(issue.suggestions, ())
+        self.assertEqual(animated.at.path, Sdf.Path("/World/CableMaterial.newton:curvesDahlTransitionCurvature"))
+        self.assertIn("spline", animated.message)
+        self.assertEqual(conflict.at.path, Sdf.Path("/World/CableMaterial.newton:curvesStretchRelaxationStiffness"))
+        self.assertIn("component indices [1, 2, 3]", conflict.message)
+
+    def test_curves_material_range_is_reported_once(self):
+        """Report a negative coefficient through the hard limits rule alone."""
+        stage = Usd.Stage.CreateInMemory()
+        material = UsdShade.Material.Define(stage, "/Material").GetPrim()
+        material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
+        material.AddAppliedSchema("PhysicsCurvesDeformableMaterialAPI")
+        attr = material.GetAttribute("newton:curvesRelaxationTime")
+        attr.Set(Gf.Vec4f(0.5, -1.0, 0.0, 0.0))
+        rules = (UsdValidationAttributeHardLimitsChecker, CurvesMaterialChecker)
+        issues = [issue for issue in self.engine(*rules).validate(stage).issues() if issue.rule in rules]
+        self.assertEqual([(issue.rule, issue.at.path) for issue in issues], [(UsdValidationAttributeHardLimitsChecker, attr.GetPath())])
+
     def test_renamed_attribute_issue(self):
         issue = self.issues(self.engine(RenamedAttributesChecker))[RenamedAttributesChecker]
         self.assertEqual(issue.severity, IssueSeverity.FAILURE)
@@ -214,6 +252,9 @@ class RulesTests:
 
     def test_kamino_category(self):
         self.assertEqual(set(self.issues(self.engine_for_category("NewtonKamino"))), {KaminoSccSolverChecker})
+
+    def test_curves_category(self):
+        self.assertEqual(set(self.issues(self.engine_for_category("NewtonCurves"))), {CurvesMaterialChecker})
 
     def test_migration_category(self):
         self.patch_api_schema_renames({"NewtonLegacyMimicAPI": "NewtonMimicAPI"})
