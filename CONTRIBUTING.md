@@ -113,19 +113,19 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 
 ## Changing Schemas
 
-The schemas are defined in `newton_usd_schemas/resources/newton/schema.usda`. The plugin, `newton_usd_schemas/resources/generatedSchema.usda` and `newton_usd_schemas/resources/plugInfo.json`, is generated from it by `usdexGenSchema`, which runs OpenUSD's `usdGenSchema` as bundled with the [OpenUSD Exchange SDK](https://docs.omniverse.nvidia.com/usd/code-docs/usd-exchange-sdk/latest/docs/schema-development.html). Change `schema.usda`, never the generated files.
+The schemas are defined in `newton_usd_schemas/resources/newton/schema.usda`. The plugin, `newton_usd_schemas/resources/generatedSchema.usda` and `newton_usd_schemas/resources/plugInfo.json`, and the schemas' public API, the Python classes in `newton_usd_schemas/_impl` and the C++ headers in `include/newton_usd_schemas`, are generated from it by `usdexGenSchema`, which runs OpenUSD's `usdGenSchema` as bundled with the [OpenUSD Exchange SDK](https://docs.omniverse.nvidia.com/usd/code-docs/usd-exchange-sdk/latest/docs/schema-development.html). Change `schema.usda`, never the generated files.
 
-The build regenerates the plugin, so `uv sync`, `uv run` and `uv build` regenerate it after `schema.usda` changes. It can also be regenerated explicitly:
+The build regenerates them, so `uv sync`, `uv run` and `uv build` regenerate them after `schema.usda` changes. They can also be regenerated explicitly:
 
 ```bash
 uv run --group dev poe generate-schema
 ```
 
-The generated files are committed, so that the plugin can be read on GitHub as OpenUSD loads it, and CI checks that they match `schema.usda`. The build generates them with the `usd-exchange` that the build hook in `pyproject.toml` pins, which is the version in `uv.lock`, so update both together. `usd-exchange` publishes no wheels for macOS, so a build on macOS does not regenerate them, and uses the generated files in the repository instead.
+The generated files are committed, so that the plugin and its API can be read on GitHub as OpenUSD and applications load them, and CI checks that they match `schema.usda`. The build generates them with the `usd-exchange` that the build hook in `pyproject.toml` pins, which is the version in `uv.lock`, so update both together. `usd-exchange` publishes no wheels for macOS, so a build on macOS does not regenerate them, and uses the generated files in the repository instead.
 
 `schema.usda` is in a `newton` directory, as OpenUSD's own schemas are, so that other schemas can sublayer it as `@newton/schema.usda@`, as `schema.usda` sublayers `@usdPhysics/schema.usda@`. `usdGenSchema` resolves those paths in the resource directories of the registered schema plugins, which for Newton is `newton_usd_schemas/resources`, as OpenUSD's own plugins keep theirs in a `resources` directory, so register the Newton plugin, e.g. with `PXR_PLUGINPATH_NAME`, when generating a schema that sublayers it.
 
-When adding a schema, set its `className` customData to its name without the `Newton` prefix, e.g. `string className = "SceneAPI"` for `NewtonSceneAPI`, so that its TfType is named `NewtonPhysics<Name>`, as the others are.
+When adding a schema, set its `className` customData to its name without the `Newton` prefix, e.g. `string className = "SceneAPI"` for `NewtonSceneAPI`, so that its TfType and C++ class are named `NewtonPhysics<Name>`, and its Python class `<Name>`, as the others are. If its name starts with an acronym, also set its `fileName` customData in camel case, e.g. `string fileName = "mpmSceneAPI"` for `NewtonMPMSceneAPI`, as `usdGenSchema` would otherwise name its header and module `mPMSceneAPI`. When adding a property, set its `apiName` customData to its name without the `newton:` namespace, in camel case, e.g. `string apiName = "timeStepsPerSecond"` for `newton:timeStepsPerSecond`, which names its methods, e.g. `GetTimeStepsPerSecondAttr()`. `tests/test_schema_classes.py` checks the classes and methods of every schema and property, so a new schema or property needs no new tests of its API.
 
 `usdGenSchema` does not keep the full `doc` of a schema or property in `generatedSchema.usda`, as for any OpenUSD schema. It keeps the first sentence as `userDocBrief` customData instead, which applications may show to users, so write the first sentence of each `doc` to stand on its own. To brief it differently, author `userDocBrief` in its customData.
 
@@ -183,6 +183,8 @@ Passing the validators means content meets these requirements, not that it simul
 ### Renames and Deprecations
 
 Rename a property or schema by deprecating the old name first, keeping it defined until a later release removes it, and add a validator so existing content can be migrated. While the old name is still defined, the validator reports content that uses it as a warning. Once the old name is removed, the validator reports it as an error, since the content's values are then ignored.
+
+Mark the deprecated schema or property with `usdexDeprecated` in its customData, set to what replaces it, e.g. ``string usdexDeprecated = "Use `newton:bias` instead."``. Its C++ class or accessors are then `[[deprecated]]`, its Python class or accessors issue a `DeprecationWarning` with that note, and its documentation ends with it. The schema registry doesn't keep it, so also set its `userDocBrief` to e.g. ``"Deprecated: use `newton:bias` instead."``, which applications show their users. A provisional schema or property is marked with `usdexExperimental` the same way, which only notes it in its documentation.
 
 To rename an attribute, add the rename to `RENAMED_ATTRIBUTES` in `validators/_migration.py`. If the schema is new to it, also add the schema's TfType name to the `schemaTypes`, and its name to the `keywords`, of `RenamedAttributesValidator` in `validators/plugInfo.json`. The validator then reports content that still uses the old name, and its fixer renames it. The tests check every rename in `RENAMED_ATTRIBUTES`, and that `plugInfo.json` lists the same schemas, so a rename needs no new tests. Note in the changelog entry, under `## Features` while the old name is deprecated and under `## Breaking Changes` once it is removed, that the validators report and fix the old name.
 
