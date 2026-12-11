@@ -2021,7 +2021,8 @@ class NewtonCurvesDeformableMaterialAPI "NewtonCurvesDeformableMaterialAPI" (
     By applying this schema, the prim also inherits the `PhysicsMaterialAPI` schema.
 
     Apply this schema alongside `PhysicsCurvesDeformableMaterialAPI`, which provides
-    per-mode structural stiffnesses `physics:curvesStretchStiffness`, `physics:curvesShearStiffness`,
+    `physics:curvesThickness`, per-mode structural stiffnesses
+    `physics:curvesStretchStiffness`, `physics:curvesShearStiffness`,
     `physics:curvesBendStiffness` and `physics:curvesTwistStiffness`, and the isotropic
     fallback pair `physics:youngsModulus` and `physics:poissonsRatio`.
     This schema extends a `PhysicsCurvesDeformableMaterialAPI` with a damping coefficient
@@ -2030,7 +2031,7 @@ class NewtonCurvesDeformableMaterialAPI "NewtonCurvesDeformableMaterialAPI" (
 
     Newton requires `physics:youngsModulus` and `physics:poissonsRatio` to be honored for
     curve deformables. Where a stiffness is unauthored it is derived from them and
-    the simulation geometry's `physics:thicknesses`: `physics:youngsModulus` governs the stretch and bend response,
+    `physics:curvesThickness`: `physics:youngsModulus` governs the stretch and bend response,
     while both together give the shear modulus
     `G = physics:youngsModulus / (2 * (1 + physics:poissonsRatio))`, which governs the
     transverse shear and twist response.
@@ -2044,7 +2045,8 @@ class NewtonCurvesDeformableMaterialAPI "NewtonCurvesDeformableMaterialAPI" (
     Both apply to bend and twist; relaxation also applies to axial stretch. Author these
     coefficients at USD default time.
     Each relaxation component represents a Maxwell branch in parallel with the equilibrium
-    elasticity. One active branch with positive equilibrium stiffness gives a standard linear solid (SLS).
+    elasticity. In a mode with positive equilibrium stiffness, one active branch gives a
+    standard linear solid (SLS) when ordinary damping and Dahl hysteresis are inactive.
     For each mode and branch, author a positive stiffness ratio or a positive
     absolute stiffness. A zero relaxation time disables the branch. Dahl hysteresis evolves
     with deformation and is active only when both of its curvature scales are positive."""
