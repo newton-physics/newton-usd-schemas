@@ -1,5 +1,9 @@
 # Unreleased
 
+## Features
+
+- Added a validator, `InertiaValidator`, that reports `newton:inertia` on `NewtonMassAPI` when it is authored but neither empty nor exactly 6 elements, has an infinite or NaN element, or has negative principal moments or principal moments that do not satisfy the triangle inequality
+
 ## Documentation
 
 - Documented that `newton:contactMargin` on `NewtonCollisionAPI` may be negative, which permits some penetration, although its recommended range, declared as a soft limit, starts at 0

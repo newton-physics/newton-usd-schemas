@@ -30,6 +30,12 @@
                         "keywords": ["AttributeAllowedTokens", "SchemaMetadata"],
                         "isTimeDependent": true
                     },
+                    "InertiaValidator": {
+                        "doc": "newton:inertia on NewtonMassAPI must be empty, or a symmetric inertia tensor of exactly 6 finite elements [Ixx, Iyy, Izz, Ixy, Ixz, Iyz] whose principal moments are not negative and satisfy the triangle inequality.",
+                        "keywords": ["NewtonMass", "NewtonMassAPI"],
+                        "schemaTypes": ["NewtonPhysicsMassAPI"],
+                        "isTimeDependent": true
+                    },
                     "KaminoSccSolverValidator": {
                         "doc": "With NewtonKaminoSccSceneAPI, newton:kamino:dynamicsSolver must resolve to scc unless a default solver choice is explicitly authored. List the SCC API first or author the default solver choice explicitly.",
                         "keywords": ["NewtonKamino", "NewtonKaminoSccSceneAPI"],

@@ -33,6 +33,7 @@ if HAS_USD_VALIDATE:
     from newton_usd_schemas.validators._collision import COLLISION_PIPELINE_FIXERS, SDF_MAX_RESOLUTION_FIXERS
     from newton_usd_schemas.validators._usd_validate import (
         CollisionPipelineChecker,
+        InertiaChecker,
         KaminoSccSolverChecker,
         MimicJointChecker,
         RenamedAPISchemasChecker,
@@ -45,6 +46,7 @@ if HAS_USD_VALIDATE:
         CollisionPipelineChecker,
         MimicJointChecker,
         KaminoSccSolverChecker,
+        InertiaChecker,
         RenamedAttributesChecker,
         RenamedAPISchemasChecker,
     )
@@ -88,6 +90,11 @@ def author_asset(path: str) -> None:
     deformable = UsdGeom.Points.Define(stage, "/World/Deformable").GetPrim()
     deformable.ApplyAPI("NewtonPointsDeformableSimAPI")
     deformable.CreateAttribute("physics:masses", Sdf.ValueTypeNames.FloatArray).Set(MASSES)
+
+    # The principal moments are 0, 2 and 3, which do not satisfy the triangle inequality
+    body = UsdGeom.Xform.Define(stage, "/World/Body").GetPrim()
+    body.ApplyAPI("NewtonMassAPI")
+    body.GetAttribute("newton:inertia").Set(Vt.DoubleArray([2, 2, 1, 0, 1, 1]))
     stage.Save()
 
 
@@ -167,6 +174,13 @@ class RulesTests:
         self.assertIn("NewtonKaminoSccSceneAPI", issue.message)
         self.assertEqual(issue.suggestions, ())
 
+    def test_inertia_issue(self):
+        issue = self.issues(self.engine(InertiaChecker))[InertiaChecker]
+        self.assertEqual(issue.severity, IssueSeverity.FAILURE)
+        self.assertEqual(issue.at.path, Sdf.Path("/World/Body.newton:inertia"))
+        self.assertIn("principal moments [0, 2, 3] that do not satisfy the triangle inequality", issue.message)
+        self.assertEqual(issue.suggestions, ())
+
     def test_renamed_attribute_issue(self):
         issue = self.issues(self.engine(RenamedAttributesChecker))[RenamedAttributesChecker]
         self.assertEqual(issue.severity, IssueSeverity.FAILURE)
@@ -214,6 +228,9 @@ class RulesTests:
 
     def test_kamino_category(self):
         self.assertEqual(set(self.issues(self.engine_for_category("NewtonKamino"))), {KaminoSccSolverChecker})
+
+    def test_mass_category(self):
+        self.assertEqual(set(self.issues(self.engine_for_category("NewtonMass"))), {InertiaChecker})
 
     def test_migration_category(self):
         self.patch_api_schema_renames({"NewtonLegacyMimicAPI": "NewtonMimicAPI"})
