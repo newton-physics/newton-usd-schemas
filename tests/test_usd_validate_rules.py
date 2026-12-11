@@ -167,6 +167,28 @@ class RulesTests:
         self.assertIn("same joint type", issue.message)
         self.assertEqual(issue.suggestions, ())
 
+    def test_mimic_joint_stacked_follower_issue(self):
+        """Warn about a stacked follower, also where the rule runs its task because OpenUSD lacks Python validators."""
+        stage = Usd.Stage.Open(self.path)
+        robot = UsdGeom.Xform.Define(stage, "/World/Robot").GetPrim()
+        UsdPhysics.ArticulationRootAPI.Apply(robot)
+        robot.ApplyAPI("NewtonArticulationRootAPI")
+        robot.GetAttribute("newton:jointsAddMobility").Set(True)
+        base, link = (UsdGeom.Xform.Define(stage, f"/World/Robot/{name}").GetPrim() for name in ("Base", "Link"))
+        for body in (base, link):
+            UsdPhysics.RigidBodyAPI.Apply(body)
+        for name in ("RevX", "RevY"):
+            joint = UsdPhysics.RevoluteJoint.Define(stage, f"/World/Robot/{name}")
+            joint.CreateBody0Rel().SetTargets([base.GetPath()])
+            joint.CreateBody1Rel().SetTargets([link.GetPath()])
+        follower = stage.GetPrimAtPath("/World/Robot/RevY")
+        follower.ApplyAPI("NewtonMimicAPI")
+        follower.GetRelationship("newton:mimicJoint").SetTargets(["/World/Robot/RevX"])
+        stage.Save()
+        (issue,) = (issue for issue in self.rule_issues(MimicJointChecker) if issue.at.path == follower.GetPath())
+        self.assertEqual(issue.severity, IssueSeverity.WARNING)
+        self.assertIn("stacked joint", issue.message)
+
     def test_kamino_scc_solver_issue(self):
         issue = self.issues(self.engine(KaminoSccSolverChecker))[KaminoSccSolverChecker]
         self.assertEqual(issue.severity, IssueSeverity.FAILURE)
