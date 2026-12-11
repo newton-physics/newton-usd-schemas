@@ -1,0 +1,2 @@
+# usdGenSchema ends the brief docs of a schema at the end of a sentence, which it only finds with LF line endings
+*.usda text eol=lf

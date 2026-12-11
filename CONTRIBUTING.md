@@ -111,6 +111,24 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 - Run tests: `uv run --group dev poe test`
 - Run auto-formatters: `uv run --group dev poe format`
 
+## Changing Schemas
+
+The schemas are defined in `newton_usd_schemas/resources/newton/schema.usda`. The plugin, `newton_usd_schemas/resources/generatedSchema.usda` and `newton_usd_schemas/resources/plugInfo.json`, is generated from it by `usdexGenSchema`, which runs OpenUSD's `usdGenSchema` as bundled with the [OpenUSD Exchange SDK](https://docs.omniverse.nvidia.com/usd/code-docs/usd-exchange-sdk/latest/docs/schema-development.html). Change `schema.usda`, never the generated files.
+
+The build regenerates the plugin, so `uv sync`, `uv run` and `uv build` regenerate it after `schema.usda` changes. It can also be regenerated explicitly:
+
+```bash
+uv run --group dev poe generate-schema
+```
+
+The generated files are committed, so that the plugin can be read on GitHub as OpenUSD loads it, and CI checks that they match `schema.usda`. The build generates them with the `usd-exchange` that the build hook in `pyproject.toml` pins, which is the version in `uv.lock`, so update both together. `usd-exchange` publishes no wheels for macOS, so a build on macOS does not regenerate them, and uses the generated files in the repository instead.
+
+`schema.usda` is in a `newton` directory, as OpenUSD's own schemas are, so that other schemas can sublayer it as `@newton/schema.usda@`, as `schema.usda` sublayers `@usdPhysics/schema.usda@`. `usdGenSchema` resolves those paths in the resource directories of the registered schema plugins, which for Newton is `newton_usd_schemas/resources`, as OpenUSD's own plugins keep theirs in a `resources` directory, so register the Newton plugin, e.g. with `PXR_PLUGINPATH_NAME`, when generating a schema that sublayers it.
+
+When adding a schema, set its `className` customData to its name without the `Newton` prefix, e.g. `string className = "SceneAPI"` for `NewtonSceneAPI`, so that its TfType is named `NewtonPhysics<Name>`, as the others are.
+
+`usdGenSchema` does not keep the full `doc` of a schema or property in `generatedSchema.usda`, as for any OpenUSD schema. It keeps the first sentence as `userDocBrief` customData instead, which applications may show to users, so write the first sentence of each `doc` to stand on its own. To brief it differently, author `userDocBrief` in its customData.
+
 ## Testing
 
 The unittests can be run in several ways:
