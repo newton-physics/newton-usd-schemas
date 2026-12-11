@@ -48,8 +48,9 @@ build-backend = "hatchling.build"
 path = "newton_usd_schemas/_version.py"
 
 [tool.hatch.build.hooks.custom]
-# without usd-exchange, e.g. on macOS, the build uses the generated files in the repository
-dependencies = ["usd-exchange[schema-dev]>=3.1.0 ; sys_platform != 'darwin'"]
+# without usd-exchange, e.g. on macOS, the build uses the generated files in the repository. Pinned to the version in uv.lock,
+# which doesn't cover the build's isolated environment, so that every build generates the plugin that is committed
+dependencies = ["usd-exchange[schema-dev]==3.1.0 ; sys_platform != 'darwin'"]
 
 [tool.uv]
 package = true

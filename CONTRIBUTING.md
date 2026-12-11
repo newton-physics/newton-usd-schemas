@@ -121,7 +121,7 @@ The build regenerates the plugin, so `uv sync`, `uv run` and `uv build` regenera
 uv run --group dev poe generate-schema
 ```
 
-The generated files are committed, so that the plugin can be read on GitHub as OpenUSD loads it, and CI checks that they match `schema.usda`. `usd-exchange` publishes no wheels for macOS, so a build on macOS does not regenerate them, and uses the generated files in the repository instead.
+The generated files are committed, so that the plugin can be read on GitHub as OpenUSD loads it, and CI checks that they match `schema.usda`. The build generates them with the `usd-exchange` that the build hook in `pyproject.toml` pins, which is the version in `uv.lock`, so update both together. `usd-exchange` publishes no wheels for macOS, so a build on macOS does not regenerate them, and uses the generated files in the repository instead.
 
 `schema.usda` is in a `newton` directory, as OpenUSD's own schemas are, so that other schemas can sublayer it as `@newton/schema.usda@`, as `schema.usda` sublayers `@usdPhysics/schema.usda@`. `usdGenSchema` resolves those paths in the resource directories of the registered schema plugins, which for Newton is `newton_usd_schemas/resources`, as OpenUSD's own plugins keep theirs in a `resources` directory, so register the Newton plugin, e.g. with `PXR_PLUGINPATH_NAME`, when generating a schema that sublayers it.
 
