@@ -1911,3 +1911,207 @@ class "NewtonDCMotorAPI" (
     )
 }
 
+class NewtonTendon "NewtonTendon" (
+    customData = {
+        string userDocBrief = "A massless tendon with an open, ordered route."
+    }
+)
+{
+    rel newton:tendon:guides (
+        customData = {
+            string userDocBrief = "Ordered relationship to at least two distinct NewtonTendonGuide prims."
+        }
+    )
+    rel physics:simulationOwner (
+        customData = {
+            string userDocBrief = "PhysicsScene containing this tendon."
+        }
+    )
+}
+
+class NewtonTendonGuide "NewtonTendonGuide" (
+    customData = {
+        string userDocBrief = "A guide along a tendon route."
+    }
+)
+{
+    rel newton:tendon:frame (
+        customData = {
+            string userDocBrief = "Required relationship to exactly one UsdGeomXformable prim."
+        }
+    )
+}
+
+class "NewtonTendonAnchorAPI" (
+    customData = {
+        string userDocBrief = "Fix the cable at the referenced frame's origin."
+    }
+)
+{
+}
+
+class "NewtonTendonPinholeAPI" (
+    customData = {
+        string userDocBrief = "Route a tendon through the referenced frame's origin."
+    }
+)
+{
+    uniform float newton:tendon:friction = 0 (
+        customData = {
+            string userDocBrief = "Capstan friction coefficient at the pinhole."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+}
+
+class "NewtonTendonRollerAPI" (
+    customData = {
+        string userDocBrief = "Route a tendon tangentially around a 2D roller profile."
+    }
+)
+{
+    uniform bool newton:tendon:dynamic = 0 (
+        customData = {
+            string userDocBrief = "Allow the tendon to detach from this roller and reattach later."
+        }
+    )
+    uniform float newton:tendon:friction = 0 (
+        customData = {
+            string userDocBrief = "Capstan friction coefficient at the roller."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+    uniform int newton:tendon:winding = 1 (
+        customData = {
+            string userDocBrief = "Direction in which the route wraps around the roller."
+        }
+        limits = {
+            dictionary hard = {
+                int maximum = 1
+                int minimum = -1
+            }
+        }
+    )
+}
+
+class "NewtonRollerCircleAPI" (
+    customData = {
+        string userDocBrief = "A circular roller profile centered at the frame's origin in its XY plane."
+    }
+)
+{
+    uniform float newton:roller:radius (
+        customData = {
+            string userDocBrief = "Roller radius."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+}
+
+class "NewtonTendonSpanAPI" (
+    customData = {
+        string userDocBrief = "Material properties of a guide's incoming straight span."
+    }
+)
+{
+    uniform float newton:tendon:span:compliance = 0 (
+        customData = {
+            string userDocBrief = "Incoming span compliance, the reciprocal of axial spring stiffness."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+    uniform float newton:tendon:span:damping = 0 (
+        customData = {
+            string userDocBrief = "Incoming span axial damping coefficient."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+    uniform float newton:tendon:span:restLength = -1 (
+        customData = {
+            string userDocBrief = "Initial rest length of the incoming straight span."
+        }
+        limits = {
+            dictionary soft = {
+                float minimum = 0
+            }
+        }
+    )
+}
+
+class "NewtonTendonSceneAPI" (
+    apiSchemas = ["NewtonSceneAPI"]
+    customData = {
+        string userDocBrief = "Material-solve and reattachment settings for NewtonTendon prims in a PhysicsScene."
+    }
+)
+{
+    uniform float newton:tendon:activationTolerance = 0.002 (
+        customData = {
+            string userDocBrief = """Required penetration before a detached roller reattaches, divided by
+        its radius."""
+        }
+        limits = {
+            dictionary hard = {
+                float maximum = 1
+                float minimum = 0
+            }
+        }
+    )
+    uniform token newton:tendon:materialSolver = "sweeps" (
+        allowedTokens = ["sweeps"]
+        customData = {
+            string userDocBrief = "Material-transfer method."
+        }
+    )
+    uniform int newton:tendon:maxSweeps = 256 (
+        customData = {
+            string userDocBrief = "Maximum number of material sweeps per solver iteration."
+        }
+        limits = {
+            dictionary hard = {
+                int minimum = 1
+            }
+        }
+    )
+    uniform float newton:tendon:settleAbsoluteTolerance = 0.000001 (
+        customData = {
+            string userDocBrief = "Absolute part of the friction-balance tolerance."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+    uniform float newton:tendon:settleTolerance = 0.001 (
+        customData = {
+            string userDocBrief = "Permitted friction-balance error relative to the larger adjacent tension."
+        }
+        limits = {
+            dictionary hard = {
+                float minimum = 0
+            }
+        }
+    )
+}
+
