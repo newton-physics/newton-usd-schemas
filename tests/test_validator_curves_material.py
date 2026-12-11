@@ -95,17 +95,26 @@ class TestCurvesMaterialValidator(ValidatorTestCase):
         for mode in ("Stretch", "Shear", "Bend", "Twist"):
             attr = self.attr(mode + "Damping")
             attr.Set(0.25, 1.0)
-            for value in (-math.inf, 0.0, 0.5, -1.0, math.nan, math.inf):
+            for value, errors in (
+                (-math.inf, []),
+                (0.0, []),
+                (0.5, []),
+                (-1.0, [LIMITS_ERROR]),
+                (math.nan, [LIMITS_ERROR]),
+                (math.inf, [INVALID_ERROR]),
+            ):
                 with self.subTest(mode=mode, value=value):
                     attr.Set(value)
-                    valid = value == -math.inf or (math.isfinite(value) and value >= 0)
-                    self.assertEqual(self.validate(self.material), [] if valid else [(INVALID_ERROR, attr.GetPath())])
+                    self.assertEqual(self.validate_with_keywords("NewtonValidators"), errors)
             attr.Clear()
 
     def test_damping_default_of_another_numeric_type(self):
         """Check a damping default authored with another numeric type against the float32 range, as Newton does."""
         float32_max = (2 - 2**-23) * 2**127
-        for type_name, valid, invalid in ((Sdf.ValueTypeNames.Int, 2, -1), (Sdf.ValueTypeNames.Double, float32_max, 2 * float32_max)):
+        for type_name, valid, invalid, error_name in (
+            (Sdf.ValueTypeNames.Int, 2, -1, LIMITS_ERROR),
+            (Sdf.ValueTypeNames.Double, float32_max, 2 * float32_max, INVALID_ERROR),
+        ):
             with self.subTest(type_name=type_name):
                 material = UsdShade.Material.Define(self.stage, f"/Number{type_name}").GetPrim()
                 attr = material.CreateAttribute("newton:curvesBendDamping", type_name)
@@ -116,9 +125,11 @@ class TestCurvesMaterialValidator(ValidatorTestCase):
                 spec.default = valid
                 self.assertEqual(self.validate(material), [])
                 spec.default = invalid
-                self.assertEqual(self.validate(material), [(INVALID_ERROR, attr.GetPath())])
-                (error,) = self.validator.Validate(material)
-                self.assertIn("float32", error.GetMessage())
+                self.assertEqual(self.validate_with_keywords("NewtonValidators"), [error_name])
+                if error_name == INVALID_ERROR:
+                    (error,) = self.validator.Validate(material)
+                    self.assertIn("float32", error.GetMessage())
+                attr.Clear()
 
     def test_damping_default_that_is_not_a_number(self):
         """Report a damping default that Newton cannot convert to a number."""

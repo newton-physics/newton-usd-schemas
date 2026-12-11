@@ -65,10 +65,10 @@ class TestNewtonCurvesDeformableMaterialAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), 0.01)
 
         if USD_HAS_LIMITS:
-            soft = attr.GetSoftLimits()
-            self.assertTrue(soft.IsValid())
-            self.assertAlmostEqual(soft.GetMinimum(), 0.0)
-            self.assertIsNone(soft.GetMaximum())
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
 
     def test_curves_shear_damping(self):
         self.assertFalse(self.material.HasAttribute("newton:curvesShearDamping"))
@@ -85,10 +85,10 @@ class TestNewtonCurvesDeformableMaterialAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), 0.02)
 
         if USD_HAS_LIMITS:
-            soft = attr.GetSoftLimits()
-            self.assertTrue(soft.IsValid())
-            self.assertAlmostEqual(soft.GetMinimum(), 0.0)
-            self.assertIsNone(soft.GetMaximum())
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
 
     def test_curves_bend_damping(self):
         self.assertFalse(self.material.HasAttribute("newton:curvesBendDamping"))
@@ -105,10 +105,10 @@ class TestNewtonCurvesDeformableMaterialAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), 0.03)
 
         if USD_HAS_LIMITS:
-            soft = attr.GetSoftLimits()
-            self.assertTrue(soft.IsValid())
-            self.assertAlmostEqual(soft.GetMinimum(), 0.0)
-            self.assertIsNone(soft.GetMaximum())
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
 
     def test_curves_twist_damping(self):
         self.assertFalse(self.material.HasAttribute("newton:curvesTwistDamping"))
@@ -125,10 +125,10 @@ class TestNewtonCurvesDeformableMaterialAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), 0.04)
 
         if USD_HAS_LIMITS:
-            soft = attr.GetSoftLimits()
-            self.assertTrue(soft.IsValid())
-            self.assertAlmostEqual(soft.GetMinimum(), 0.0)
-            self.assertIsNone(soft.GetMaximum())
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertAlmostEqual(hard.GetMinimum(), 0.0)
+            self.assertIsNone(hard.GetMaximum())
 
     def check_coefficient(self, suffix: str, type_name: Sdf.ValueTypeName, zero, value) -> None:
         name = f"newton:curves{suffix}"
