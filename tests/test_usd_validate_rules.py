@@ -94,7 +94,7 @@ def author_asset(path: str) -> None:
     # The principal moments are 0, 2 and 3, which do not satisfy the triangle inequality
     body = UsdGeom.Xform.Define(stage, "/World/Body").GetPrim()
     body.ApplyAPI("NewtonMassAPI")
-    body.GetAttribute("newton:inertia").Set(Vt.FloatArray([2, 2, 1, 0, 1, 1]))
+    body.GetAttribute("newton:inertia").Set(Vt.DoubleArray([2, 2, 1, 0, 1, 1]))
     stage.Save()
 
 
