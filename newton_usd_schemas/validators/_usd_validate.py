@@ -31,6 +31,7 @@ from ._migration import (
     check_renamed_attributes,
 )
 from ._registration import native_prim_task
+from ._site import SITE_VALIDATOR, check_site
 
 __all__ = [
     "CollisionPipelineChecker",
@@ -41,6 +42,7 @@ __all__ = [
     "RenamedAPISchemasChecker",
     "RenamedAttributesChecker",
     "SdfMaxResolutionChecker",
+    "SiteChecker",
 ]
 
 
@@ -96,6 +98,16 @@ class KaminoSccSolverChecker(UsdValidatorAdapter):
         return KAMINO_SCC_SOLVER_VALIDATOR
 
 
+class SiteChecker(UsdValidatorAdapter):
+    """A prim with `NewtonSiteAPI` must not have `PhysicsCollisionAPI` or `PhysicsMassAPI` applied."""
+
+    task = staticmethod(native_prim_task(check_site))
+
+    @classmethod
+    def validator_name(cls) -> str:
+        return SITE_VALIDATOR
+
+
 class RenamedAttributesChecker(UsdValidatorAdapter):
     """Renamed attributes should be authored with their new names."""
 
@@ -127,6 +139,7 @@ class Plugin:
         ("NewtonJoints", MimicJointChecker),
         ("NewtonKamino", KaminoSccSolverChecker),
         ("NewtonMass", InertiaChecker),
+        ("NewtonSite", SiteChecker),
         ("NewtonMigration", RenamedAttributesChecker),
         ("NewtonMigration", RenamedAPISchemasChecker),
     )

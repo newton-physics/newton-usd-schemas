@@ -138,6 +138,15 @@ class TestValidatorMetadata(ValidatorTestCase):
         self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonPhysicsMassAPI"])
         self.assertTrue(metadata.isTimeDependent)
 
+    def test_site(self):
+        """Register metadata for the site requirements."""
+        metadata = self.metadata(validators.SITE_VALIDATOR)
+        self.assertEqual(metadata.name, "newton_usd_schemas.validators:SiteValidator")
+        self.assertTrue(metadata.doc)
+        self.assertEqual(sorted(metadata.GetKeywords()), ["NewtonSite", "NewtonSiteAPI", "NewtonValidators"])
+        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonPhysicsSiteAPI"])
+        self.assertFalse(metadata.isTimeDependent)
+
     def test_api_schema_applicability(self):
         metadata = self.metadata(validators.API_SCHEMA_APPLICABILITY_VALIDATOR)
         self.assertEqual(metadata.name, "newton_usd_schemas.validators:APISchemaApplicabilityValidator")
@@ -196,6 +205,7 @@ class TestValidatorKeywords(ValidatorTestCase):
                 validators.RENAMED_API_SCHEMAS_VALIDATOR,
                 validators.RENAMED_ATTRIBUTES_VALIDATOR,
                 validators.SDF_MAX_RESOLUTION_VALIDATOR,
+                validators.SITE_VALIDATOR,
             ]
         )
         self.assertEqual(self.names("NewtonValidators"), expected)
@@ -248,6 +258,11 @@ class TestValidatorKeywords(ValidatorTestCase):
         """Select the inertia validator through the mass topic and schema keywords."""
         self.assertEqual(self.names("NewtonMass"), [validators.INERTIA_VALIDATOR])
         self.assertEqual(self.names("NewtonMassAPI"), [validators.INERTIA_VALIDATOR])
+
+    def test_newton_site(self):
+        """Select the site validator through the site topic and schema keywords."""
+        self.assertEqual(self.names("NewtonSite"), [validators.SITE_VALIDATOR])
+        self.assertEqual(self.names("NewtonSiteAPI"), [validators.SITE_VALIDATOR])
 
     def test_newton_migration(self):
         self.assertEqual(self.names("NewtonMigration"), sorted([validators.RENAMED_API_SCHEMAS_VALIDATOR, validators.RENAMED_ATTRIBUTES_VALIDATOR]))

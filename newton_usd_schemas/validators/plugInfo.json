@@ -46,6 +46,11 @@
                         "keywords": ["NewtonJoints", "NewtonMimicAPI"],
                         "schemaTypes": ["NewtonPhysicsMimicAPI"]
                     },
+                    "SiteValidator": {
+                        "doc": "A prim with NewtonSiteAPI is a non-colliding, massless reference frame and must not have PhysicsCollisionAPI or PhysicsMassAPI applied (including NewtonCollisionAPI, NewtonMassAPI, and schemas built on them).",
+                        "keywords": ["NewtonSite", "NewtonSiteAPI"],
+                        "schemaTypes": ["NewtonPhysicsSiteAPI"]
+                    },
                     "RenamedAttributesValidator": {
                         "doc": "Renamed attributes should be authored with their new names. The fixer moves values from the old names to the new ones.",
                         "keywords": ["NewtonMigration", "NewtonPointsDeformableSimAPI", "NewtonPDControlAPI", "NewtonPIDControlAPI"],

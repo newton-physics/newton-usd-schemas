@@ -7,6 +7,7 @@
   - The wheel includes `resources/newton/schema.usda`, so that other schemas can sublayer it as `@newton/schema.usda@`
   - The `usdex` extra requires `usd-exchange` 3.1.0 or newer, which provides `usdexGenSchema`
 - Added a validator, `InertiaValidator`, that reports `newton:inertia` on `NewtonMassAPI` when it is authored but neither empty nor exactly 6 elements, has an infinite or NaN element, or has negative principal moments or principal moments that do not satisfy the triangle inequality
+- Added a validator, `SiteValidator`, that reports a prim with `NewtonSiteAPI` when `PhysicsCollisionAPI` or `PhysicsMassAPI` is also applied (including `NewtonCollisionAPI`, `NewtonMassAPI`, and schemas built on them)
 
 ## Documentation
 
