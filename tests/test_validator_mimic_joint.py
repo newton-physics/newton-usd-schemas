@@ -345,6 +345,16 @@ class TestMimicJointStackedJoints(ValidatorTestCase):
             )
         self.assertEqual(find.call_count, 1)
 
+    def test_stacked_joints_stop_observing_the_stage_after_a_change(self):
+        """Revoke the listener on the first change to the stage, so later edits do not call it."""
+        _joints._stacked_joints_cache.pop(self.stage, None)
+        with mock.patch.object(_joints, "_forget_stacked_joints", wraps=_joints._forget_stacked_joints) as forget:
+            _joints.stacked_joints(self.stage)
+            for index in range(3):
+                self.stage.DefinePrim(f"/Edit{index}")
+        self.assertEqual(forget.call_count, 1)
+        self.assertNotIn(self.stage, _joints._stacked_joints_cache)
+
     def test_stacked_joints_do_not_keep_the_stage_alive(self):
         """Release the stage once nothing else references it, rather than keeping it in the cache."""
         stage = Usd.Stage.CreateInMemory()

@@ -23,7 +23,7 @@ def _adds_mobility(prim: Usd.Prim) -> bool:
 
 # The stacked joints of each stage, with the listener that forgets them when the stage changes. Validators check each
 # prim separately, so parsing the stage for each would make validation quadratic. The stage is a weak key, so the cache
-# does not keep it alive.
+# does not keep it alive, and the listener is revoked on the first change, so it does not observe later edits.
 _stacked_joints_cache = weakref.WeakKeyDictionary()
 
 
@@ -44,7 +44,9 @@ def stacked_joints(stage: Usd.Stage) -> Mapping[Sdf.Path, Sdf.Path]:
 
 
 def _forget_stacked_joints(notice: Usd.Notice.ObjectsChanged, stage: Usd.Stage) -> None:
-    _stacked_joints_cache.pop(stage, None)
+    cached = _stacked_joints_cache.pop(stage, None)
+    if cached is not None:
+        cached[1].Revoke()
 
 
 def _find_stacked_joints(stage: Usd.Stage) -> dict[Sdf.Path, Sdf.Path]:
