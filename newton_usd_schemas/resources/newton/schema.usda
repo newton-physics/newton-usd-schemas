@@ -1142,11 +1142,11 @@ class "NewtonCollisionPipelineAPI" (
 
         A value of `0` is invalid.
 
-        Range: {-1} ∪ (0, inf)
+        Range: [1, inf)
         Units: dimensionless'''
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 1
             }
         }
     )
@@ -1195,11 +1195,11 @@ class "NewtonCollisionPipelineAPI" (
 
         A value of `0` is invalid.
 
-        Range: {-1} ∪ (0, inf)
+        Range: [1, inf)
         Units: dimensionless"""
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 1
             }
         }
     )

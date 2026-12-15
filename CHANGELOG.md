@@ -28,9 +28,10 @@
   - A `-inf` fallback, which selects the engine's default, remains valid.
   - `newton:contactAdhesion` is disabled by 0, no longer by any value of 0 or less. Content that authors a negative value to disable adhesion should author 0 instead.
 - Fixed the hard limits of integer attributes that use `-1` to select the engine's default, so that they match their documented ranges. `-1` remains valid as the fallback.
-  - `newton:mpm:maxActiveCellCount` on `NewtonMPMSceneAPI` must be at least 1.
+  - `newton:mpm:maxActiveCellCount` on `NewtonMPMSceneAPI`, and `newton:collision:maxShapePairs` and `newton:collision:maxTrianglePairs` on `NewtonCollisionPipelineAPI`, must be at least 1.
   - `newton:maxHullVertices` on `NewtonMeshCollisionAPI` must be at least 4.
   - `newton:maxSolverIterations` on `NewtonSceneAPI`, and `newton:collision:maxRigidContacts` and `newton:collision:maxSoftContacts` on `NewtonCollisionPipelineAPI`, must be at least 0. A `newton:maxSolverIterations` of 0 performs no solver iterations, which some engines reject.
+  - The hard limits validator reports collision pipeline capacities below their minimum, so `CollisionPipelineValidator` only checks that `newton:collision:contactReport` has contact matching.
 
 ## Breaking Changes
 

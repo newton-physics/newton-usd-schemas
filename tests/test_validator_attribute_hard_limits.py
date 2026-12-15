@@ -87,6 +87,8 @@ class TestAttributeHardLimitsValidator(ValidatorTestCase):
             (UsdPhysics.Scene, "NewtonMPMSceneAPI", "newton:mpm:maxActiveCellCount", 1),
             (UsdPhysics.Scene, "NewtonCollisionPipelineAPI", "newton:collision:maxRigidContacts", 0),
             (UsdPhysics.Scene, "NewtonCollisionPipelineAPI", "newton:collision:maxSoftContacts", 0),
+            (UsdPhysics.Scene, "NewtonCollisionPipelineAPI", "newton:collision:maxShapePairs", 1),
+            (UsdPhysics.Scene, "NewtonCollisionPipelineAPI", "newton:collision:maxTrianglePairs", 1),
             (UsdGeom.Mesh, "NewtonMeshCollisionAPI", "newton:maxHullVertices", 4),
         ]
         for prim_type, schema, name, minimum in cases:

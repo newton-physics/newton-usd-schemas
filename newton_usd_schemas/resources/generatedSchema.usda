@@ -714,7 +714,7 @@ class "NewtonCollisionPipelineAPI" (
         }
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 1
             }
         }
     )
@@ -746,7 +746,7 @@ class "NewtonCollisionPipelineAPI" (
         }
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 1
             }
         }
     )

@@ -12,7 +12,7 @@
                         "schemaTypes": ["NewtonPhysicsSDFCollisionAPI"]
                     },
                     "CollisionPipelineValidator": {
-                        "doc": "With NewtonCollisionPipelineAPI, newton:collision:maxTrianglePairs and newton:collision:maxShapePairs must be -1 or positive, and newton:collision:contactReport requires newton:collision:contactMatching to be latest or sticky. The fixer sets a capacity of 0 to -1, so the engine chooses it.",
+                        "doc": "With NewtonCollisionPipelineAPI, newton:collision:contactReport requires newton:collision:contactMatching to be latest or sticky.",
                         "keywords": ["NewtonCollision", "NewtonCollisionPipelineAPI"],
                         "schemaTypes": ["NewtonPhysicsCollisionPipelineAPI"]
                     },
