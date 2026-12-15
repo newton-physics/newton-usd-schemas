@@ -247,6 +247,47 @@ class TestNewtonKaminoSceneAPI(unittest.TestCase):
         success = "foobar" in allowed
         self.assertFalse(success)
 
+    def test_contact_capacity_method(self):
+        """Verify the contact capacity method property."""
+        self.assertFalse(self.scene.HasAttribute("newton:kamino:contactCapacityMethod"))
+
+        self.scene.ApplyAPI("NewtonKaminoSceneAPI")
+        attr = self.scene.GetAttribute("newton:kamino:contactCapacityMethod")
+        allowed = attr.GetMetadata("allowedTokens")
+        self.assertIsNotNone(attr)
+        self.assertFalse(attr.HasAuthoredValue())
+        self.assertEqual(attr.Get(), "estimate")
+
+        success = attr.Set("upperBound")
+        self.assertTrue(success)
+        self.assertTrue(attr.HasAuthoredValue())
+        self.assertEqual(attr.Get(), "upperBound")
+
+        self.assertEqual(list(allowed), ["estimate", "upperBound"])
+
+    def test_max_contacts_per_world(self):
+        """Verify the max contacts per world property."""
+        self.assertFalse(self.scene.HasAttribute("newton:kamino:maxContactsPerWorld"))
+
+        self.scene.ApplyAPI("NewtonKaminoSceneAPI")
+        attr = self.scene.GetAttribute("newton:kamino:maxContactsPerWorld")
+        self.assertIsNotNone(attr)
+        self.assertFalse(attr.HasAuthoredValue())
+        self.assertEqual(attr.Get(), -1)
+
+        self.assertTrue(attr.Set(32))
+        self.assertTrue(attr.HasAuthoredValue())
+        self.assertEqual(attr.Get(), 32)
+
+        self.assertTrue(attr.Set(0))
+        self.assertEqual(attr.Get(), 0)
+
+        if USD_HAS_LIMITS:
+            hard = attr.GetHardLimits()
+            self.assertTrue(hard.IsValid())
+            self.assertEqual(hard.GetMinimum(), -1)
+            self.assertIsNone(hard.GetMaximum())
+
     def test_dynamics_solver(self):
         """Author the dynamics solver while preserving the PADMM fallback."""
         self.assertFalse(self.scene.HasAttribute("newton:kamino:dynamicsSolver"))

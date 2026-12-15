@@ -437,6 +437,18 @@ class "NewtonKaminoSceneAPI" (
         The SCC solver always disables preconditioning and ignores this attribute.
         """
     )
+    uniform token newton:kamino:contactCapacityMethod = "estimate" (
+        allowedTokens = ["estimate", "upperBound"]
+        doc = '''Method that computes each world's contact capacity from the shape pairs it contains.
+
+        Used when `newton:kamino:maxContactsPerWorld` is `-1`.
+
+        Options:
+        - "estimate": Each shape pair contributes the number of contacts its shapes typically produce.
+          This suffices in most cases, but contacts may be dropped in extreme ones.
+        - "upperBound": A conservative estimate, computed as the rigid contact capacity of the collision
+          pipeline. It uses more memory and computation per world.'''
+    )
     uniform token newton:kamino:dynamicsSolver = "padmm" (
         allowedTokens = ["padmm", "scc"]
         doc = '''Forward dynamics solver used by Kamino.
@@ -458,6 +470,28 @@ class "NewtonKaminoSceneAPI" (
 
         Default: "twopi"
         '''
+    )
+    uniform int newton:kamino:maxContactsPerWorld = -1 (
+        doc = """Maximum number of contacts in each world.
+
+        If set to `-1`, the engine computes each world's capacity with the
+        method selected by `newton:kamino:contactCapacityMethod`.
+
+        If set to a value greater than or equal to `0`, that value is used
+        directly as the capacity of every world. A value of `0` means no
+        contacts are allocated. Contacts beyond the capacity of a world are
+        dropped.
+
+        The rigid contact capacity of the collision pipeline, e.g.
+        `newton:collision:maxRigidContacts`, still caps each world.
+
+        Range: [-1, inf)
+        Units: dimensionless"""
+        limits = {
+            dictionary hard = {
+                int minimum = -1
+            }
+        }
     )
     uniform float newton:kamino:padmm:complementarityTolerance = 0.000001 (
         doc = """The tolerance on the total PADMM complementarity residual `r_compl`.

@@ -6,6 +6,10 @@
   - Every schema and property has a `userDocBrief` in the schema registry, the first sentence of its documentation, for applications to show users
   - The wheel includes `resources/newton/schema.usda`, so that other schemas can sublayer it as `@newton/schema.usda@`
   - The `usdex` extra requires `usd-exchange` 3.1.0 or newer, which provides `usdexGenSchema`
+- Added `newton:kamino:maxContactsPerWorld` and `newton:kamino:contactCapacityMethod` to `NewtonKaminoSceneAPI`, the contact capacity of each world
+  - A value of `0` or more sets the capacity of every world, and `0` allocates no contacts.
+  - The fallback, `-1`, computes each world's capacity from its shape pairs with the method selected by `newton:kamino:contactCapacityMethod`: `"estimate"` (the fallback) or `"upperBound"`.
+  - The rigid contact capacity of the collision pipeline still caps each world.
 - Added a validator, `InertiaValidator`, that reports `newton:inertia` on `NewtonMassAPI` when it is authored but neither empty nor exactly 6 elements, has an infinite or NaN element, or has negative principal moments or principal moments that do not satisfy the triangle inequality
 
 ## Documentation
