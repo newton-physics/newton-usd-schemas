@@ -3,6 +3,7 @@
 
 from pxr import Sdf, Tf, Usd
 
+from .._impl import Tokens
 from ._registration import (
     Finding,
     Fixer,
@@ -23,9 +24,9 @@ RENAMED_API_SCHEMA_ERROR = "RenamedAPISchema"
 # Renamed attributes, by the API schema that defines their new names. The validator's schemaTypes
 # and keywords in plugInfo.json must list the same schemas.
 RENAMED_ATTRIBUTES: dict[str, dict[str, str]] = {
-    "NewtonPointsDeformableSimAPI": {"physics:masses": "newton:masses"},
-    "NewtonPDControlAPI": {"newton:constEffort": "newton:bias"},
-    "NewtonPIDControlAPI": {"newton:constEffort": "newton:bias"},
+    Tokens.NewtonPointsDeformableSimAPI: {"physics:masses": Tokens.newtonMasses},
+    Tokens.NewtonPDControlAPI: {"newton:constEffort": Tokens.newtonBias},
+    Tokens.NewtonPIDControlAPI: {"newton:constEffort": Tokens.newtonBias},
 }
 
 
@@ -168,7 +169,7 @@ register_prim_validator("RenamedAttributesValidator", native_prim_task(check_ren
 # Renamed API schemas, from their old names to their new ones. Attributes that a renamed schema
 # also renames belong in RENAMED_ATTRIBUTES, under the new schema name.
 RENAMED_API_SCHEMAS: dict[str, str] = {
-    "NewtonDCMotorClampingAPI": "NewtonEffortSpeedClampingAPI",
+    "NewtonDCMotorClampingAPI": Tokens.NewtonEffortSpeedClampingAPI,
 }
 
 

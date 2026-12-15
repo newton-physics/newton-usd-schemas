@@ -3,33 +3,60 @@
 
 import math
 import unittest
+import warnings
 
 from pxr import Plug, Sdf, Usd, UsdGeom
 
-import newton_usd_schemas  # noqa: F401
+from newton_usd_schemas import (
+    Actuator,
+    ActuatorClampingBaseAPI,
+    ActuatorControlBaseAPI,
+    ActuatorDelayAPI,
+    ActuatorMotorBaseAPI,
+    Battery,
+    CurrentDutyClampingAPI,
+    DCMotorAPI,
+    DCMotorClampingAPI,
+    DCSource,
+    EffortSpeedClampingAPI,
+    MaxEffortClampingAPI,
+    NeuralControlAPI,
+    PDControlAPI,
+    PIDControlAPI,
+    PositionBasedClampingAPI,
+    Tokens,
+)
 
 USD_HAS_LIMITS = Usd.GetVersion() >= (0, 25, 11)
+
+
+def _ignore_deprecations(test: unittest.TestCase) -> None:
+    catcher = warnings.catch_warnings()
+    catcher.__enter__()
+    test.addCleanup(catcher.__exit__, None, None, None)
+    warnings.filterwarnings("ignore", message=r".* is deprecated\. Use ", category=DeprecationWarning)
 
 
 class TestNewtonActuator(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
-        self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
+        self.actuator = Actuator.Define(self.stage, "/Actuator")
+        self.prim: Usd.Prim = self.actuator.GetPrim()
 
     def test_typed_schema_registered(self):
         plug_type = Plug.Registry().FindTypeByName("NewtonActuator")
         self.assertEqual(plug_type.typeName, "NewtonActuator")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonActuator")
-        self.assertEqual(schema_type, "NewtonActuator")
+        self.assertEqual(schema_type, Tokens.NewtonActuator)
 
     def test_prim_is_actuator(self):
-        self.assertEqual(self.prim.GetTypeName(), "NewtonActuator")
+        self.assertEqual(self.prim.GetTypeName(), Tokens.NewtonActuator)
         self.assertTrue(self.prim.IsValid())
-        self.assertTrue(self.prim.HasRelationship("newton:targets"))
-        self.assertFalse(self.prim.HasRelationship("newton:powerSupply"))
+        self.assertTrue(self.actuator.GetTargetsRel())
+        self.assertFalse(self.prim.HasRelationship(Tokens.newtonPowerSupply))
 
     def test_targets_relationship(self):
-        rel = self.prim.GetRelationship("newton:targets")
+        rel = self.actuator.GetTargetsRel()
         self.assertFalse(rel.HasAuthoredTargets())
         rel.SetTargets([Sdf.Path("/World/Joint")])
         targets = rel.GetTargets()
@@ -42,17 +69,17 @@ class TestNewtonActuator(unittest.TestCase):
         self.assertFalse(self.prim.IsA(UsdGeom.Imageable))
 
         # The prim definition must not advertise Imageable properties it does not have.
-        definition = Usd.SchemaRegistry().FindConcretePrimDefinition("NewtonActuator")
+        definition = Usd.SchemaRegistry().FindConcretePrimDefinition(Tokens.NewtonActuator)
         self.assertIsNotNone(definition)
-        self.assertEqual(sorted(definition.GetPropertyNames()), ["newton:targets"])
+        self.assertEqual(sorted(definition.GetPropertyNames()), [Tokens.newtonTargets])
 
     def test_bbox_cache_skips_actuator(self):
         # Regression test: when NewtonActuator declared UsdGeomImageable as its base
         # without baking in the inherited visibility/purpose/proxyPrim properties,
         # UsdGeom.BBoxCache treated the prim as Imageable and then failed to read its
         # visibility attribute, raising from _GetOrCreateVisibilityQuery.
-        root = self.stage.DefinePrim("/World", "Xform")
-        self.stage.DefinePrim("/World/Actuator", "NewtonActuator")
+        root = UsdGeom.Xform.Define(self.stage, "/World").GetPrim()
+        Actuator.Define(self.stage, "/World/Actuator")
         cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), [UsdGeom.Tokens.default_])
         bound = cache.ComputeWorldBound(root)
         self.assertTrue(bound.GetRange().IsEmpty())
@@ -63,46 +90,47 @@ class TestNewtonPowerSupply(unittest.TestCase):
         plug_type = Plug.Registry().FindTypeByName("NewtonPowerSupply")
         self.assertEqual(plug_type.typeName, "NewtonPowerSupply")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPowerSupply")
-        self.assertEqual(schema_type, "NewtonPowerSupply")
+        self.assertEqual(schema_type, Tokens.NewtonPowerSupply)
 
     def test_abstract(self):
-        self.assertEqual(Usd.SchemaRegistry().GetSchemaKind("NewtonPowerSupply"), Usd.SchemaKind.AbstractTyped)
-        self.assertIsNone(Usd.SchemaRegistry().FindConcretePrimDefinition("NewtonPowerSupply"))
+        self.assertEqual(Usd.SchemaRegistry().GetSchemaKind(Tokens.NewtonPowerSupply), Usd.SchemaKind.AbstractTyped)
+        self.assertIsNone(Usd.SchemaRegistry().FindConcretePrimDefinition(Tokens.NewtonPowerSupply))
 
 
 class TestNewtonDCSource(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
-        self.prim: Usd.Prim = self.stage.DefinePrim("/Source", "NewtonDCSource")
+        self.source = DCSource.Define(self.stage, "/Source")
+        self.prim: Usd.Prim = self.source.GetPrim()
 
     def test_typed_schema_registered(self):
         plug_type = Plug.Registry().FindTypeByName("NewtonDCSource")
         self.assertEqual(plug_type.typeName, "NewtonDCSource")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonDCSource")
-        self.assertEqual(schema_type, "NewtonDCSource")
+        self.assertEqual(schema_type, Tokens.NewtonDCSource)
 
     def test_prim_is_power_supply(self):
-        self.assertEqual(self.prim.GetTypeName(), "NewtonDCSource")
+        self.assertEqual(self.prim.GetTypeName(), Tokens.NewtonDCSource)
         self.assertTrue(self.prim.IsValid())
-        self.assertTrue(self.prim.IsA("NewtonPowerSupply"))
+        self.assertTrue(self.prim.IsA(Tokens.NewtonPowerSupply))
 
     def test_not_imageable(self):
         self.assertFalse(self.prim.IsA(UsdGeom.Imageable))
-        definition = Usd.SchemaRegistry().FindConcretePrimDefinition("NewtonDCSource")
+        definition = Usd.SchemaRegistry().FindConcretePrimDefinition(Tokens.NewtonDCSource)
         self.assertIsNotNone(definition)
         self.assertEqual(
             sorted(definition.GetPropertyNames()),
-            ["newton:busTimeConstant", "newton:nominalVoltage", "newton:resistance"],
+            [Tokens.newtonBusTimeConstant, Tokens.newtonNominalVoltage, Tokens.newtonResistance],
         )
 
     def test_bbox_cache_skips_source(self):
-        root = self.stage.DefinePrim("/World", "Xform")
-        self.stage.DefinePrim("/World/Source", "NewtonDCSource")
+        root = UsdGeom.Xform.Define(self.stage, "/World").GetPrim()
+        DCSource.Define(self.stage, "/World/Source")
         cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), [UsdGeom.Tokens.default_])
         self.assertTrue(cache.ComputeWorldBound(root).GetRange().IsEmpty())
 
     def test_nominal_voltage(self):
-        attr = self.prim.GetAttribute("newton:nominalVoltage")
+        attr = self.source.GetNominalVoltageAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertIsNone(attr.Get())
 
@@ -117,7 +145,7 @@ class TestNewtonDCSource(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_resistance(self):
-        attr = self.prim.GetAttribute("newton:resistance")
+        attr = self.source.GetResistanceAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
@@ -132,7 +160,7 @@ class TestNewtonDCSource(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_bus_time_constant(self):
-        attr = self.prim.GetAttribute("newton:busTimeConstant")
+        attr = self.source.GetBusTimeConstantAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
@@ -147,54 +175,55 @@ class TestNewtonDCSource(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_min_voltage_removed(self):
-        self.assertFalse(self.prim.HasAttribute("newton:minVoltage"))
+        self.assertFalse(self.prim.HasAttribute(Tokens.newtonMinVoltage))
 
 
 class TestNewtonBattery(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
-        self.prim: Usd.Prim = self.stage.DefinePrim("/Battery", "NewtonBattery")
+        self.battery = Battery.Define(self.stage, "/Battery")
+        self.prim: Usd.Prim = self.battery.GetPrim()
 
     def test_typed_schema_registered(self):
         plug_type = Plug.Registry().FindTypeByName("NewtonBattery")
         self.assertEqual(plug_type.typeName, "NewtonBattery")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonBattery")
-        self.assertEqual(schema_type, "NewtonBattery")
+        self.assertEqual(schema_type, Tokens.NewtonBattery)
 
     def test_prim_is_power_supply(self):
-        self.assertEqual(self.prim.GetTypeName(), "NewtonBattery")
+        self.assertEqual(self.prim.GetTypeName(), Tokens.NewtonBattery)
         self.assertTrue(self.prim.IsValid())
-        self.assertTrue(self.prim.IsA("NewtonPowerSupply"))
+        self.assertTrue(self.prim.IsA(Tokens.NewtonPowerSupply))
 
     def test_not_imageable(self):
         self.assertFalse(self.prim.IsA(UsdGeom.Imageable))
-        definition = Usd.SchemaRegistry().FindConcretePrimDefinition("NewtonBattery")
+        definition = Usd.SchemaRegistry().FindConcretePrimDefinition(Tokens.NewtonBattery)
         self.assertIsNotNone(definition)
         self.assertEqual(
             sorted(definition.GetPropertyNames()),
             [
-                "newton:capacity",
-                "newton:coulombicEfficiency",
-                "newton:initialStateOfCharge",
-                "newton:maxChargeCurrent",
-                "newton:maxVoltage",
-                "newton:minVoltage",
-                "newton:openCircuitVoltage",
-                "newton:polarizationResistance",
-                "newton:polarizationTimeConstant",
-                "newton:resistance",
-                "newton:stateOfChargeBreakpoints",
+                Tokens.newtonCapacity,
+                Tokens.newtonCoulombicEfficiency,
+                Tokens.newtonInitialStateOfCharge,
+                Tokens.newtonMaxChargeCurrent,
+                Tokens.newtonMaxVoltage,
+                Tokens.newtonMinVoltage,
+                Tokens.newtonOpenCircuitVoltage,
+                Tokens.newtonPolarizationResistance,
+                Tokens.newtonPolarizationTimeConstant,
+                Tokens.newtonResistance,
+                Tokens.newtonStateOfChargeBreakpoints,
             ],
         )
 
     def test_bbox_cache_skips_battery(self):
-        root = self.stage.DefinePrim("/World", "Xform")
-        self.stage.DefinePrim("/World/Battery", "NewtonBattery")
+        root = UsdGeom.Xform.Define(self.stage, "/World").GetPrim()
+        Battery.Define(self.stage, "/World/Battery")
         cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), [UsdGeom.Tokens.default_])
         self.assertTrue(cache.ComputeWorldBound(root).GetRange().IsEmpty())
 
     def test_capacity(self):
-        attr = self.prim.GetAttribute("newton:capacity")
+        attr = self.battery.GetCapacityAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertIsNone(attr.Get())
 
@@ -209,7 +238,7 @@ class TestNewtonBattery(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_open_circuit_voltage(self):
-        attr = self.prim.GetAttribute("newton:openCircuitVoltage")
+        attr = self.battery.GetOpenCircuitVoltageAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertIsNone(attr.Get())
 
@@ -218,7 +247,7 @@ class TestNewtonBattery(unittest.TestCase):
         self.assertEqual(attr.Get(), [18.0, 22.5, 25.0])
 
     def test_state_of_charge_breakpoints(self):
-        attr = self.prim.GetAttribute("newton:stateOfChargeBreakpoints")
+        attr = self.battery.GetStateOfChargeBreakpointsAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertIsNone(attr.Get())
 
@@ -227,7 +256,7 @@ class TestNewtonBattery(unittest.TestCase):
         self.assertEqual(attr.Get(), [0.0, 0.25, 1.0])
 
     def test_resistance(self):
-        attr = self.prim.GetAttribute("newton:resistance")
+        attr = self.battery.GetResistanceAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
@@ -242,7 +271,7 @@ class TestNewtonBattery(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_polarization_resistance(self):
-        attr = self.prim.GetAttribute("newton:polarizationResistance")
+        attr = self.battery.GetPolarizationResistanceAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), [])
 
@@ -251,7 +280,7 @@ class TestNewtonBattery(unittest.TestCase):
         self.assertEqual(attr.Get(), [0.25, 0.5])
 
     def test_polarization_time_constant(self):
-        attr = self.prim.GetAttribute("newton:polarizationTimeConstant")
+        attr = self.battery.GetPolarizationTimeConstantAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), [])
 
@@ -260,7 +289,7 @@ class TestNewtonBattery(unittest.TestCase):
         self.assertEqual(attr.Get(), [10.0, 200.0])
 
     def test_coulombic_efficiency(self):
-        attr = self.prim.GetAttribute("newton:coulombicEfficiency")
+        attr = self.battery.GetCoulombicEfficiencyAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 1.0)
 
@@ -275,7 +304,7 @@ class TestNewtonBattery(unittest.TestCase):
             self.assertAlmostEqual(hard.GetMaximum(), 1.0)
 
     def test_min_voltage(self):
-        attr = self.prim.GetAttribute("newton:minVoltage")
+        attr = self.battery.GetMinVoltageAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
@@ -290,7 +319,7 @@ class TestNewtonBattery(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_max_voltage(self):
-        attr = self.prim.GetAttribute("newton:maxVoltage")
+        attr = self.battery.GetMaxVoltageAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), math.inf)
 
@@ -305,7 +334,7 @@ class TestNewtonBattery(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_max_charge_current(self):
-        attr = self.prim.GetAttribute("newton:maxChargeCurrent")
+        attr = self.battery.GetMaxChargeCurrentAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), math.inf)
 
@@ -320,7 +349,7 @@ class TestNewtonBattery(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_initial_state_of_charge(self):
-        attr = self.prim.GetAttribute("newton:initialStateOfCharge")
+        attr = self.battery.GetInitialStateOfChargeAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 1.0)
 
@@ -338,23 +367,23 @@ class TestNewtonBattery(unittest.TestCase):
 class TestNewtonActuatorDelayAPI(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
-        self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
+        self.prim: Usd.Prim = Actuator.Define(self.stage, "/Actuator").GetPrim()
 
     def test_api_registered(self):
         plug_type = Plug.Registry().FindTypeByName("NewtonActuatorDelayAPI")
         self.assertEqual(plug_type.typeName, "NewtonActuatorDelayAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonActuatorDelayAPI")
-        self.assertEqual(schema_type, "NewtonActuatorDelayAPI")
+        self.assertEqual(schema_type, Tokens.NewtonActuatorDelayAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.prim.HasAPI("NewtonActuatorDelayAPI"))
-        self.prim.ApplyAPI("NewtonActuatorDelayAPI")
-        self.assertTrue(self.prim.HasAPI("NewtonActuatorDelayAPI"))
-        self.assertTrue(self.prim.HasAttribute("newton:delaySteps"))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonActuatorDelayAPI))
+        delay = ActuatorDelayAPI.Apply(self.prim)
+        self.assertTrue(delay)
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonActuatorDelayAPI))
+        self.assertTrue(delay.GetDelayStepsAttr())
 
     def test_delay_steps(self):
-        self.prim.ApplyAPI("NewtonActuatorDelayAPI")
-        attr = self.prim.GetAttribute("newton:delaySteps")
+        attr = ActuatorDelayAPI.Apply(self.prim).GetDelayStepsAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), 1)
 
@@ -372,71 +401,71 @@ class TestNewtonActuatorDelayAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_api_limitations(self):
-        xform = self.stage.DefinePrim("/NotActuator", "Xform")
-        self.assertFalse(xform.CanApplyAPI("NewtonActuatorDelayAPI"))
+        xform = UsdGeom.Xform.Define(self.stage, "/NotActuator").GetPrim()
+        self.assertFalse(ActuatorDelayAPI.CanApply(xform))
 
 
 class TestNewtonActuatorControlBaseAPI(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
-        self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
+        self.prim: Usd.Prim = Actuator.Define(self.stage, "/Actuator").GetPrim()
 
     def test_api_registered(self):
         plug_type = Plug.Registry().FindTypeByName("NewtonActuatorControlBaseAPI")
         self.assertEqual(plug_type.typeName, "NewtonActuatorControlBaseAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonActuatorControlBaseAPI")
-        self.assertEqual(schema_type, "NewtonActuatorControlBaseAPI")
+        self.assertEqual(schema_type, Tokens.NewtonActuatorControlBaseAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.prim.HasAPI("NewtonActuatorControlBaseAPI"))
-        self.prim.ApplyAPI("NewtonActuatorControlBaseAPI")
-        self.assertTrue(self.prim.HasAPI("NewtonActuatorControlBaseAPI"))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonActuatorControlBaseAPI))
+        self.assertTrue(ActuatorControlBaseAPI.Apply(self.prim))
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonActuatorControlBaseAPI))
 
     def test_output_space(self):
-        self.assertFalse(self.prim.HasAttribute("newton:outputSpace"))
+        self.assertFalse(ActuatorControlBaseAPI(self.prim).GetOutputSpaceAttr())
 
-        self.prim.ApplyAPI("NewtonActuatorControlBaseAPI")
-        attr = self.prim.GetAttribute("newton:outputSpace")
+        attr = ActuatorControlBaseAPI.Apply(self.prim).GetOutputSpaceAttr()
         self.assertFalse(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "effort")
+        self.assertEqual(attr.Get(), Tokens.effort)
         self.assertEqual(attr.GetVariability(), Sdf.VariabilityUniform)
-        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {"effort", "duty"})
+        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {Tokens.effort, Tokens.duty})
 
-        self.assertTrue(attr.Set("duty"))
+        self.assertTrue(attr.Set(Tokens.duty))
         self.assertTrue(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "duty")
+        self.assertEqual(attr.Get(), Tokens.duty)
 
     def test_api_limitations(self):
-        xform = self.stage.DefinePrim("/NotActuator", "Xform")
-        self.assertFalse(xform.CanApplyAPI("NewtonActuatorControlBaseAPI"))
+        xform = UsdGeom.Xform.Define(self.stage, "/NotActuator").GetPrim()
+        self.assertFalse(ActuatorControlBaseAPI.CanApply(xform))
 
 
 class TestNewtonPDControlAPI(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
-        self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
+        self.prim: Usd.Prim = Actuator.Define(self.stage, "/Actuator").GetPrim()
+        _ignore_deprecations(self)
 
     def test_api_registered(self):
         plug_type = Plug.Registry().FindTypeByName("NewtonPDControlAPI")
         self.assertEqual(plug_type.typeName, "NewtonPDControlAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPDControlAPI")
-        self.assertEqual(schema_type, "NewtonPDControlAPI")
+        self.assertEqual(schema_type, Tokens.NewtonPDControlAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.prim.HasAPI("NewtonPDControlAPI"))
-        self.assertFalse(self.prim.HasAPI("NewtonActuatorControlBaseAPI"))
-        self.prim.ApplyAPI("NewtonPDControlAPI")
-        self.assertTrue(self.prim.HasAPI("NewtonPDControlAPI"))
-        self.assertTrue(self.prim.HasAPI("NewtonActuatorControlBaseAPI"))
-        self.assertTrue(self.prim.HasAttribute("newton:bias"))
-        self.assertTrue(self.prim.HasAttribute("newton:kp"))
-        self.assertTrue(self.prim.HasAttribute("newton:kd"))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonPDControlAPI))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonActuatorControlBaseAPI))
+        control = PDControlAPI.Apply(self.prim)
+        self.assertTrue(control)
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonPDControlAPI))
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonActuatorControlBaseAPI))
+        self.assertTrue(control.GetBiasAttr())
+        self.assertTrue(control.GetKpAttr())
+        self.assertTrue(control.GetKdAttr())
 
     def test_bias(self):
-        self.assertFalse(self.prim.HasAttribute("newton:bias"))
+        self.assertFalse(PDControlAPI(self.prim).GetBiasAttr())
 
-        self.prim.ApplyAPI("NewtonPDControlAPI")
-        attr = self.prim.GetAttribute("newton:bias")
+        attr = PDControlAPI.Apply(self.prim).GetBiasAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
@@ -445,10 +474,9 @@ class TestNewtonPDControlAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), -0.25)
 
     def test_const_effort(self):
-        self.assertFalse(self.prim.HasAttribute("newton:constEffort"))
+        self.assertFalse(PDControlAPI(self.prim).GetConstEffortAttr())
 
-        self.prim.ApplyAPI("NewtonPDControlAPI")
-        attr = self.prim.GetAttribute("newton:constEffort")
+        attr = PDControlAPI.Apply(self.prim).GetConstEffortAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
@@ -457,8 +485,7 @@ class TestNewtonPDControlAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), 1.5)
 
     def test_kp(self):
-        self.prim.ApplyAPI("NewtonPDControlAPI")
-        attr = self.prim.GetAttribute("newton:kp")
+        attr = PDControlAPI.Apply(self.prim).GetKpAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
@@ -473,8 +500,7 @@ class TestNewtonPDControlAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_kd(self):
-        self.prim.ApplyAPI("NewtonPDControlAPI")
-        attr = self.prim.GetAttribute("newton:kd")
+        attr = PDControlAPI.Apply(self.prim).GetKdAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
@@ -489,47 +515,48 @@ class TestNewtonPDControlAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_output_space(self):
-        self.assertFalse(self.prim.HasAttribute("newton:outputSpace"))
+        self.assertFalse(ActuatorControlBaseAPI(self.prim).GetOutputSpaceAttr())
 
-        self.prim.ApplyAPI("NewtonPDControlAPI")
-        attr = self.prim.GetAttribute("newton:outputSpace")
+        self.assertTrue(PDControlAPI.Apply(self.prim))
+        attr = ActuatorControlBaseAPI(self.prim).GetOutputSpaceAttr()
         self.assertFalse(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "effort")
-        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {"effort", "duty"})
+        self.assertEqual(attr.Get(), Tokens.effort)
+        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {Tokens.effort, Tokens.duty})
 
-        self.assertTrue(attr.Set("duty"))
-        self.assertEqual(attr.Get(), "duty")
+        self.assertTrue(attr.Set(Tokens.duty))
+        self.assertEqual(attr.Get(), Tokens.duty)
 
 
 class TestNewtonPIDControlAPI(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
-        self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
+        self.prim: Usd.Prim = Actuator.Define(self.stage, "/Actuator").GetPrim()
+        _ignore_deprecations(self)
 
     def test_api_registered(self):
         plug_type = Plug.Registry().FindTypeByName("NewtonPIDControlAPI")
         self.assertEqual(plug_type.typeName, "NewtonPIDControlAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPIDControlAPI")
-        self.assertEqual(schema_type, "NewtonPIDControlAPI")
+        self.assertEqual(schema_type, Tokens.NewtonPIDControlAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.prim.HasAPI("NewtonPIDControlAPI"))
-        self.assertFalse(self.prim.HasAPI("NewtonActuatorControlBaseAPI"))
-        self.prim.ApplyAPI("NewtonPIDControlAPI")
-        self.assertTrue(self.prim.HasAPI("NewtonPIDControlAPI"))
-        self.assertTrue(self.prim.HasAPI("NewtonActuatorControlBaseAPI"))
-        self.assertFalse(self.prim.HasAPI("NewtonPDControlAPI"))
-        self.assertTrue(self.prim.HasAttribute("newton:bias"))
-        self.assertTrue(self.prim.HasAttribute("newton:kp"))
-        self.assertTrue(self.prim.HasAttribute("newton:kd"))
-        self.assertTrue(self.prim.HasAttribute("newton:ki"))
-        self.assertTrue(self.prim.HasAttribute("newton:integralMax"))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonPIDControlAPI))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonActuatorControlBaseAPI))
+        control = PIDControlAPI.Apply(self.prim)
+        self.assertTrue(control)
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonPIDControlAPI))
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonActuatorControlBaseAPI))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonPDControlAPI))
+        self.assertTrue(control.GetBiasAttr())
+        self.assertTrue(control.GetKpAttr())
+        self.assertTrue(control.GetKdAttr())
+        self.assertTrue(control.GetKiAttr())
+        self.assertTrue(control.GetIntegralMaxAttr())
 
     def test_bias(self):
-        self.assertFalse(self.prim.HasAttribute("newton:bias"))
+        self.assertFalse(PIDControlAPI(self.prim).GetBiasAttr())
 
-        self.prim.ApplyAPI("NewtonPIDControlAPI")
-        attr = self.prim.GetAttribute("newton:bias")
+        attr = PIDControlAPI.Apply(self.prim).GetBiasAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
@@ -538,10 +565,9 @@ class TestNewtonPIDControlAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), -0.25)
 
     def test_const_effort(self):
-        self.assertFalse(self.prim.HasAttribute("newton:constEffort"))
+        self.assertFalse(PIDControlAPI(self.prim).GetConstEffortAttr())
 
-        self.prim.ApplyAPI("NewtonPIDControlAPI")
-        attr = self.prim.GetAttribute("newton:constEffort")
+        attr = PIDControlAPI.Apply(self.prim).GetConstEffortAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
@@ -550,10 +576,9 @@ class TestNewtonPIDControlAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), 1.5)
 
     def test_kp(self):
-        self.assertFalse(self.prim.HasAttribute("newton:kp"))
+        self.assertFalse(PIDControlAPI(self.prim).GetKpAttr())
 
-        self.prim.ApplyAPI("NewtonPIDControlAPI")
-        attr = self.prim.GetAttribute("newton:kp")
+        attr = PIDControlAPI.Apply(self.prim).GetKpAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
@@ -568,10 +593,9 @@ class TestNewtonPIDControlAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_kd(self):
-        self.assertFalse(self.prim.HasAttribute("newton:kd"))
+        self.assertFalse(PIDControlAPI(self.prim).GetKdAttr())
 
-        self.prim.ApplyAPI("NewtonPIDControlAPI")
-        attr = self.prim.GetAttribute("newton:kd")
+        attr = PIDControlAPI.Apply(self.prim).GetKdAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
@@ -586,8 +610,7 @@ class TestNewtonPIDControlAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_ki(self):
-        self.prim.ApplyAPI("NewtonPIDControlAPI")
-        attr = self.prim.GetAttribute("newton:ki")
+        attr = PIDControlAPI.Apply(self.prim).GetKiAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
@@ -602,8 +625,7 @@ class TestNewtonPIDControlAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_integral_max(self):
-        self.prim.ApplyAPI("NewtonPIDControlAPI")
-        attr = self.prim.GetAttribute("newton:integralMax")
+        attr = PIDControlAPI.Apply(self.prim).GetIntegralMaxAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), math.inf)
 
@@ -617,40 +639,40 @@ class TestNewtonPIDControlAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_output_space(self):
-        self.assertFalse(self.prim.HasAttribute("newton:outputSpace"))
+        self.assertFalse(ActuatorControlBaseAPI(self.prim).GetOutputSpaceAttr())
 
-        self.prim.ApplyAPI("NewtonPIDControlAPI")
-        attr = self.prim.GetAttribute("newton:outputSpace")
+        self.assertTrue(PIDControlAPI.Apply(self.prim))
+        attr = ActuatorControlBaseAPI(self.prim).GetOutputSpaceAttr()
         self.assertFalse(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "effort")
-        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {"effort", "duty"})
+        self.assertEqual(attr.Get(), Tokens.effort)
+        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {Tokens.effort, Tokens.duty})
 
-        self.assertTrue(attr.Set("duty"))
-        self.assertEqual(attr.Get(), "duty")
+        self.assertTrue(attr.Set(Tokens.duty))
+        self.assertEqual(attr.Get(), Tokens.duty)
 
 
 class TestNewtonNeuralControlAPI(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
-        self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
+        self.prim: Usd.Prim = Actuator.Define(self.stage, "/Actuator").GetPrim()
 
     def test_api_registered(self):
         plug_type = Plug.Registry().FindTypeByName("NewtonNeuralControlAPI")
         self.assertEqual(plug_type.typeName, "NewtonNeuralControlAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonNeuralControlAPI")
-        self.assertEqual(schema_type, "NewtonNeuralControlAPI")
+        self.assertEqual(schema_type, Tokens.NewtonNeuralControlAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.prim.HasAPI("NewtonNeuralControlAPI"))
-        self.assertFalse(self.prim.HasAPI("NewtonActuatorControlBaseAPI"))
-        self.prim.ApplyAPI("NewtonNeuralControlAPI")
-        self.assertTrue(self.prim.HasAPI("NewtonNeuralControlAPI"))
-        self.assertTrue(self.prim.HasAPI("NewtonActuatorControlBaseAPI"))
-        self.assertTrue(self.prim.HasAttribute("newton:modelPath"))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonNeuralControlAPI))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonActuatorControlBaseAPI))
+        control = NeuralControlAPI.Apply(self.prim)
+        self.assertTrue(control)
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonNeuralControlAPI))
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonActuatorControlBaseAPI))
+        self.assertTrue(control.GetModelPathAttr())
 
     def test_model_path(self):
-        self.prim.ApplyAPI("NewtonNeuralControlAPI")
-        attr = self.prim.GetAttribute("newton:modelPath")
+        attr = NeuralControlAPI.Apply(self.prim).GetModelPathAttr()
         self.assertFalse(attr.HasAuthoredValue())
 
         attr.Set("path/to/model.pt")
@@ -658,68 +680,68 @@ class TestNewtonNeuralControlAPI(unittest.TestCase):
         self.assertEqual(attr.Get().path, "path/to/model.pt")
 
     def test_api_limitations(self):
-        xform = self.stage.DefinePrim("/NotActuator", "Xform")
-        self.assertFalse(xform.CanApplyAPI("NewtonNeuralControlAPI"))
+        xform = UsdGeom.Xform.Define(self.stage, "/NotActuator").GetPrim()
+        self.assertFalse(NeuralControlAPI.CanApply(xform))
 
     def test_output_space(self):
-        self.assertFalse(self.prim.HasAttribute("newton:outputSpace"))
+        self.assertFalse(ActuatorControlBaseAPI(self.prim).GetOutputSpaceAttr())
 
-        self.prim.ApplyAPI("NewtonNeuralControlAPI")
-        attr = self.prim.GetAttribute("newton:outputSpace")
+        self.assertTrue(NeuralControlAPI.Apply(self.prim))
+        attr = ActuatorControlBaseAPI(self.prim).GetOutputSpaceAttr()
         self.assertFalse(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "effort")
-        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {"effort", "duty"})
+        self.assertEqual(attr.Get(), Tokens.effort)
+        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {Tokens.effort, Tokens.duty})
 
-        self.assertTrue(attr.Set("duty"))
-        self.assertEqual(attr.Get(), "duty")
+        self.assertTrue(attr.Set(Tokens.duty))
+        self.assertEqual(attr.Get(), Tokens.duty)
 
 
 class TestNewtonActuatorClampingBaseAPI(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
-        self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
+        self.prim: Usd.Prim = Actuator.Define(self.stage, "/Actuator").GetPrim()
 
     def test_api_registered(self):
         plug_type = Plug.Registry().FindTypeByName("NewtonActuatorClampingBaseAPI")
         self.assertEqual(plug_type.typeName, "NewtonActuatorClampingBaseAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonActuatorClampingBaseAPI")
-        self.assertEqual(schema_type, "NewtonActuatorClampingBaseAPI")
+        self.assertEqual(schema_type, Tokens.NewtonActuatorClampingBaseAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.prim.HasAPI("NewtonActuatorClampingBaseAPI"))
-        self.prim.ApplyAPI("NewtonActuatorClampingBaseAPI")
-        self.assertTrue(self.prim.HasAPI("NewtonActuatorClampingBaseAPI"))
-        self.assertEqual(Usd.SchemaRegistry().FindAppliedAPIPrimDefinition("NewtonActuatorClampingBaseAPI").GetPropertyNames(), [])
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonActuatorClampingBaseAPI))
+        self.assertTrue(ActuatorClampingBaseAPI.Apply(self.prim))
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonActuatorClampingBaseAPI))
+        self.assertEqual(Usd.SchemaRegistry().FindAppliedAPIPrimDefinition(Tokens.NewtonActuatorClampingBaseAPI).GetPropertyNames(), [])
 
     def test_api_limitations(self):
-        xform = self.stage.DefinePrim("/NotActuator", "Xform")
-        self.assertFalse(xform.CanApplyAPI("NewtonActuatorClampingBaseAPI"))
+        xform = UsdGeom.Xform.Define(self.stage, "/NotActuator").GetPrim()
+        self.assertFalse(ActuatorClampingBaseAPI.CanApply(xform))
 
 
 class TestNewtonMaxEffortClampingAPI(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
-        self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
+        self.prim: Usd.Prim = Actuator.Define(self.stage, "/Actuator").GetPrim()
 
     def test_api_registered(self):
         plug_type = Plug.Registry().FindTypeByName("NewtonMaxEffortClampingAPI")
         self.assertEqual(plug_type.typeName, "NewtonMaxEffortClampingAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonMaxEffortClampingAPI")
-        self.assertEqual(schema_type, "NewtonMaxEffortClampingAPI")
+        self.assertEqual(schema_type, Tokens.NewtonMaxEffortClampingAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.prim.HasAPI("NewtonMaxEffortClampingAPI"))
-        self.assertFalse(self.prim.HasAPI("NewtonActuatorClampingBaseAPI"))
-        self.prim.ApplyAPI("NewtonMaxEffortClampingAPI")
-        self.assertTrue(self.prim.HasAPI("NewtonMaxEffortClampingAPI"))
-        self.assertTrue(self.prim.HasAPI("NewtonActuatorClampingBaseAPI"))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonMaxEffortClampingAPI))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonActuatorClampingBaseAPI))
+        clamping = MaxEffortClampingAPI.Apply(self.prim)
+        self.assertTrue(clamping)
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonMaxEffortClampingAPI))
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonActuatorClampingBaseAPI))
         self.assertFalse(self.prim.HasAttribute("newton:inputSpace"))
-        self.assertTrue(self.prim.HasAttribute("newton:maxEffort"))
+        self.assertTrue(clamping.GetMaxEffortAttr())
 
     def test_max_effort(self):
-        self.prim.ApplyAPI("NewtonMaxEffortClampingAPI")
-        attr = self.prim.GetAttribute("newton:maxEffort")
-        self.assertIsNotNone(attr)
+        attr = MaxEffortClampingAPI.Apply(self.prim).GetMaxEffortAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), math.inf)
 
@@ -734,39 +756,39 @@ class TestNewtonMaxEffortClampingAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_api_limitations(self):
-        xform = self.stage.DefinePrim("/NotActuator", "Xform")
-        self.assertFalse(xform.CanApplyAPI("NewtonMaxEffortClampingAPI"))
+        xform = UsdGeom.Xform.Define(self.stage, "/NotActuator").GetPrim()
+        self.assertFalse(MaxEffortClampingAPI.CanApply(xform))
 
 
 class TestNewtonEffortSpeedClampingAPI(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
-        self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
+        self.prim: Usd.Prim = Actuator.Define(self.stage, "/Actuator").GetPrim()
 
     def test_api_registered(self):
         plug_type = Plug.Registry().FindTypeByName("NewtonEffortSpeedClampingAPI")
         self.assertEqual(plug_type.typeName, "NewtonEffortSpeedClampingAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonEffortSpeedClampingAPI")
-        self.assertEqual(schema_type, "NewtonEffortSpeedClampingAPI")
+        self.assertEqual(schema_type, Tokens.NewtonEffortSpeedClampingAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.prim.HasAPI("NewtonEffortSpeedClampingAPI"))
-        self.assertFalse(self.prim.HasAPI("NewtonActuatorClampingBaseAPI"))
-        self.prim.ApplyAPI("NewtonEffortSpeedClampingAPI")
-        self.assertTrue(self.prim.HasAPI("NewtonEffortSpeedClampingAPI"))
-        self.assertTrue(self.prim.HasAPI("NewtonActuatorClampingBaseAPI"))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonEffortSpeedClampingAPI))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonActuatorClampingBaseAPI))
+        clamping = EffortSpeedClampingAPI.Apply(self.prim)
+        self.assertTrue(clamping)
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonEffortSpeedClampingAPI))
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonActuatorClampingBaseAPI))
         self.assertFalse(self.prim.HasAttribute("newton:inputSpace"))
-        self.assertFalse(self.prim.HasAPI("NewtonMaxEffortClampingAPI"))
-        self.assertFalse(self.prim.HasAPI("NewtonDCMotorClampingAPI"))
-        self.assertTrue(self.prim.HasAttribute("newton:maxMotorEffort"))
-        self.assertTrue(self.prim.HasAttribute("newton:saturationEffort"))
-        self.assertTrue(self.prim.HasAttribute("newton:velocityLimit"))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonMaxEffortClampingAPI))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonDCMotorClampingAPI))
+        self.assertTrue(clamping.GetMaxMotorEffortAttr())
+        self.assertTrue(clamping.GetSaturationEffortAttr())
+        self.assertTrue(clamping.GetVelocityLimitAttr())
 
     def test_max_motor_effort(self):
-        self.assertFalse(self.prim.HasAttribute("newton:maxMotorEffort"))
+        self.assertFalse(EffortSpeedClampingAPI(self.prim).GetMaxMotorEffortAttr())
 
-        self.prim.ApplyAPI("NewtonEffortSpeedClampingAPI")
-        attr = self.prim.GetAttribute("newton:maxMotorEffort")
+        attr = EffortSpeedClampingAPI.Apply(self.prim).GetMaxMotorEffortAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), math.inf)
 
@@ -781,10 +803,9 @@ class TestNewtonEffortSpeedClampingAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_saturation_effort(self):
-        self.assertFalse(self.prim.HasAttribute("newton:saturationEffort"))
+        self.assertFalse(EffortSpeedClampingAPI(self.prim).GetSaturationEffortAttr())
 
-        self.prim.ApplyAPI("NewtonEffortSpeedClampingAPI")
-        attr = self.prim.GetAttribute("newton:saturationEffort")
+        attr = EffortSpeedClampingAPI.Apply(self.prim).GetSaturationEffortAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), math.inf)
 
@@ -799,10 +820,9 @@ class TestNewtonEffortSpeedClampingAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_velocity_limit(self):
-        self.assertFalse(self.prim.HasAttribute("newton:velocityLimit"))
+        self.assertFalse(EffortSpeedClampingAPI(self.prim).GetVelocityLimitAttr())
 
-        self.prim.ApplyAPI("NewtonEffortSpeedClampingAPI")
-        attr = self.prim.GetAttribute("newton:velocityLimit")
+        attr = EffortSpeedClampingAPI.Apply(self.prim).GetVelocityLimitAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), math.inf)
 
@@ -818,8 +838,8 @@ class TestNewtonEffortSpeedClampingAPI(unittest.TestCase):
 
     def test_same_properties_as_deprecated_dc_motor_clamping(self):
         registry = Usd.SchemaRegistry()
-        new = registry.FindAppliedAPIPrimDefinition("NewtonEffortSpeedClampingAPI")
-        old = registry.FindAppliedAPIPrimDefinition("NewtonDCMotorClampingAPI")
+        new = registry.FindAppliedAPIPrimDefinition(Tokens.NewtonEffortSpeedClampingAPI)
+        old = registry.FindAppliedAPIPrimDefinition(Tokens.NewtonDCMotorClampingAPI)
         self.assertEqual(sorted(new.GetPropertyNames()), sorted(old.GetPropertyNames()))
         for name in new.GetPropertyNames():
             new_attr = new.GetAttributeDefinition(name)
@@ -830,37 +850,38 @@ class TestNewtonEffortSpeedClampingAPI(unittest.TestCase):
             self.assertEqual(new_attr.GetMetadata("limits"), old_attr.GetMetadata("limits"), name)
 
     def test_api_limitations(self):
-        self.assertTrue(self.prim.CanApplyAPI("NewtonEffortSpeedClampingAPI"))
-        xform = self.stage.DefinePrim("/NotActuator", "Xform")
-        self.assertFalse(xform.CanApplyAPI("NewtonEffortSpeedClampingAPI"))
+        self.assertTrue(EffortSpeedClampingAPI.CanApply(self.prim))
+        xform = UsdGeom.Xform.Define(self.stage, "/NotActuator").GetPrim()
+        self.assertFalse(EffortSpeedClampingAPI.CanApply(xform))
 
 
 class TestNewtonDCMotorClampingAPI(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
-        self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
+        self.prim: Usd.Prim = Actuator.Define(self.stage, "/Actuator").GetPrim()
+        _ignore_deprecations(self)
 
     def test_api_registered(self):
         plug_type = Plug.Registry().FindTypeByName("NewtonDCMotorClampingAPI")
         self.assertEqual(plug_type.typeName, "NewtonDCMotorClampingAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonDCMotorClampingAPI")
-        self.assertEqual(schema_type, "NewtonDCMotorClampingAPI")
+        self.assertEqual(schema_type, Tokens.NewtonDCMotorClampingAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.prim.HasAPI("NewtonDCMotorClampingAPI"))
-        self.assertFalse(self.prim.HasAPI("NewtonActuatorClampingBaseAPI"))
-        self.prim.ApplyAPI("NewtonDCMotorClampingAPI")
-        self.assertTrue(self.prim.HasAPI("NewtonDCMotorClampingAPI"))
-        self.assertTrue(self.prim.HasAPI("NewtonActuatorClampingBaseAPI"))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonDCMotorClampingAPI))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonActuatorClampingBaseAPI))
+        clamping = DCMotorClampingAPI.Apply(self.prim)
+        self.assertTrue(clamping)
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonDCMotorClampingAPI))
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonActuatorClampingBaseAPI))
         self.assertFalse(self.prim.HasAttribute("newton:inputSpace"))
-        self.assertFalse(self.prim.HasAPI("NewtonMaxEffortClampingAPI"))
-        self.assertTrue(self.prim.HasAttribute("newton:maxMotorEffort"))
-        self.assertTrue(self.prim.HasAttribute("newton:saturationEffort"))
-        self.assertTrue(self.prim.HasAttribute("newton:velocityLimit"))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonMaxEffortClampingAPI))
+        self.assertTrue(clamping.GetMaxMotorEffortAttr())
+        self.assertTrue(clamping.GetSaturationEffortAttr())
+        self.assertTrue(clamping.GetVelocityLimitAttr())
 
     def test_max_motor_effort(self):
-        self.prim.ApplyAPI("NewtonDCMotorClampingAPI")
-        attr = self.prim.GetAttribute("newton:maxMotorEffort")
+        attr = DCMotorClampingAPI.Apply(self.prim).GetMaxMotorEffortAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), math.inf)
 
@@ -874,8 +895,7 @@ class TestNewtonDCMotorClampingAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_saturation_effort(self):
-        self.prim.ApplyAPI("NewtonDCMotorClampingAPI")
-        attr = self.prim.GetAttribute("newton:saturationEffort")
+        attr = DCMotorClampingAPI.Apply(self.prim).GetSaturationEffortAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), math.inf)
 
@@ -889,8 +909,7 @@ class TestNewtonDCMotorClampingAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_velocity_limit(self):
-        self.prim.ApplyAPI("NewtonDCMotorClampingAPI")
-        attr = self.prim.GetAttribute("newton:velocityLimit")
+        attr = DCMotorClampingAPI.Apply(self.prim).GetVelocityLimitAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), math.inf)
 
@@ -905,34 +924,34 @@ class TestNewtonDCMotorClampingAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_api_limitations(self):
-        xform = self.stage.DefinePrim("/NotActuator", "Xform")
-        self.assertFalse(xform.CanApplyAPI("NewtonDCMotorClampingAPI"))
+        xform = UsdGeom.Xform.Define(self.stage, "/NotActuator").GetPrim()
+        self.assertFalse(DCMotorClampingAPI.CanApply(xform))
 
 
 class TestNewtonPositionBasedClampingAPI(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
-        self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
+        self.prim: Usd.Prim = Actuator.Define(self.stage, "/Actuator").GetPrim()
 
     def test_api_registered(self):
         plug_type = Plug.Registry().FindTypeByName("NewtonPositionBasedClampingAPI")
         self.assertEqual(plug_type.typeName, "NewtonPositionBasedClampingAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPositionBasedClampingAPI")
-        self.assertEqual(schema_type, "NewtonPositionBasedClampingAPI")
+        self.assertEqual(schema_type, Tokens.NewtonPositionBasedClampingAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.prim.HasAPI("NewtonPositionBasedClampingAPI"))
-        self.assertFalse(self.prim.HasAPI("NewtonActuatorClampingBaseAPI"))
-        self.prim.ApplyAPI("NewtonPositionBasedClampingAPI")
-        self.assertTrue(self.prim.HasAPI("NewtonPositionBasedClampingAPI"))
-        self.assertTrue(self.prim.HasAPI("NewtonActuatorClampingBaseAPI"))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonPositionBasedClampingAPI))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonActuatorClampingBaseAPI))
+        clamping = PositionBasedClampingAPI.Apply(self.prim)
+        self.assertTrue(clamping)
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonPositionBasedClampingAPI))
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonActuatorClampingBaseAPI))
         self.assertFalse(self.prim.HasAttribute("newton:inputSpace"))
-        self.assertTrue(self.prim.HasAttribute("newton:lookupPositions"))
-        self.assertTrue(self.prim.HasAttribute("newton:lookupEfforts"))
+        self.assertTrue(clamping.GetLookupPositionsAttr())
+        self.assertTrue(clamping.GetLookupEffortsAttr())
 
     def test_lookup_positions(self):
-        self.prim.ApplyAPI("NewtonPositionBasedClampingAPI")
-        attr = self.prim.GetAttribute("newton:lookupPositions")
+        attr = PositionBasedClampingAPI.Apply(self.prim).GetLookupPositionsAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), [])
 
@@ -940,8 +959,7 @@ class TestNewtonPositionBasedClampingAPI(unittest.TestCase):
         self.assertEqual(attr.Get(), [0.0, 45.0, 90.0])
 
     def test_lookup_efforts(self):
-        self.prim.ApplyAPI("NewtonPositionBasedClampingAPI")
-        attr = self.prim.GetAttribute("newton:lookupEfforts")
+        attr = PositionBasedClampingAPI.Apply(self.prim).GetLookupEffortsAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), [])
 
@@ -949,38 +967,46 @@ class TestNewtonPositionBasedClampingAPI(unittest.TestCase):
         self.assertEqual(attr.Get(), [100.0, 80.0, 50.0])
 
     def test_api_limitations(self):
-        xform = self.stage.DefinePrim("/NotActuator", "Xform")
-        self.assertFalse(xform.CanApplyAPI("NewtonPositionBasedClampingAPI"))
+        xform = UsdGeom.Xform.Define(self.stage, "/NotActuator").GetPrim()
+        self.assertFalse(PositionBasedClampingAPI.CanApply(xform))
 
 
 class TestNewtonCurrentDutyClampingAPI(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
-        self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
+        self.prim: Usd.Prim = Actuator.Define(self.stage, "/Actuator").GetPrim()
 
     def test_api_registered(self):
         plug_type = Plug.Registry().FindTypeByName("NewtonCurrentDutyClampingAPI")
         self.assertEqual(plug_type.typeName, "NewtonCurrentDutyClampingAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonCurrentDutyClampingAPI")
-        self.assertEqual(schema_type, "NewtonCurrentDutyClampingAPI")
+        self.assertEqual(schema_type, Tokens.NewtonCurrentDutyClampingAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.prim.HasAPI("NewtonCurrentDutyClampingAPI"))
-        self.assertFalse(self.prim.HasAPI("NewtonActuatorClampingBaseAPI"))
-        self.prim.ApplyAPI("NewtonCurrentDutyClampingAPI")
-        self.assertTrue(self.prim.HasAPI("NewtonCurrentDutyClampingAPI"))
-        self.assertTrue(self.prim.HasAPI("NewtonActuatorClampingBaseAPI"))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonCurrentDutyClampingAPI))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonActuatorClampingBaseAPI))
+        clamping = CurrentDutyClampingAPI.Apply(self.prim)
+        self.assertTrue(clamping)
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonCurrentDutyClampingAPI))
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonActuatorClampingBaseAPI))
         self.assertFalse(self.prim.HasAttribute("newton:inputSpace"))
-        for name in ("maxCurrent", "maxDuty", "ktEstimate", "resistanceEstimate", "voltageSource", "voltageEstimate", "minVoltageEstimate"):
-            self.assertTrue(self.prim.HasAttribute(f"newton:{name}"), name)
-        for name in ("nominalVoltage", "minVoltage"):
-            self.assertFalse(self.prim.HasAttribute(f"newton:{name}"), name)
+        for getter in (
+            clamping.GetMaxCurrentAttr,
+            clamping.GetMaxDutyAttr,
+            clamping.GetKtEstimateAttr,
+            clamping.GetResistanceEstimateAttr,
+            clamping.GetVoltageSourceAttr,
+            clamping.GetVoltageEstimateAttr,
+            clamping.GetMinVoltageEstimateAttr,
+        ):
+            self.assertTrue(getter(), getter.__name__)
+        for name in (Tokens.newtonNominalVoltage, Tokens.newtonMinVoltage):
+            self.assertFalse(self.prim.HasAttribute(name), name)
 
     def test_max_current(self):
-        self.assertFalse(self.prim.HasAttribute("newton:maxCurrent"))
+        self.assertFalse(CurrentDutyClampingAPI(self.prim).GetMaxCurrentAttr())
 
-        self.prim.ApplyAPI("NewtonCurrentDutyClampingAPI")
-        attr = self.prim.GetAttribute("newton:maxCurrent")
+        attr = CurrentDutyClampingAPI.Apply(self.prim).GetMaxCurrentAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
@@ -995,10 +1021,9 @@ class TestNewtonCurrentDutyClampingAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_max_duty(self):
-        self.assertFalse(self.prim.HasAttribute("newton:maxDuty"))
+        self.assertFalse(CurrentDutyClampingAPI(self.prim).GetMaxDutyAttr())
 
-        self.prim.ApplyAPI("NewtonCurrentDutyClampingAPI")
-        attr = self.prim.GetAttribute("newton:maxDuty")
+        attr = CurrentDutyClampingAPI.Apply(self.prim).GetMaxDutyAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 1.0)
 
@@ -1013,10 +1038,9 @@ class TestNewtonCurrentDutyClampingAPI(unittest.TestCase):
             self.assertAlmostEqual(hard.GetMaximum(), 1.0)
 
     def test_kt_estimate(self):
-        self.assertFalse(self.prim.HasAttribute("newton:ktEstimate"))
+        self.assertFalse(CurrentDutyClampingAPI(self.prim).GetKtEstimateAttr())
 
-        self.prim.ApplyAPI("NewtonCurrentDutyClampingAPI")
-        attr = self.prim.GetAttribute("newton:ktEstimate")
+        attr = CurrentDutyClampingAPI.Apply(self.prim).GetKtEstimateAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertIsNone(attr.Get())
 
@@ -1031,10 +1055,9 @@ class TestNewtonCurrentDutyClampingAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_resistance_estimate(self):
-        self.assertFalse(self.prim.HasAttribute("newton:resistanceEstimate"))
+        self.assertFalse(CurrentDutyClampingAPI(self.prim).GetResistanceEstimateAttr())
 
-        self.prim.ApplyAPI("NewtonCurrentDutyClampingAPI")
-        attr = self.prim.GetAttribute("newton:resistanceEstimate")
+        attr = CurrentDutyClampingAPI.Apply(self.prim).GetResistanceEstimateAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertIsNone(attr.Get())
 
@@ -1049,24 +1072,22 @@ class TestNewtonCurrentDutyClampingAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_voltage_source(self):
-        self.assertFalse(self.prim.HasAttribute("newton:voltageSource"))
+        self.assertFalse(CurrentDutyClampingAPI(self.prim).GetVoltageSourceAttr())
 
-        self.prim.ApplyAPI("NewtonCurrentDutyClampingAPI")
-        attr = self.prim.GetAttribute("newton:voltageSource")
+        attr = CurrentDutyClampingAPI.Apply(self.prim).GetVoltageSourceAttr()
         self.assertFalse(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "input")
+        self.assertEqual(attr.Get(), Tokens.input)
         self.assertEqual(attr.GetVariability(), Sdf.VariabilityUniform)
-        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {"input", "nominal"})
+        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {Tokens.input, Tokens.nominal})
 
-        self.assertTrue(attr.Set("nominal"))
+        self.assertTrue(attr.Set(Tokens.nominal))
         self.assertTrue(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "nominal")
+        self.assertEqual(attr.Get(), Tokens.nominal)
 
     def test_voltage_estimate(self):
-        self.assertFalse(self.prim.HasAttribute("newton:voltageEstimate"))
+        self.assertFalse(CurrentDutyClampingAPI(self.prim).GetVoltageEstimateAttr())
 
-        self.prim.ApplyAPI("NewtonCurrentDutyClampingAPI")
-        attr = self.prim.GetAttribute("newton:voltageEstimate")
+        attr = CurrentDutyClampingAPI.Apply(self.prim).GetVoltageEstimateAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertIsNone(attr.Get())
 
@@ -1081,10 +1102,9 @@ class TestNewtonCurrentDutyClampingAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_min_voltage_estimate(self):
-        self.assertFalse(self.prim.HasAttribute("newton:minVoltageEstimate"))
+        self.assertFalse(CurrentDutyClampingAPI(self.prim).GetMinVoltageEstimateAttr())
 
-        self.prim.ApplyAPI("NewtonCurrentDutyClampingAPI")
-        attr = self.prim.GetAttribute("newton:minVoltageEstimate")
+        attr = CurrentDutyClampingAPI.Apply(self.prim).GetMinVoltageEstimateAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 1.0e-6)
 
@@ -1099,62 +1119,62 @@ class TestNewtonCurrentDutyClampingAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_api_limitations(self):
-        self.assertTrue(self.prim.CanApplyAPI("NewtonCurrentDutyClampingAPI"))
-        xform = self.stage.DefinePrim("/NotActuator", "Xform")
-        self.assertFalse(xform.CanApplyAPI("NewtonCurrentDutyClampingAPI"))
+        self.assertTrue(CurrentDutyClampingAPI.CanApply(self.prim))
+        xform = UsdGeom.Xform.Define(self.stage, "/NotActuator").GetPrim()
+        self.assertFalse(CurrentDutyClampingAPI.CanApply(xform))
 
 
 class TestNewtonActuatorMotorBaseAPI(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
-        self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
+        self.prim: Usd.Prim = Actuator.Define(self.stage, "/Actuator").GetPrim()
 
     def test_api_registered(self):
         plug_type = Plug.Registry().FindTypeByName("NewtonActuatorMotorBaseAPI")
         self.assertEqual(plug_type.typeName, "NewtonActuatorMotorBaseAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonActuatorMotorBaseAPI")
-        self.assertEqual(schema_type, "NewtonActuatorMotorBaseAPI")
+        self.assertEqual(schema_type, Tokens.NewtonActuatorMotorBaseAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.prim.HasAPI("NewtonActuatorMotorBaseAPI"))
-        self.prim.ApplyAPI("NewtonActuatorMotorBaseAPI")
-        self.assertTrue(self.prim.HasAPI("NewtonActuatorMotorBaseAPI"))
-        self.assertEqual(Usd.SchemaRegistry().FindAppliedAPIPrimDefinition("NewtonActuatorMotorBaseAPI").GetPropertyNames(), [])
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonActuatorMotorBaseAPI))
+        self.assertTrue(ActuatorMotorBaseAPI.Apply(self.prim))
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonActuatorMotorBaseAPI))
+        self.assertEqual(Usd.SchemaRegistry().FindAppliedAPIPrimDefinition(Tokens.NewtonActuatorMotorBaseAPI).GetPropertyNames(), [])
 
     def test_api_limitations(self):
-        self.assertTrue(self.prim.CanApplyAPI("NewtonActuatorMotorBaseAPI"))
-        xform = self.stage.DefinePrim("/NotActuator", "Xform")
-        self.assertFalse(xform.CanApplyAPI("NewtonActuatorMotorBaseAPI"))
+        self.assertTrue(ActuatorMotorBaseAPI.CanApply(self.prim))
+        xform = UsdGeom.Xform.Define(self.stage, "/NotActuator").GetPrim()
+        self.assertFalse(ActuatorMotorBaseAPI.CanApply(xform))
 
 
 class TestNewtonDCMotorAPI(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
-        self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
+        self.prim: Usd.Prim = Actuator.Define(self.stage, "/Actuator").GetPrim()
 
     def test_api_registered(self):
         plug_type = Plug.Registry().FindTypeByName("NewtonDCMotorAPI")
         self.assertEqual(plug_type.typeName, "NewtonDCMotorAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonDCMotorAPI")
-        self.assertEqual(schema_type, "NewtonDCMotorAPI")
+        self.assertEqual(schema_type, Tokens.NewtonDCMotorAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.prim.HasAPI("NewtonDCMotorAPI"))
-        self.assertFalse(self.prim.HasAPI("NewtonActuatorMotorBaseAPI"))
-        self.prim.ApplyAPI("NewtonDCMotorAPI")
-        self.assertTrue(self.prim.HasAPI("NewtonDCMotorAPI"))
-        self.assertTrue(self.prim.HasAPI("NewtonActuatorMotorBaseAPI"))
-        for name in ("kt", "resistance", "supplyVoltage"):
-            self.assertTrue(self.prim.HasAttribute(f"newton:{name}"), name)
-        self.assertTrue(self.prim.HasRelationship("newton:powerSupply"))
-        for name in ("maxDuty", "maxCurrent"):
-            self.assertFalse(self.prim.HasAttribute(f"newton:{name}"), name)
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonDCMotorAPI))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonActuatorMotorBaseAPI))
+        motor = DCMotorAPI.Apply(self.prim)
+        self.assertTrue(motor)
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonDCMotorAPI))
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonActuatorMotorBaseAPI))
+        for getter in (motor.GetKtAttr, motor.GetResistanceAttr, motor.GetSupplyVoltageAttr):
+            self.assertTrue(getter(), getter.__name__)
+        self.assertTrue(motor.GetPowerSupplyRel())
+        for name in (Tokens.newtonMaxDuty, Tokens.newtonMaxCurrent):
+            self.assertFalse(self.prim.HasAttribute(name), name)
 
     def test_kt(self):
-        self.assertFalse(self.prim.HasAttribute("newton:kt"))
+        self.assertFalse(DCMotorAPI(self.prim).GetKtAttr())
 
-        self.prim.ApplyAPI("NewtonDCMotorAPI")
-        attr = self.prim.GetAttribute("newton:kt")
+        attr = DCMotorAPI.Apply(self.prim).GetKtAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertIsNone(attr.Get())
 
@@ -1169,10 +1189,9 @@ class TestNewtonDCMotorAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_resistance(self):
-        self.assertFalse(self.prim.HasAttribute("newton:resistance"))
+        self.assertFalse(DCMotorAPI(self.prim).GetResistanceAttr())
 
-        self.prim.ApplyAPI("NewtonDCMotorAPI")
-        attr = self.prim.GetAttribute("newton:resistance")
+        attr = DCMotorAPI.Apply(self.prim).GetResistanceAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertIsNone(attr.Get())
 
@@ -1187,10 +1206,9 @@ class TestNewtonDCMotorAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_supply_voltage(self):
-        self.assertFalse(self.prim.HasAttribute("newton:supplyVoltage"))
+        self.assertFalse(DCMotorAPI(self.prim).GetSupplyVoltageAttr())
 
-        self.prim.ApplyAPI("NewtonDCMotorAPI")
-        attr = self.prim.GetAttribute("newton:supplyVoltage")
+        attr = DCMotorAPI.Apply(self.prim).GetSupplyVoltageAttr()
         self.assertFalse(attr.HasAuthoredValue())
         self.assertIsNone(attr.Get())
 
@@ -1205,21 +1223,20 @@ class TestNewtonDCMotorAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_power_supply(self):
-        self.assertFalse(self.prim.HasRelationship("newton:powerSupply"))
+        self.assertFalse(DCMotorAPI(self.prim).GetPowerSupplyRel())
 
-        self.prim.ApplyAPI("NewtonDCMotorAPI")
-        rel = self.prim.GetRelationship("newton:powerSupply")
+        rel = DCMotorAPI.Apply(self.prim).GetPowerSupplyRel()
         self.assertFalse(rel.HasAuthoredTargets())
 
-        supply = self.stage.DefinePrim("/PowerSupply", "NewtonDCSource")
+        supply = DCSource.Define(self.stage, "/PowerSupply")
         self.assertTrue(rel.SetTargets([supply.GetPath()]))
         self.assertEqual(rel.GetTargets(), [supply.GetPath()])
-        self.assertTrue(self.stage.GetPrimAtPath(rel.GetTargets()[0]).IsA("NewtonPowerSupply"))
+        self.assertTrue(self.stage.GetPrimAtPath(rel.GetTargets()[0]).IsA(Tokens.NewtonPowerSupply))
 
     def test_api_limitations(self):
-        self.assertTrue(self.prim.CanApplyAPI("NewtonDCMotorAPI"))
-        xform = self.stage.DefinePrim("/NotActuator", "Xform")
-        self.assertFalse(xform.CanApplyAPI("NewtonDCMotorAPI"))
+        self.assertTrue(DCMotorAPI.CanApply(self.prim))
+        xform = UsdGeom.Xform.Define(self.stage, "/NotActuator").GetPrim()
+        self.assertFalse(DCMotorAPI.CanApply(xform))
 
 
 if __name__ == "__main__":

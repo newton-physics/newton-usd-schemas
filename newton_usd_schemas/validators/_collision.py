@@ -3,6 +3,7 @@
 
 from pxr import Usd, UsdGeom
 
+from .._impl import CollisionPipelineAPI, SDFCollisionAPI, Tokens
 from ._registration import Finding, Fixer, TimeRange, ValidationErrorLike, native_fixers, native_prim_task, register_prim_validator, validator_name
 
 SDF_MAX_RESOLUTION_VALIDATOR = validator_name("SdfMaxResolutionValidator")
@@ -10,14 +11,16 @@ SDF_MAX_RESOLUTION_ERROR = "SdfMaxResolutionNotDivisibleBy8"
 
 
 def check_sdf_max_resolution(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
-    if not prim.HasAPI("NewtonSDFCollisionAPI"):
+    if not prim.HasAPI(Tokens.NewtonSDFCollisionAPI):
         return []
-    attr = prim.GetAttribute("newton:sdfMaxResolution")
+    attr = SDFCollisionAPI(prim).GetSdfMaxResolutionAttr()
     value = attr.Get()
     # A blocked value leaves the resolution to Newton's default
     if value is None or value % 8 == 0:
         return []
-    return [Finding(SDF_MAX_RESOLUTION_ERROR, attr, f"newton:sdfMaxResolution on <{prim.GetPath()}> is {value}, which is not divisible by 8.")]
+    return [
+        Finding(SDF_MAX_RESOLUTION_ERROR, attr, f"{Tokens.newtonSdfMaxResolution} on <{prim.GetPath()}> is {value}, which is not divisible by 8.")
+    ]
 
 
 def round_sdf_max_resolution(value: int) -> int:
@@ -38,7 +41,7 @@ def _fix_sdf_max_resolution(error: ValidationErrorLike, edit_target: Usd.EditTar
 SDF_MAX_RESOLUTION_FIXERS = [
     Fixer(
         "RoundSdfMaxResolution",
-        "Round newton:sdfMaxResolution to the nearest multiple of 8.",
+        f"Round {Tokens.newtonSdfMaxResolution} to the nearest multiple of 8.",
         _fix_sdf_max_resolution,
         _has_property_site,
         SDF_MAX_RESOLUTION_ERROR,
@@ -90,19 +93,21 @@ COLLISION_PIPELINE_CONTACT_REPORT_ERROR = "CollisionPipelineContactReportWithout
 
 
 def check_collision_pipeline(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
-    if not prim.HasAPI("NewtonCollisionPipelineAPI"):
+    if not prim.HasAPI(Tokens.NewtonCollisionPipelineAPI):
         return []
-    report = prim.GetAttribute("newton:collision:contactReport")
+    api = CollisionPipelineAPI(prim)
+    report = api.GetCollisionContactReportAttr()
     # A blocked contact matching mode leaves it at Newton's default, which is "disabled"
-    matching = prim.GetAttribute("newton:collision:contactMatching").Get() or "disabled"
-    if not report.Get() or matching != "disabled":
+    matching = api.GetCollisionContactMatchingAttr().Get() or Tokens.disabled
+    if not report.Get() or matching != Tokens.disabled:
         return []
     return [
         Finding(
             COLLISION_PIPELINE_CONTACT_REPORT_ERROR,
             report,
-            f'newton:collision:contactReport on <{prim.GetPath()}> is true, but newton:collision:contactMatching is "disabled". '
-            'Contact reports require newton:collision:contactMatching to be "latest" or "sticky".',
+            f"{Tokens.newtonCollisionContactReport} on <{prim.GetPath()}> is true, "
+            f'but {Tokens.newtonCollisionContactMatching} is "{Tokens.disabled}". '
+            f'Contact reports require {Tokens.newtonCollisionContactMatching} to be "{Tokens.latest}" or "{Tokens.sticky}".',
         )
     ]
 

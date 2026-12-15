@@ -9,6 +9,7 @@ from types import MappingProxyType
 
 from pxr import Sdf, Tf, Usd, UsdPhysics
 
+from .._impl import ArticulationRootAPI, MimicAPI, Tokens
 from ._registration import Finding, TimeRange, UsdValidation, native_prim_task, register_prim_validator, validator_name
 
 MIMIC_JOINT_VALIDATOR = validator_name("MimicJointValidator")
@@ -19,7 +20,7 @@ _SINGLE_DOF_JOINT_TYPES = (UsdPhysics.ObjectType.RevoluteJoint, UsdPhysics.Objec
 
 
 def _adds_mobility(prim: Usd.Prim) -> bool:
-    return prim.HasAPI("NewtonArticulationRootAPI") and bool(prim.GetAttribute("newton:jointsAddMobility").Get())
+    return prim.HasAPI(Tokens.NewtonArticulationRootAPI) and bool(ArticulationRootAPI(prim).GetJointsAddMobilityAttr().Get())
 
 
 # The stacked joints of each stage, with the listener that forgets them when the stage changes. Validators check each
@@ -83,7 +84,7 @@ def _is_mimic_disabled(prim: Usd.Prim) -> bool:
 
     A blocked value counts as enabled, since Newton reads it as the fallback value.
     """
-    attr = prim.GetAttribute("newton:mimicEnabled")
+    attr = MimicAPI(prim).GetMimicEnabledAttr()
     samples = attr.GetTimeSamples()
     values = [attr.Get(time) for time in samples]
     if not samples or attr.GetResolveInfo(Usd.TimeCode.Default()).GetSource() == Usd.ResolveInfoSourceDefault:
@@ -95,15 +96,16 @@ def _is_mimic_disabled(prim: Usd.Prim) -> bool:
 # timeline, so the check reads every time sample regardless of the time range. Marking it time dependent would repeat
 # its findings for each time code being validated.
 def check_mimic_joint(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
-    if not prim.HasAPI("NewtonMimicAPI") or _is_mimic_disabled(prim):
+    if not prim.HasAPI(Tokens.NewtonMimicAPI) or _is_mimic_disabled(prim):
         return []
     findings = []
     # Classified by prim type, as Newton does, so a generic joint locked to a single axis is still reported
     single_dof = prim.IsA(UsdPhysics.RevoluteJoint) or prim.IsA(UsdPhysics.PrismaticJoint)
     if not single_dof:
         message = (
-            f"NewtonMimicAPI on <{prim.GetPath()}> is applied to a {prim.GetTypeName()}, which is not a single-DOF joint. "
-            "Its behavior is undefined, so it should only be applied to a PhysicsRevoluteJoint or PhysicsPrismaticJoint."
+            f"{Tokens.NewtonMimicAPI} on <{prim.GetPath()}> is applied to a {prim.GetTypeName()}, which is not a single-DOF joint. "
+            f"Its behavior is undefined, so it should only be applied to a {Usd.SchemaRegistry.GetSchemaTypeName(UsdPhysics.RevoluteJoint)} "
+            f"or {Usd.SchemaRegistry.GetSchemaTypeName(UsdPhysics.PrismaticJoint)}."
         )
         findings.append(Finding("MimicJointNotSingleDOF", prim, message, UsdValidation.ValidationErrorType.Warn))
     findings += _check_leader(prim)
@@ -113,20 +115,23 @@ def check_mimic_joint(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
 
 
 def _check_leader(prim: Usd.Prim) -> list[Finding]:
-    rel = prim.GetRelationship("newton:mimicJoint")
+    rel = MimicAPI(prim).GetMimicJointRel()
     targets = rel.GetForwardedTargets()
     if len(targets) != 1:
         return [
-            Finding("MimicJointTargetCount", rel, f"newton:mimicJoint on <{prim.GetPath()}> has {len(targets)} targets, but must have exactly 1.")
+            Finding(
+                "MimicJointTargetCount", rel, f"{Tokens.newtonMimicJoint} on <{prim.GetPath()}> has {len(targets)} targets, but must have exactly 1."
+            )
         ]
 
     leader = prim.GetStage().GetPrimAtPath(targets[0])
-    if targets[0] == prim.GetPath() or not leader or not leader.IsA("PhysicsJoint"):
+    if targets[0] == prim.GetPath() or not leader or not leader.IsA(UsdPhysics.Joint):
         return [
             Finding(
                 "MimicJointInvalidTarget",
                 rel,
-                f"newton:mimicJoint on <{prim.GetPath()}> targets <{targets[0]}>, which is not another PhysicsJoint.",
+                f"{Tokens.newtonMimicJoint} on <{prim.GetPath()}> targets <{targets[0]}>, "
+                f"which is not another {Usd.SchemaRegistry.GetSchemaTypeName(UsdPhysics.Joint)}.",
             )
         ]
 
@@ -135,7 +140,7 @@ def _check_leader(prim: Usd.Prim) -> list[Finding]:
             Finding(
                 "MimicJointTypeMismatch",
                 rel,
-                f"newton:mimicJoint on <{prim.GetPath()}> targets a {leader.GetTypeName()} <{leader.GetPath()}>, "
+                f"{Tokens.newtonMimicJoint} on <{prim.GetPath()}> targets a {leader.GetTypeName()} <{leader.GetPath()}>, "
                 f"but the follower is a {prim.GetTypeName()}. The leader and follower must be the same joint type.",
             )
         ]
@@ -153,17 +158,17 @@ def _check_stacked(prim: Usd.Prim) -> list[Finding]:
     findings = []
     if prim.GetPath() in stacked:
         message = (
-            f"NewtonMimicAPI on <{prim.GetPath()}> is applied to a stacked joint, which connects the same pair of bodies "
-            f"as another single-DOF joint of <{stacked[prim.GetPath()]}>, whose newton:jointsAddMobility is true. "
+            f"{Tokens.NewtonMimicAPI} on <{prim.GetPath()}> is applied to a stacked joint, which connects the same pair of bodies "
+            f"as another single-DOF joint of <{stacked[prim.GetPath()]}>, whose {Tokens.newtonJointsAddMobility} is true. "
             f"{_MERGED_STACKED_JOINTS}"
         )
         findings.append(Finding("MimicJointStackedFollower", prim, message, UsdValidation.ValidationErrorType.Warn))
-    rel = prim.GetRelationship("newton:mimicJoint")
+    rel = MimicAPI(prim).GetMimicJointRel()
     targets = rel.GetForwardedTargets()
     if len(targets) == 1 and targets[0] != prim.GetPath() and targets[0] in stacked:
         message = (
-            f"newton:mimicJoint on <{prim.GetPath()}> targets <{targets[0]}>, a stacked joint, which connects the same "
-            f"pair of bodies as another single-DOF joint of <{stacked[targets[0]]}>, whose newton:jointsAddMobility is "
+            f"{Tokens.newtonMimicJoint} on <{prim.GetPath()}> targets <{targets[0]}>, a stacked joint, which connects the same "
+            f"pair of bodies as another single-DOF joint of <{stacked[targets[0]]}>, whose {Tokens.newtonJointsAddMobility} is "
             f"true. {_MERGED_STACKED_JOINTS}"
         )
         findings.append(Finding("MimicJointStackedLeader", rel, message, UsdValidation.ValidationErrorType.Warn))

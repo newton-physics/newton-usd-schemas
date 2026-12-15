@@ -4,9 +4,9 @@
 import math
 import unittest
 
-from pxr import Plug, Usd, UsdGeom, Vt
+from pxr import Plug, Usd, UsdGeom, UsdPhysics, Vt
 
-import newton_usd_schemas  # noqa: F401
+from newton_usd_schemas import MassAPI, Tokens
 
 USD_HAS_LIMITS = Usd.GetVersion() >= (0, 25, 11)
 
@@ -21,58 +21,57 @@ class TestNewtonMassAPI(unittest.TestCase):
         plug_type = Plug.Registry().FindTypeByName("NewtonMassAPI")
         self.assertEqual(plug_type.typeName, "NewtonMassAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonMassAPI")
-        self.assertEqual(schema_type, "NewtonMassAPI")
+        self.assertEqual(schema_type, Tokens.NewtonMassAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.shape_prim.HasAPI("PhysicsMassAPI"))
-        self.assertFalse(self.shape_prim.HasAPI("NewtonMassAPI"))
-        self.shape_prim.ApplyAPI("NewtonMassAPI")
-        self.assertTrue(self.shape_prim.HasAPI("PhysicsMassAPI"))
-        self.assertTrue(self.shape_prim.HasAPI("NewtonMassAPI"))
+        self.assertFalse(self.shape_prim.HasAPI(UsdPhysics.MassAPI))
+        self.assertFalse(self.shape_prim.HasAPI(Tokens.NewtonMassAPI))
+        mass = MassAPI.Apply(self.shape_prim)
+        self.assertTrue(mass)
+        self.assertTrue(self.shape_prim.HasAPI(UsdPhysics.MassAPI))
+        self.assertTrue(self.shape_prim.HasAPI(Tokens.NewtonMassAPI))
 
-        self.assertTrue(self.shape_prim.HasAttribute("physics:mass"))  # from PhysicsMassAPI
-        self.assertTrue(self.shape_prim.HasAttribute("physics:density"))  # from PhysicsMassAPI
-        self.assertTrue(self.shape_prim.HasAttribute("physics:centerOfMass"))  # from PhysicsMassAPI
-        self.assertTrue(self.shape_prim.HasAttribute("physics:diagonalInertia"))  # from PhysicsMassAPI
-        self.assertTrue(self.shape_prim.HasAttribute("physics:principalAxes"))  # from PhysicsMassAPI
-        self.assertTrue(self.shape_prim.HasAttribute("newton:massModel"))  # from NewtonMassAPI
-        self.assertTrue(self.shape_prim.HasAttribute("newton:shellThickness"))  # from NewtonMassAPI
-        self.assertTrue(self.shape_prim.HasAttribute("newton:inertia"))  # from NewtonMassAPI
+        self.assertTrue(UsdPhysics.MassAPI(self.shape_prim).GetMassAttr())
+        self.assertTrue(UsdPhysics.MassAPI(self.shape_prim).GetDensityAttr())
+        self.assertTrue(UsdPhysics.MassAPI(self.shape_prim).GetCenterOfMassAttr())
+        self.assertTrue(UsdPhysics.MassAPI(self.shape_prim).GetDiagonalInertiaAttr())
+        self.assertTrue(UsdPhysics.MassAPI(self.shape_prim).GetPrincipalAxesAttr())
+        self.assertTrue(mass.GetMassModelAttr())
+        self.assertTrue(mass.GetShellThicknessAttr())
+        self.assertTrue(mass.GetInertiaAttr())
 
         # Also applies to Xform (body prim)
-        self.body_prim.ApplyAPI("NewtonMassAPI")
-        self.assertTrue(self.body_prim.HasAPI("PhysicsMassAPI"))
-        self.assertTrue(self.body_prim.HasAPI("NewtonMassAPI"))
+        self.assertTrue(MassAPI.Apply(self.body_prim))
+        self.assertTrue(self.body_prim.HasAPI(UsdPhysics.MassAPI))
+        self.assertTrue(self.body_prim.HasAPI(Tokens.NewtonMassAPI))
 
     def test_api_limitations(self):
-        scope = self.stage.DefinePrim("/Scope", "Scope")
-        self.assertFalse(scope.CanApplyAPI("NewtonMassAPI"))
+        scope = UsdGeom.Scope.Define(self.stage, "/Scope").GetPrim()
+        self.assertFalse(MassAPI.CanApply(scope))
 
     def test_mass_model(self):
-        self.assertFalse(self.shape_prim.HasAttribute("newton:massModel"))
+        self.assertFalse(MassAPI(self.shape_prim).GetMassModelAttr())
 
-        self.shape_prim.ApplyAPI("NewtonMassAPI")
-        attr = self.shape_prim.GetAttribute("newton:massModel")
-        self.assertIsNotNone(attr)
+        attr = MassAPI.Apply(self.shape_prim).GetMassModelAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "solid")
+        self.assertEqual(attr.Get(), Tokens.solid)
 
         allowed = attr.GetMetadata("allowedTokens")
-        self.assertIn("solid", allowed)
-        self.assertIn("shell", allowed)
+        self.assertIn(Tokens.solid, allowed)
+        self.assertIn(Tokens.shell, allowed)
         self.assertEqual(len(allowed), 2)
 
-        success = attr.Set("shell")
+        success = attr.Set(Tokens.shell)
         self.assertTrue(success)
         self.assertTrue(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "shell")
+        self.assertEqual(attr.Get(), Tokens.shell)
 
     def test_shell_thickness(self):
-        self.assertFalse(self.shape_prim.HasAttribute("newton:shellThickness"))
+        self.assertFalse(MassAPI(self.shape_prim).GetShellThicknessAttr())
 
-        self.shape_prim.ApplyAPI("NewtonMassAPI")
-        attr = self.shape_prim.GetAttribute("newton:shellThickness")
-        self.assertIsNotNone(attr)
+        attr = MassAPI.Apply(self.shape_prim).GetShellThicknessAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -math.inf)
 
@@ -88,11 +87,10 @@ class TestNewtonMassAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_inertia(self):
-        self.assertFalse(self.body_prim.HasAttribute("newton:inertia"))
+        self.assertFalse(MassAPI(self.body_prim).GetInertiaAttr())
 
-        self.body_prim.ApplyAPI("NewtonMassAPI")
-        attr = self.body_prim.GetAttribute("newton:inertia")
-        self.assertIsNotNone(attr)
+        attr = MassAPI.Apply(self.body_prim).GetInertiaAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(len(attr.Get()), 0)
         self.assertEqual(attr.GetTypeName(), "double[]")

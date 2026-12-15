@@ -4,9 +4,9 @@
 import math
 import unittest
 
-from pxr import Plug, Usd, UsdShade
+from pxr import Plug, Usd, UsdGeom, UsdPhysics, UsdShade
 
-import newton_usd_schemas  # noqa: F401
+from newton_usd_schemas import CurvesDeformableMaterialAPI, Tokens
 
 USD_HAS_LIMITS = Usd.GetVersion() >= (0, 25, 11)
 
@@ -20,33 +20,33 @@ class TestNewtonCurvesDeformableMaterialAPI(unittest.TestCase):
         plug_type = Plug.Registry().FindTypeByName("NewtonCurvesDeformableMaterialAPI")
         self.assertEqual(plug_type.typeName, "NewtonCurvesDeformableMaterialAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonCurvesDeformableMaterialAPI")
-        self.assertEqual(schema_type, "NewtonCurvesDeformableMaterialAPI")
+        self.assertEqual(schema_type, Tokens.NewtonCurvesDeformableMaterialAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.material.HasAPI("NewtonCurvesDeformableMaterialAPI"))
-        self.material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
-        self.assertTrue(self.material.HasAPI("PhysicsMaterialAPI"))
-        self.assertTrue(self.material.HasAPI("NewtonCurvesDeformableMaterialAPI"))
+        self.assertFalse(self.material.HasAPI(Tokens.NewtonCurvesDeformableMaterialAPI))
+        material = CurvesDeformableMaterialAPI.Apply(self.material)
+        self.assertTrue(material)
+        self.assertTrue(self.material.HasAPI(UsdPhysics.MaterialAPI))
+        self.assertTrue(self.material.HasAPI(Tokens.NewtonCurvesDeformableMaterialAPI))
 
-        for name in (
-            "newton:curvesStretchDamping",
-            "newton:curvesShearDamping",
-            "newton:curvesBendDamping",
-            "newton:curvesTwistDamping",
+        for attr in (
+            material.GetCurvesStretchDampingAttr(),
+            material.GetCurvesShearDampingAttr(),
+            material.GetCurvesBendDampingAttr(),
+            material.GetCurvesTwistDampingAttr(),
         ):
-            self.assertTrue(self.material.HasAttribute(name), name)
+            self.assertTrue(attr, attr.GetName())
 
     def test_api_limitations(self):
-        prim = self.stage.DefinePrim("/NotMaterial", "Xform")
-        self.assertFalse(prim.CanApplyAPI("NewtonCurvesDeformableMaterialAPI"))
-        self.assertTrue(self.material.CanApplyAPI("NewtonCurvesDeformableMaterialAPI"))
+        prim = UsdGeom.Xform.Define(self.stage, "/NotMaterial").GetPrim()
+        self.assertFalse(CurvesDeformableMaterialAPI.CanApply(prim))
+        self.assertTrue(CurvesDeformableMaterialAPI.CanApply(self.material))
 
     def test_curves_stretch_damping(self):
-        self.assertFalse(self.material.HasAttribute("newton:curvesStretchDamping"))
+        self.assertFalse(CurvesDeformableMaterialAPI(self.material).GetCurvesStretchDampingAttr())
 
-        self.material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
-        attr = self.material.GetAttribute("newton:curvesStretchDamping")
-        self.assertIsNotNone(attr)
+        attr = CurvesDeformableMaterialAPI.Apply(self.material).GetCurvesStretchDampingAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -math.inf)
 
@@ -62,11 +62,10 @@ class TestNewtonCurvesDeformableMaterialAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_curves_shear_damping(self):
-        self.assertFalse(self.material.HasAttribute("newton:curvesShearDamping"))
+        self.assertFalse(CurvesDeformableMaterialAPI(self.material).GetCurvesShearDampingAttr())
 
-        self.material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
-        attr = self.material.GetAttribute("newton:curvesShearDamping")
-        self.assertIsNotNone(attr)
+        attr = CurvesDeformableMaterialAPI.Apply(self.material).GetCurvesShearDampingAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -math.inf)
 
@@ -82,11 +81,10 @@ class TestNewtonCurvesDeformableMaterialAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_curves_bend_damping(self):
-        self.assertFalse(self.material.HasAttribute("newton:curvesBendDamping"))
+        self.assertFalse(CurvesDeformableMaterialAPI(self.material).GetCurvesBendDampingAttr())
 
-        self.material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
-        attr = self.material.GetAttribute("newton:curvesBendDamping")
-        self.assertIsNotNone(attr)
+        attr = CurvesDeformableMaterialAPI.Apply(self.material).GetCurvesBendDampingAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -math.inf)
 
@@ -102,11 +100,10 @@ class TestNewtonCurvesDeformableMaterialAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_curves_twist_damping(self):
-        self.assertFalse(self.material.HasAttribute("newton:curvesTwistDamping"))
+        self.assertFalse(CurvesDeformableMaterialAPI(self.material).GetCurvesTwistDampingAttr())
 
-        self.material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
-        attr = self.material.GetAttribute("newton:curvesTwistDamping")
-        self.assertIsNotNone(attr)
+        attr = CurvesDeformableMaterialAPI.Apply(self.material).GetCurvesTwistDampingAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -math.inf)
 

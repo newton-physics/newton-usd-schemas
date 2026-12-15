@@ -9,7 +9,7 @@ from unittest import mock
 from pxr import Sdf, Usd, UsdPhysics
 from validator_test_case import SUPPORTS_PYTHON_FIXERS, SUPPORTS_PYTHON_VALIDATORS, ValidatorTestCase
 
-from newton_usd_schemas import validators
+from newton_usd_schemas import MimicAPI, Tokens, validators
 from newton_usd_schemas.validators import _migration
 from newton_usd_schemas.validators._migration import RENAMED_API_SCHEMAS, authored_api_schemas, rename_api_schema
 
@@ -20,9 +20,9 @@ ERROR = "RenamedAPISchema"
 
 # Hypothetical renames, so the behavior tests do not depend on the schemas that have actually been renamed
 OLD = "NewtonLegacyMimicAPI"
-NEW = "NewtonMimicAPI"
-DEPRECATED = "NewtonMaxEffortClampingAPI"
-REPLACEMENT = "NewtonEffortSpeedClampingAPI"
+NEW = Tokens.NewtonMimicAPI
+DEPRECATED = Tokens.NewtonMaxEffortClampingAPI
+REPLACEMENT = Tokens.NewtonEffortSpeedClampingAPI
 
 
 def patch_renames(test: unittest.TestCase, renames: dict[str, str]) -> None:
@@ -50,9 +50,9 @@ class TestAuthoredAPISchemas(unittest.TestCase):
     def test_excludes_built_in_schemas(self):
         stage = Usd.Stage.CreateInMemory()
         prim = stage.DefinePrim("/Actuator")
-        apply_schemas(prim, "NewtonMaxEffortClampingAPI")
-        self.assertIn("NewtonActuatorClampingBaseAPI", prim.GetAppliedSchemas())
-        self.assertEqual(authored_api_schemas(prim), ["NewtonMaxEffortClampingAPI"])
+        apply_schemas(prim, Tokens.NewtonMaxEffortClampingAPI)
+        self.assertIn(Tokens.NewtonActuatorClampingBaseAPI, prim.GetAppliedSchemas())
+        self.assertEqual(authored_api_schemas(prim), [Tokens.NewtonMaxEffortClampingAPI])
 
     def test_composes_layers(self):
         weak = Sdf.Layer.CreateAnonymous(".usda")
@@ -60,9 +60,9 @@ class TestAuthoredAPISchemas(unittest.TestCase):
         root.subLayerPaths.append(weak.identifier)
         stage = Usd.Stage.Open(root)
         with Usd.EditContext(stage, Usd.EditTarget(weak)):
-            apply_schemas(stage.DefinePrim("/Joint"), OLD, "NewtonCollisionAPI")
+            apply_schemas(stage.DefinePrim("/Joint"), OLD, Tokens.NewtonCollisionAPI)
         prim = stage.GetPrimAtPath("/Joint")
-        prim.SetMetadata("apiSchemas", Sdf.TokenListOp.Create(deletedItems=["NewtonCollisionAPI"]))
+        prim.SetMetadata("apiSchemas", Sdf.TokenListOp.Create(deletedItems=[Tokens.NewtonCollisionAPI]))
         self.assertEqual(authored_api_schemas(prim), [OLD])
 
 
@@ -74,24 +74,24 @@ class TestRenameAPISchema(unittest.TestCase):
         self.prim = UsdPhysics.RevoluteJoint.Define(self.stage, "/Joint").GetPrim()
 
     def test_keeps_position(self):
-        apply_schemas(self.prim, "NewtonCollisionAPI", OLD, "NewtonActuatorDelayAPI")
+        apply_schemas(self.prim, Tokens.NewtonCollisionAPI, OLD, Tokens.NewtonActuatorDelayAPI)
         self.assertTrue(rename_api_schema(self.prim, OLD, NEW, self.stage.GetEditTarget()))
-        self.assertEqual(authored_api_schemas(self.prim), ["NewtonCollisionAPI", NEW, "NewtonActuatorDelayAPI"])
+        self.assertEqual(authored_api_schemas(self.prim), [Tokens.NewtonCollisionAPI, NEW, Tokens.NewtonActuatorDelayAPI])
         self.assertTrue(self.prim.HasAPI(NEW))
 
     def test_explicit_list(self):
-        self.prim.SetMetadata("apiSchemas", Sdf.TokenListOp.CreateExplicit([OLD, "NewtonCollisionAPI"]))
+        self.prim.SetMetadata("apiSchemas", Sdf.TokenListOp.CreateExplicit([OLD, Tokens.NewtonCollisionAPI]))
         rename_api_schema(self.prim, OLD, NEW, self.stage.GetEditTarget())
         list_op = self.prim.GetPrimStack()[0].GetInfo("apiSchemas")
         self.assertTrue(list_op.isExplicit)
-        self.assertEqual(list(list_op.explicitItems), [NEW, "NewtonCollisionAPI"])
+        self.assertEqual(list(list_op.explicitItems), [NEW, Tokens.NewtonCollisionAPI])
 
     def test_legacy_added_items(self):
         list_op = Sdf.TokenListOp()
-        list_op.addedItems = [OLD, "NewtonCollisionAPI"]
+        list_op.addedItems = [OLD, Tokens.NewtonCollisionAPI]
         self.prim.SetMetadata("apiSchemas", list_op)
         self.assertTrue(rename_api_schema(self.prim, OLD, NEW, self.stage.GetEditTarget()))
-        self.assertEqual(list(self.prim.GetPrimStack()[0].GetInfo("apiSchemas").addedItems), [NEW, "NewtonCollisionAPI"])
+        self.assertEqual(list(self.prim.GetPrimStack()[0].GetInfo("apiSchemas").addedItems), [NEW, Tokens.NewtonCollisionAPI])
         self.assertTrue(self.prim.HasAPI(NEW))
 
     def test_old_schema_from_an_internal_reference(self):
@@ -157,7 +157,7 @@ class TestRenamedAPISchemasValidator(ValidatorTestCase):
         self.prim = UsdPhysics.RevoluteJoint.Define(self.stage, "/Joint").GetPrim()
 
     def test_new_schema(self):
-        apply_schemas(self.prim, NEW)
+        MimicAPI.Apply(self.prim)
         self.assertEqual(self.validate(self.prim), [])
 
     def test_removed_schema(self):
@@ -175,8 +175,8 @@ class TestRenamedAPISchemasValidator(ValidatorTestCase):
         self.assertEqual(self.validate_severities(self.prim), [(ERROR, "Error"), (ERROR, "Warn")])
 
     def test_built_in_schema_is_not_reported(self):
-        patch_renames(self, {"NewtonActuatorClampingBaseAPI": NEW})
-        apply_schemas(self.prim, "NewtonMaxEffortClampingAPI")
+        patch_renames(self, {Tokens.NewtonActuatorClampingBaseAPI: NEW})
+        apply_schemas(self.prim, Tokens.NewtonMaxEffortClampingAPI)
         self.assertEqual(self.validate(self.prim), [])
 
     def test_schema_deleted_by_a_stronger_layer_is_not_reported(self):

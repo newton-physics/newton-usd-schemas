@@ -4,9 +4,9 @@
 import math
 import unittest
 
-from pxr import Plug, Usd, UsdPhysics, UsdShade
+from pxr import Plug, Usd, UsdGeom, UsdPhysics, UsdShade
 
-import newton_usd_schemas  # noqa: F401
+from newton_usd_schemas import MaterialAPI, Tokens
 
 USD_HAS_LIMITS = Usd.GetVersion() >= (0, 25, 11)
 
@@ -20,32 +20,32 @@ class TestNewtonMaterialAPI(unittest.TestCase):
         plug_type = Plug.Registry().FindTypeByName("NewtonMaterialAPI")
         self.assertEqual(plug_type.typeName, "NewtonMaterialAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonMaterialAPI")
-        self.assertEqual(schema_type, "NewtonMaterialAPI")
+        self.assertEqual(schema_type, Tokens.NewtonMaterialAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.material.HasAPI("PhysicsMaterialAPI"))
-        self.assertFalse(self.material.HasAPI("NewtonMaterialAPI"))
-        self.material.ApplyAPI("NewtonMaterialAPI")
-        self.assertTrue(self.material.HasAPI("PhysicsMaterialAPI"))
-        self.assertTrue(self.material.HasAPI("NewtonMaterialAPI"))
+        self.assertFalse(self.material.HasAPI(UsdPhysics.MaterialAPI))
+        self.assertFalse(self.material.HasAPI(Tokens.NewtonMaterialAPI))
+        material = MaterialAPI.Apply(self.material)
+        self.assertTrue(material)
+        self.assertTrue(self.material.HasAPI(UsdPhysics.MaterialAPI))
+        self.assertTrue(self.material.HasAPI(Tokens.NewtonMaterialAPI))
 
-        self.assertTrue(self.material.HasAttribute("physics:dynamicFriction"))  # from PhysicsMaterialAPI
-        self.assertTrue(self.material.HasAttribute("newton:torsionalFriction"))  # from NewtonMaterialAPI
-        self.assertTrue(self.material.HasAttribute("newton:contactStiffness"))  # from NewtonMaterialAPI
-        self.assertTrue(self.material.HasAttribute("newton:contactDamping"))  # from NewtonMaterialAPI
-        self.assertTrue(self.material.HasAttribute("newton:contactFrictionGain"))  # from NewtonMaterialAPI
-        self.assertTrue(self.material.HasAttribute("newton:contactAdhesion"))  # from NewtonMaterialAPI
+        self.assertTrue(UsdPhysics.MaterialAPI(self.material).GetDynamicFrictionAttr())
+        self.assertTrue(material.GetTorsionalFrictionAttr())
+        self.assertTrue(material.GetContactStiffnessAttr())
+        self.assertTrue(material.GetContactDampingAttr())
+        self.assertTrue(material.GetContactFrictionGainAttr())
+        self.assertTrue(material.GetContactAdhesionAttr())
 
     def test_api_limitations(self):
-        prim: Usd.Prim = self.stage.DefinePrim("/NotMaterial", "Xform")
-        self.assertFalse(prim.CanApplyAPI("NewtonMaterialAPI"))
+        prim: Usd.Prim = UsdGeom.Xform.Define(self.stage, "/NotMaterial").GetPrim()
+        self.assertFalse(MaterialAPI.CanApply(prim))
 
     def test_torsional_friction(self):
-        self.assertFalse(self.material.HasAttribute("newton:torsionalFriction"))
+        self.assertFalse(MaterialAPI(self.material).GetTorsionalFrictionAttr())
 
-        self.material.ApplyAPI("NewtonMaterialAPI")
-        attr = self.material.GetAttribute("newton:torsionalFriction")
-        self.assertIsNotNone(attr)
+        attr = MaterialAPI.Apply(self.material).GetTorsionalFrictionAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.005)
 
@@ -61,11 +61,10 @@ class TestNewtonMaterialAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_rolling_friction(self):
-        self.assertFalse(self.material.HasAttribute("newton:rollingFriction"))
+        self.assertFalse(MaterialAPI(self.material).GetRollingFrictionAttr())
 
-        self.material.ApplyAPI("NewtonMaterialAPI")
-        attr = self.material.GetAttribute("newton:rollingFriction")
-        self.assertIsNotNone(attr)
+        attr = MaterialAPI.Apply(self.material).GetRollingFrictionAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0001)
 
@@ -81,11 +80,10 @@ class TestNewtonMaterialAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_contact_stiffness(self):
-        self.assertFalse(self.material.HasAttribute("newton:contactStiffness"))
+        self.assertFalse(MaterialAPI(self.material).GetContactStiffnessAttr())
 
-        self.material.ApplyAPI("NewtonMaterialAPI")
-        attr = self.material.GetAttribute("newton:contactStiffness")
-        self.assertIsNotNone(attr)
+        attr = MaterialAPI.Apply(self.material).GetContactStiffnessAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -math.inf)
 
@@ -101,11 +99,10 @@ class TestNewtonMaterialAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_contact_damping(self):
-        self.assertFalse(self.material.HasAttribute("newton:contactDamping"))
+        self.assertFalse(MaterialAPI(self.material).GetContactDampingAttr())
 
-        self.material.ApplyAPI("NewtonMaterialAPI")
-        attr = self.material.GetAttribute("newton:contactDamping")
-        self.assertIsNotNone(attr)
+        attr = MaterialAPI.Apply(self.material).GetContactDampingAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -math.inf)
 
@@ -121,11 +118,10 @@ class TestNewtonMaterialAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_contact_friction_stiffness(self):
-        self.assertFalse(self.material.HasAttribute("newton:contactFrictionGain"))
+        self.assertFalse(MaterialAPI(self.material).GetContactFrictionGainAttr())
 
-        self.material.ApplyAPI("NewtonMaterialAPI")
-        attr = self.material.GetAttribute("newton:contactFrictionGain")
-        self.assertIsNotNone(attr)
+        attr = MaterialAPI.Apply(self.material).GetContactFrictionGainAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -math.inf)
 
@@ -141,11 +137,10 @@ class TestNewtonMaterialAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_contact_adhesion(self):
-        self.assertFalse(self.material.HasAttribute("newton:contactAdhesion"))
+        self.assertFalse(MaterialAPI(self.material).GetContactAdhesionAttr())
 
-        self.material.ApplyAPI("NewtonMaterialAPI")
-        attr = self.material.GetAttribute("newton:contactAdhesion")
-        self.assertIsNotNone(attr)
+        attr = MaterialAPI.Apply(self.material).GetContactAdhesionAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -math.inf)
 

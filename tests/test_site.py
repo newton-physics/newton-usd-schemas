@@ -3,9 +3,9 @@
 
 import unittest
 
-from pxr import Plug, Usd, UsdGeom
+from pxr import Plug, Usd, UsdGeom, UsdPhysics
 
-import newton_usd_schemas  # noqa: F401
+from newton_usd_schemas import SiteAPI, Tokens
 
 
 class TestNewtonSiteAPI(unittest.TestCase):
@@ -17,44 +17,44 @@ class TestNewtonSiteAPI(unittest.TestCase):
         plug_type = Plug.Registry().FindTypeByName("NewtonSiteAPI")
         self.assertEqual(plug_type.typeName, "NewtonSiteAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonSiteAPI")
-        self.assertEqual(schema_type, "NewtonSiteAPI")
+        self.assertEqual(schema_type, Tokens.NewtonSiteAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.prim.HasAPI("NewtonSiteAPI"))
-        self.prim.ApplyAPI("NewtonSiteAPI")
-        self.assertTrue(self.prim.HasAPI("NewtonSiteAPI"))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonSiteAPI))
+        self.assertTrue(SiteAPI.Apply(self.prim))
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonSiteAPI))
 
     def test_presence_only(self):
-        self.prim.ApplyAPI("NewtonSiteAPI")
+        SiteAPI.Apply(self.prim)
         site_attrs = [a for a in self.prim.GetAttributes() if a.GetName().startswith("newton:")]
         self.assertEqual(len(site_attrs), 0)
 
     def test_does_not_inherit_collision(self):
-        self.prim.ApplyAPI("NewtonSiteAPI")
-        self.assertFalse(self.prim.HasAPI("PhysicsCollisionAPI"))
-        self.assertFalse(self.prim.HasAPI("NewtonCollisionAPI"))
+        SiteAPI.Apply(self.prim)
+        self.assertFalse(self.prim.HasAPI(UsdPhysics.CollisionAPI))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonCollisionAPI))
 
     def test_api_limitations(self):
         xform: Usd.Prim = UsdGeom.Xform.Define(self.stage, "/InvalidType").GetPrim()
-        self.assertFalse(xform.CanApplyAPI("NewtonSiteAPI"))
+        self.assertFalse(SiteAPI.CanApply(xform))
 
     def test_applies_to_various_gprims(self):
         cube = UsdGeom.Cube.Define(self.stage, "/Cube").GetPrim()
-        self.assertTrue(cube.CanApplyAPI("NewtonSiteAPI"))
-        cube.ApplyAPI("NewtonSiteAPI")
-        self.assertTrue(cube.HasAPI("NewtonSiteAPI"))
+        self.assertTrue(SiteAPI.CanApply(cube))
+        self.assertTrue(SiteAPI.Apply(cube))
+        self.assertTrue(cube.HasAPI(Tokens.NewtonSiteAPI))
 
         mesh = UsdGeom.Mesh.Define(self.stage, "/Mesh").GetPrim()
-        self.assertTrue(mesh.CanApplyAPI("NewtonSiteAPI"))
+        self.assertTrue(SiteAPI.CanApply(mesh))
 
         capsule = UsdGeom.Capsule.Define(self.stage, "/Capsule").GetPrim()
-        self.assertTrue(capsule.CanApplyAPI("NewtonSiteAPI"))
+        self.assertTrue(SiteAPI.CanApply(capsule))
 
     def test_removal(self):
-        self.prim.ApplyAPI("NewtonSiteAPI")
-        self.assertTrue(self.prim.HasAPI("NewtonSiteAPI"))
-        self.prim.RemoveAPI("NewtonSiteAPI")
-        self.assertFalse(self.prim.HasAPI("NewtonSiteAPI"))
+        SiteAPI.Apply(self.prim)
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonSiteAPI))
+        self.prim.RemoveAPI(Tokens.NewtonSiteAPI)
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonSiteAPI))
 
 
 if __name__ == "__main__":

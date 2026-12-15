@@ -7,7 +7,7 @@ import unittest
 from pxr import UsdGeom, Vt
 from validator_test_case import SUPPORTS_PYTHON_VALIDATORS, ValidatorTestCase
 
-from newton_usd_schemas import validators
+from newton_usd_schemas import MassAPI, Tokens, validators
 from newton_usd_schemas.validators._inertia import principal_moments
 
 if SUPPORTS_PYTHON_VALIDATORS:
@@ -24,8 +24,7 @@ class TestInertiaValidator(ValidatorTestCase):
     def setUp(self):
         super().setUp()
         self.prim = UsdGeom.Xform.Define(self.stage, "/Body").GetPrim()
-        self.prim.ApplyAPI("NewtonMassAPI")
-        self.attr = self.prim.GetAttribute("newton:inertia")
+        self.attr = MassAPI.Apply(self.prim).GetInertiaAttr()
 
     def check(self, inertia, expected):
         self.attr.Set(Vt.DoubleArray(inertia))
@@ -97,7 +96,7 @@ class TestInertiaValidator(ValidatorTestCase):
         (finding,) = self.validator.Validate(self.prim)
         self.assertEqual(finding.GetType(), UsdValidation.ValidationErrorType.Error)
         self.assertEqual(finding.GetFixersByErrorName(), [])
-        for text in ["newton:inertia", "/Body", "triangle inequality"]:
+        for text in [Tokens.newtonInertia, "/Body", "triangle inequality"]:
             self.assertIn(text, finding.GetMessage())
 
     def test_time_samples(self):
@@ -115,8 +114,7 @@ class TestInertiaValidator(ValidatorTestCase):
     def test_requires_api(self):
         """Ignore a tensor on a prim without NewtonMassAPI."""
         prim = UsdGeom.Xform.Define(self.stage, "/Other").GetPrim()
-        attr = prim.CreateAttribute("newton:inertia", self.attr.GetTypeName())
-        attr.Set(Vt.DoubleArray([-1.0] * 6))
+        MassAPI(prim).CreateInertiaAttr(Vt.DoubleArray([-1.0] * 6))
         self.assertEqual(self.validate(prim), [])
 
     def test_selected_by_keywords(self):

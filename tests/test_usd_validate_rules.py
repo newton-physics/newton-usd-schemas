@@ -13,7 +13,22 @@ from unittest import mock
 from pxr import Sdf, Usd, UsdGeom, UsdPhysics, Vt
 from validator_test_case import SUPPORTS_PYTHON_VALIDATORS
 
-import newton_usd_schemas  # noqa: F401
+from newton_usd_schemas import (
+    Actuator,
+    ArticulationRootAPI,
+    CollisionAPI,
+    CollisionPipelineAPI,
+    KaminoSccSceneAPI,
+    KaminoSceneAPI,
+    MassAPI,
+    MeshCollisionAPI,
+    MimicAPI,
+    PointsDeformableSimAPI,
+    SceneAPI,
+    SDFCollisionAPI,
+    SiteAPI,
+    Tokens,
+)
 from newton_usd_schemas.validators import _migration
 
 HAS_USD_VALIDATE = importlib.util.find_spec("usd_validate") is not None
@@ -64,50 +79,45 @@ def author_asset(path: str) -> None:
     stage.SetDefaultPrim(UsdGeom.Xform.Define(stage, "/World").GetPrim())
 
     collider = UsdGeom.Cube.Define(stage, "/World/Collider").GetPrim()
-    collider.ApplyAPI("NewtonSDFCollisionAPI")
-    collider.GetAttribute("newton:sdfMaxResolution").Set(100)
-    collider.GetAttribute("newton:contactGap").Set(-0.01)
+    SDFCollisionAPI.Apply(collider).GetSdfMaxResolutionAttr().Set(100)
+    CollisionAPI(collider).GetContactGapAttr().Set(-0.01)
 
     leader = UsdPhysics.PrismaticJoint.Define(stage, "/World/Leader").GetPrim()
     follower = UsdPhysics.RevoluteJoint.Define(stage, "/World/Follower").GetPrim()
-    follower.ApplyAPI("NewtonMimicAPI")
-    follower.GetRelationship("newton:mimicJoint").SetTargets([leader.GetPath()])
+    MimicAPI.Apply(follower).GetMimicJointRel().SetTargets([leader.GetPath()])
 
     # The base Kamino API is listed first, so its solver default wins over the SCC API's
     scene = UsdPhysics.Scene.Define(stage, "/World/Scene").GetPrim()
-    scene.ApplyAPI("NewtonKaminoSceneAPI")
-    scene.ApplyAPI("NewtonKaminoSccSceneAPI")
+    KaminoSceneAPI.Apply(scene)
+    KaminoSccSceneAPI.Apply(scene)
 
     pipeline = UsdPhysics.Scene.Define(stage, "/World/Pipeline").GetPrim()
-    pipeline.ApplyAPI("NewtonCollisionPipelineAPI")
-    pipeline.GetAttribute("newton:collision:contactReport").Set(True)
+    CollisionPipelineAPI.Apply(pipeline).GetCollisionContactReportAttr().Set(True)
 
-    # Authored through the apiSchemas metadata, as ApplyAPI refuses to apply NewtonJointAPI to a prim that is not a joint
+    # Authored through the apiSchemas metadata, as JointAPI.Apply refuses to apply NewtonJointAPI to a prim that is not a joint
     not_a_joint = UsdGeom.Xform.Define(stage, "/World/NotAJoint").GetPrim()
-    not_a_joint.SetMetadata("apiSchemas", Sdf.TokenListOp.Create(prependedItems=["NewtonJointAPI"]))
+    not_a_joint.SetMetadata("apiSchemas", Sdf.TokenListOp.Create(prependedItems=[Tokens.NewtonJointAPI]))
 
     deterministic = UsdPhysics.Scene.Define(stage, "/World/Deterministic").GetPrim()
-    deterministic.ApplyAPI("NewtonSceneAPI")
-    deterministic.GetAttribute("newton:deterministic").Set("always")
+    SceneAPI.Apply(deterministic).GetDeterministicAttr().Set("always")
 
     deformable = UsdGeom.Points.Define(stage, "/World/Deformable").GetPrim()
-    deformable.ApplyAPI("NewtonPointsDeformableSimAPI")
+    PointsDeformableSimAPI.Apply(deformable)
     deformable.CreateAttribute("physics:masses", Sdf.ValueTypeNames.FloatArray).Set(MASSES)
 
     # The principal moments are 0, 2 and 3, which do not satisfy the triangle inequality
     body = UsdGeom.Xform.Define(stage, "/World/Body").GetPrim()
-    body.ApplyAPI("NewtonMassAPI")
-    body.GetAttribute("newton:inertia").Set(Vt.DoubleArray([2, 2, 1, 0, 1, 1]))
+    MassAPI.Apply(body).GetInertiaAttr().Set(Vt.DoubleArray([2, 2, 1, 0, 1, 1]))
 
     sdf_mesh = UsdGeom.Mesh.Define(stage, "/World/SdfMesh").GetPrim()
-    sdf_mesh.ApplyAPI("NewtonSDFCollisionAPI")
-    sdf_mesh.ApplyAPI("NewtonMeshCollisionAPI")
-    sdf_mesh.GetAttribute("physics:approximation").Set("convexHull")
+    SDFCollisionAPI.Apply(sdf_mesh)
+    MeshCollisionAPI.Apply(sdf_mesh)
+    UsdPhysics.MeshCollisionAPI(sdf_mesh).GetApproximationAttr().Set(UsdPhysics.Tokens.convexHull)
 
     site = UsdGeom.Sphere.Define(stage, "/World/Site").GetPrim()
-    site.ApplyAPI("NewtonSiteAPI")
-    site.ApplyAPI("NewtonCollisionAPI")
-    site.ApplyAPI("NewtonMassAPI")
+    SiteAPI.Apply(site)
+    CollisionAPI.Apply(site)
+    MassAPI.Apply(site)
     stage.Save()
 
 
@@ -127,7 +137,7 @@ class RulesTests:
 
     def apply_api_schema(self, schema: str) -> None:
         stage = Usd.Stage.Open(self.path)
-        prim = stage.DefinePrim("/World/Actuator", "NewtonActuator")
+        prim = Actuator.Define(stage, "/World/Actuator").GetPrim()
         prim.SetMetadata("apiSchemas", Sdf.TokenListOp.Create(prependedItems=[schema]))
         stage.Save()
 
@@ -158,7 +168,7 @@ class RulesTests:
     def test_sdf_max_resolution_issue(self):
         issue = self.issues(self.engine(SdfMaxResolutionChecker))[SdfMaxResolutionChecker]
         self.assertEqual(issue.severity, IssueSeverity.FAILURE)
-        self.assertEqual(issue.at.path, Sdf.Path("/World/Collider.newton:sdfMaxResolution"))
+        self.assertEqual(issue.at.path, Sdf.Path(f"/World/Collider.{Tokens.newtonSdfMaxResolution}"))
         self.assertIn("divisible by 8", issue.message)
         self.assertEqual([suggestion.message for suggestion in issue.suggestions], [SDF_MAX_RESOLUTION_FIXERS[0].description])
 
@@ -176,24 +186,24 @@ class RulesTests:
     def test_collision_pipeline_issue(self):
         (report,) = self.rule_issues(CollisionPipelineChecker)
         self.assertEqual(report.severity, IssueSeverity.FAILURE)
-        self.assertEqual(report.at.path, Sdf.Path("/World/Pipeline.newton:collision:contactReport"))
-        self.assertIn("contactMatching", report.message)
+        self.assertEqual(report.at.path, Sdf.Path(f"/World/Pipeline.{Tokens.newtonCollisionContactReport}"))
+        self.assertIn(Tokens.newtonCollisionContactMatching, report.message)
         self.assertEqual(report.suggestions, ())
 
     def test_zero_capacity_issue(self):
         """Report a collision pipeline capacity of 0 through the generic hard limits rule."""
         stage = Usd.Stage.Open(self.path)
-        stage.GetPrimAtPath("/World/Pipeline").GetAttribute("newton:collision:maxShapePairs").Set(0)
+        CollisionPipelineAPI.Get(stage, "/World/Pipeline").GetCollisionMaxShapePairsAttr().Set(0)
         stage.Save()
         rules = (UsdValidationAttributeHardLimitsChecker, CollisionPipelineChecker)
-        issues = [issue for issue in self.engine(*rules).validate(self.path).issues() if issue.at.path.name == "newton:collision:maxShapePairs"]
+        issues = [issue for issue in self.engine(*rules).validate(self.path).issues() if issue.at.path.name == Tokens.newtonCollisionMaxShapePairs]
         self.assertEqual([issue.rule for issue in issues], [UsdValidationAttributeHardLimitsChecker])
         self.assertEqual(issues[0].severity, IssueSeverity.FAILURE)
 
     def test_mimic_joint_issue(self):
         issue = self.issues(self.engine(MimicJointChecker))[MimicJointChecker]
         self.assertEqual(issue.severity, IssueSeverity.FAILURE)
-        self.assertEqual(issue.at.path, Sdf.Path("/World/Follower.newton:mimicJoint"))
+        self.assertEqual(issue.at.path, Sdf.Path(f"/World/Follower.{Tokens.newtonMimicJoint}"))
         self.assertIn("same joint type", issue.message)
         self.assertEqual(issue.suggestions, ())
 
@@ -202,8 +212,7 @@ class RulesTests:
         stage = Usd.Stage.Open(self.path)
         robot = UsdGeom.Xform.Define(stage, "/World/Robot").GetPrim()
         UsdPhysics.ArticulationRootAPI.Apply(robot)
-        robot.ApplyAPI("NewtonArticulationRootAPI")
-        robot.GetAttribute("newton:jointsAddMobility").Set(True)
+        ArticulationRootAPI.Apply(robot).GetJointsAddMobilityAttr().Set(True)
         base, link = (UsdGeom.Xform.Define(stage, f"/World/Robot/{name}").GetPrim() for name in ("Base", "Link"))
         for body in (base, link):
             UsdPhysics.RigidBodyAPI.Apply(body)
@@ -212,8 +221,7 @@ class RulesTests:
             joint.CreateBody0Rel().SetTargets([base.GetPath()])
             joint.CreateBody1Rel().SetTargets([link.GetPath()])
         follower = stage.GetPrimAtPath("/World/Robot/RevY")
-        follower.ApplyAPI("NewtonMimicAPI")
-        follower.GetRelationship("newton:mimicJoint").SetTargets(["/World/Robot/RevX"])
+        MimicAPI.Apply(follower).GetMimicJointRel().SetTargets(["/World/Robot/RevX"])
         stage.Save()
         (issue,) = (issue for issue in self.rule_issues(MimicJointChecker) if issue.at.path == follower.GetPath())
         self.assertEqual(issue.severity, IssueSeverity.WARNING)
@@ -222,14 +230,14 @@ class RulesTests:
     def test_kamino_scc_solver_issue(self):
         issue = self.issues(self.engine(KaminoSccSolverChecker))[KaminoSccSolverChecker]
         self.assertEqual(issue.severity, IssueSeverity.FAILURE)
-        self.assertEqual(issue.at.path, Sdf.Path("/World/Scene.newton:kamino:dynamicsSolver"))
-        self.assertIn("NewtonKaminoSccSceneAPI", issue.message)
+        self.assertEqual(issue.at.path, Sdf.Path(f"/World/Scene.{Tokens.newtonKaminoDynamicsSolver}"))
+        self.assertIn(Tokens.NewtonKaminoSccSceneAPI, issue.message)
         self.assertEqual(issue.suggestions, ())
 
     def test_inertia_issue(self):
         issue = self.issues(self.engine(InertiaChecker))[InertiaChecker]
         self.assertEqual(issue.severity, IssueSeverity.FAILURE)
-        self.assertEqual(issue.at.path, Sdf.Path("/World/Body.newton:inertia"))
+        self.assertEqual(issue.at.path, Sdf.Path(f"/World/Body.{Tokens.newtonInertia}"))
         self.assertIn("principal moments [0, 2, 3] that do not satisfy the triangle inequality", issue.message)
         self.assertEqual(issue.suggestions, ())
 
@@ -248,37 +256,36 @@ class RulesTests:
         issue = self.issues(self.engine(RenamedAttributesChecker))[RenamedAttributesChecker]
         self.assertEqual(issue.severity, IssueSeverity.FAILURE)
         self.assertEqual(issue.at.path, Sdf.Path("/World/Deformable.physics:masses"))
-        self.assertIn("renamed to newton:masses", issue.message)
+        self.assertIn(f"renamed to {Tokens.newtonMasses}", issue.message)
         self.assertEqual(len(issue.suggestions), 1)
 
     def test_deprecated_attribute_issue(self):
         """Report an attribute that its schema still defines as a warning."""
-        renames = {"NewtonCollisionAPI": {"newton:contactMargin": "newton:contactGap"}}
+        renames = {Tokens.NewtonCollisionAPI: {Tokens.newtonContactMargin: Tokens.newtonContactGap}}
         with mock.patch.dict(_migration.RENAMED_ATTRIBUTES, renames, clear=True):
             stage = Usd.Stage.Open(self.path)
             collider = stage.GetPrimAtPath("/World/Collider")
-            collider.ApplyAPI("NewtonCollisionAPI")
-            collider.GetAttribute("newton:contactMargin").Set(0.01)
+            CollisionAPI.Apply(collider).GetContactMarginAttr().Set(0.01)
             stage.Save()
             issue = self.issues(self.engine(RenamedAttributesChecker))[RenamedAttributesChecker]
         self.assertEqual(issue.severity, IssueSeverity.WARNING)
-        self.assertEqual(issue.at.path, Sdf.Path("/World/Collider.newton:contactMargin"))
+        self.assertEqual(issue.at.path, Sdf.Path(f"/World/Collider.{Tokens.newtonContactMargin}"))
         self.assertIn("deprecated", issue.message)
         self.assertEqual(len(issue.suggestions), 1)
 
     def test_renamed_api_schema_issue(self):
-        self.patch_api_schema_renames({"NewtonLegacyMimicAPI": "NewtonMimicAPI"})
+        self.patch_api_schema_renames({"NewtonLegacyMimicAPI": Tokens.NewtonMimicAPI})
         self.apply_api_schema("NewtonLegacyMimicAPI")
         issue = self.issues(self.engine(RenamedAPISchemasChecker))[RenamedAPISchemasChecker]
         self.assertEqual(issue.severity, IssueSeverity.FAILURE)
         self.assertEqual(issue.at.path, Sdf.Path("/World/Actuator"))
-        self.assertIn("renamed to NewtonMimicAPI", issue.message)
+        self.assertIn(f"renamed to {Tokens.NewtonMimicAPI}", issue.message)
         self.assertEqual(len(issue.suggestions), 1)
 
     def test_deprecated_api_schema_issue(self):
         """Report an API schema that is still registered as a warning."""
-        self.patch_api_schema_renames({"NewtonMaxEffortClampingAPI": "NewtonEffortSpeedClampingAPI"})
-        self.apply_api_schema("NewtonMaxEffortClampingAPI")
+        self.patch_api_schema_renames({Tokens.NewtonMaxEffortClampingAPI: Tokens.NewtonEffortSpeedClampingAPI})
+        self.apply_api_schema(Tokens.NewtonMaxEffortClampingAPI)
         issue = self.issues(self.engine(RenamedAPISchemasChecker))[RenamedAPISchemasChecker]
         self.assertEqual(issue.severity, IssueSeverity.WARNING)
         self.assertIn("deprecated", issue.message)
@@ -302,7 +309,7 @@ class RulesTests:
         self.assertEqual(set(self.issues(self.engine_for_category("NewtonSite"))), {SiteChecker})
 
     def test_migration_category(self):
-        self.patch_api_schema_renames({"NewtonLegacyMimicAPI": "NewtonMimicAPI"})
+        self.patch_api_schema_renames({"NewtonLegacyMimicAPI": Tokens.NewtonMimicAPI})
         self.apply_api_schema("NewtonLegacyMimicAPI")
         rules = {RenamedAttributesChecker, RenamedAPISchemasChecker}
         self.assertEqual(set(self.issues(self.engine_for_category("NewtonMigration"))), rules)
@@ -312,8 +319,8 @@ class RulesTests:
         generic = (UsdValidationAttributeHardLimitsChecker, UsdValidationAttributeAllowedTokensChecker, UsdValidationAPISchemaApplicabilityChecker)
         issues = self.issues(self.engine_for_category("Basic"), (*RULES, *generic))
         self.assertEqual(set(issues), set(generic))
-        self.assertEqual(issues[UsdValidationAttributeHardLimitsChecker].at.path, Sdf.Path("/World/Collider.newton:contactGap"))
-        self.assertEqual(issues[UsdValidationAttributeAllowedTokensChecker].at.path, Sdf.Path("/World/Deterministic.newton:deterministic"))
+        self.assertEqual(issues[UsdValidationAttributeHardLimitsChecker].at.path, Sdf.Path(f"/World/Collider.{Tokens.newtonContactGap}"))
+        self.assertEqual(issues[UsdValidationAttributeAllowedTokensChecker].at.path, Sdf.Path(f"/World/Deterministic.{Tokens.newtonDeterministic}"))
         self.assertEqual(issues[UsdValidationAPISchemaApplicabilityChecker].at.path, Sdf.Path("/World/NotAJoint"))
 
     def test_disable_joints_category(self):
@@ -332,14 +339,14 @@ class RulesTests:
         issue = self.issues(self.engine(SdfMaxResolutionChecker))[SdfMaxResolutionChecker]
         self.assertEqual(self.fix(issue), FixStatus.SUCCESS)
         layer = Sdf.Layer.FindOrOpen(self.path)
-        self.assertEqual(layer.GetAttributeAtPath("/World/Collider.newton:sdfMaxResolution").default, 104)
+        self.assertEqual(layer.GetAttributeAtPath(f"/World/Collider.{Tokens.newtonSdfMaxResolution}").default, 104)
         self.assertNotIn(SdfMaxResolutionChecker, self.issues(self.engine(SdfMaxResolutionChecker)))
 
     def test_fix_renamed_attribute(self):
         issue = self.issues(self.engine(RenamedAttributesChecker))[RenamedAttributesChecker]
         self.assertEqual(self.fix(issue), FixStatus.SUCCESS)
         layer = Sdf.Layer.FindOrOpen(self.path)
-        self.assertEqual(layer.GetAttributeAtPath("/World/Deformable.newton:masses").default, MASSES)
+        self.assertEqual(layer.GetAttributeAtPath(f"/World/Deformable.{Tokens.newtonMasses}").default, MASSES)
         self.assertIsNone(layer.GetAttributeAtPath("/World/Deformable.physics:masses"))
         self.assertNotIn(RenamedAttributesChecker, self.issues(self.engine(RenamedAttributesChecker)))
 
@@ -348,7 +355,7 @@ class RulesTests:
         source = (pathlib.Path(self.tmpdir.name) / "source.usda").as_posix()
         source_stage = Usd.Stage.CreateNew(source)
         points = UsdGeom.Points.Define(source_stage, "/Deformable").GetPrim()
-        points.ApplyAPI("NewtonPointsDeformableSimAPI")
+        PointsDeformableSimAPI.Apply(points)
         points.CreateAttribute("physics:masses", Sdf.ValueTypeNames.FloatArray).Set(MASSES)
         source_stage.Save()
         stage = Usd.Stage.Open(self.path)
@@ -363,13 +370,13 @@ class RulesTests:
         self.assertEqual(layer.ExportToString(), before)
 
     def test_fix_renamed_api_schema(self):
-        self.patch_api_schema_renames({"NewtonLegacyMimicAPI": "NewtonMimicAPI"})
+        self.patch_api_schema_renames({"NewtonLegacyMimicAPI": Tokens.NewtonMimicAPI})
         self.apply_api_schema("NewtonLegacyMimicAPI")
         issue = self.issues(self.engine(RenamedAPISchemasChecker))[RenamedAPISchemasChecker]
         self.assertEqual(self.fix(issue), FixStatus.SUCCESS)
         layer = Sdf.Layer.FindOrOpen(self.path)
         schemas = layer.GetPrimAtPath("/World/Actuator").GetInfo("apiSchemas")
-        self.assertEqual(schemas.prependedItems, ["NewtonMimicAPI"])
+        self.assertEqual(schemas.prependedItems, [Tokens.NewtonMimicAPI])
         self.assertNotIn(RenamedAPISchemasChecker, self.issues(self.engine(RenamedAPISchemasChecker)))
 
 

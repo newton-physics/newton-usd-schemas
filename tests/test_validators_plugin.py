@@ -8,7 +8,7 @@ from pxr import Plug, Usd, UsdGeom
 from validator_test_case import SUPPORTS_PYTHON_VALIDATORS, ValidatorTestCase, run_python
 
 import newton_usd_schemas
-from newton_usd_schemas import validators
+from newton_usd_schemas import SDFCollisionAPI, validators
 from newton_usd_schemas.validators._registration import Finding, native_prim_task, register_prim_validator
 
 if SUPPORTS_PYTHON_VALIDATORS:
@@ -69,8 +69,7 @@ class TestValidatorsImport(unittest.TestCase):
         register_prim_validator("SdfMaxResolutionValidator", lambda prim, time_range: [])
         stage = Usd.Stage.CreateInMemory()
         prim = UsdGeom.Cube.Define(stage, "/Collider").GetPrim()
-        prim.ApplyAPI("NewtonSDFCollisionAPI")
-        prim.GetAttribute("newton:sdfMaxResolution").Set(100)
+        SDFCollisionAPI.Apply(prim).GetSdfMaxResolutionAttr().Set(100)
         validator = UsdValidation.ValidationRegistry().GetOrLoadValidatorByName(validators.SDF_MAX_RESOLUTION_VALIDATOR)
         self.assertEqual([error.GetName() for error in validator.Validate(prim)], ["SdfMaxResolutionNotDivisibleBy8"])
 

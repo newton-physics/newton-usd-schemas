@@ -3,9 +3,9 @@
 
 import unittest
 
-from pxr import Plug, Usd, UsdPhysics
+from pxr import Plug, Usd, UsdGeom, UsdPhysics
 
-import newton_usd_schemas  # noqa: F401
+from newton_usd_schemas import SceneAPI, Tokens
 
 USD_HAS_LIMITS = Usd.GetVersion() >= (0, 25, 11)
 
@@ -19,22 +19,21 @@ class TestNewtonSceneAPI(unittest.TestCase):
         plug_type = Plug.Registry().FindTypeByName("NewtonSceneAPI")
         self.assertEqual(plug_type.typeName, "NewtonSceneAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonSceneAPI")
-        self.assertEqual(schema_type, "NewtonSceneAPI")
+        self.assertEqual(schema_type, Tokens.NewtonSceneAPI)
 
     def test_api_application(self):
-        self.scene.ApplyAPI("NewtonSceneAPI")
-        self.assertTrue(self.scene.HasAPI("NewtonSceneAPI"))
+        self.assertTrue(SceneAPI.Apply(self.scene))
+        self.assertTrue(self.scene.HasAPI(Tokens.NewtonSceneAPI))
 
     def test_api_limitations(self):
-        prim: Usd.Prim = self.stage.DefinePrim("/NotScene", "Xform")
-        self.assertFalse(prim.CanApplyAPI("NewtonSceneAPI"))
+        prim: Usd.Prim = UsdGeom.Xform.Define(self.stage, "/NotScene").GetPrim()
+        self.assertFalse(SceneAPI.CanApply(prim))
 
     def test_max_solver_iterations(self):
-        self.assertFalse(self.scene.HasAttribute("newton:maxSolverIterations"))
+        self.assertFalse(SceneAPI(self.scene).GetMaxSolverIterationsAttr())
 
-        self.scene.ApplyAPI("NewtonSceneAPI")
-        attr = self.scene.GetAttribute("newton:maxSolverIterations")
-        self.assertIsNotNone(attr)
+        attr = SceneAPI.Apply(self.scene).GetMaxSolverIterationsAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -1)
 
@@ -50,11 +49,10 @@ class TestNewtonSceneAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_time_steps_per_second(self):
-        self.assertFalse(self.scene.HasAttribute("newton:timeStepsPerSecond"))
+        self.assertFalse(SceneAPI(self.scene).GetTimeStepsPerSecondAttr())
 
-        self.scene.ApplyAPI("NewtonSceneAPI")
-        attr = self.scene.GetAttribute("newton:timeStepsPerSecond")
-        self.assertIsNotNone(attr)
+        attr = SceneAPI.Apply(self.scene).GetTimeStepsPerSecondAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), 1000)
 
@@ -76,11 +74,10 @@ class TestNewtonSceneAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_enable_gravity(self):
-        self.assertFalse(self.scene.HasAttribute("newton:gravityEnabled"))
+        self.assertFalse(SceneAPI(self.scene).GetGravityEnabledAttr())
 
-        self.scene.ApplyAPI("NewtonSceneAPI")
-        attr = self.scene.GetAttribute("newton:gravityEnabled")
-        self.assertIsNotNone(attr)
+        attr = SceneAPI.Apply(self.scene).GetGravityEnabledAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), True)
 
@@ -90,15 +87,14 @@ class TestNewtonSceneAPI(unittest.TestCase):
         self.assertEqual(attr.Get(), False)
 
     def test_deterministic(self):
-        self.assertFalse(self.scene.HasAttribute("newton:deterministic"))
+        self.assertFalse(SceneAPI(self.scene).GetDeterministicAttr())
 
-        self.scene.ApplyAPI("NewtonSceneAPI")
-        attr = self.scene.GetAttribute("newton:deterministic")
-        self.assertIsNotNone(attr)
+        attr = SceneAPI.Apply(self.scene).GetDeterministicAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "inherit")
+        self.assertEqual(attr.Get(), Tokens.inherit)
 
-        for token in ("notGuaranteed", "runToRun", "gpuToGpu"):
+        for token in (Tokens.notGuaranteed, Tokens.runToRun, Tokens.gpuToGpu):
             self.assertTrue(attr.Set(token))
             self.assertTrue(attr.HasAuthoredValue())
             self.assertEqual(attr.Get(), token)

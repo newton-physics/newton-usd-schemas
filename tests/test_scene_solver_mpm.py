@@ -4,9 +4,9 @@
 import math
 import unittest
 
-from pxr import Plug, Usd, UsdPhysics, Vt
+from pxr import Plug, Usd, UsdGeom, UsdPhysics, Vt
 
-import newton_usd_schemas  # noqa: F401
+from newton_usd_schemas import MPMSceneAPI, SceneAPI, Tokens
 
 USD_HAS_LIMITS = Usd.GetVersion() >= (0, 25, 11)
 
@@ -20,24 +20,23 @@ class TestNewtonMPMSceneAPI(unittest.TestCase):
         plug_type = Plug.Registry().FindTypeByName("NewtonMPMSceneAPI")
         self.assertEqual(plug_type.typeName, "NewtonMPMSceneAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonMPMSceneAPI")
-        self.assertEqual(schema_type, "NewtonMPMSceneAPI")
+        self.assertEqual(schema_type, Tokens.NewtonMPMSceneAPI)
 
     def test_api_application(self):
-        self.assertTrue(self.scene.CanApplyAPI("NewtonMPMSceneAPI"))
-        self.scene.ApplyAPI("NewtonMPMSceneAPI")
-        self.assertTrue(self.scene.HasAPI("NewtonSceneAPI"))
-        self.assertTrue(self.scene.HasAPI("NewtonMPMSceneAPI"))
-        self.assertTrue(self.scene.HasAttribute("newton:maxSolverIterations"))
+        self.assertTrue(MPMSceneAPI.CanApply(self.scene))
+        self.assertTrue(MPMSceneAPI.Apply(self.scene))
+        self.assertTrue(self.scene.HasAPI(Tokens.NewtonSceneAPI))
+        self.assertTrue(self.scene.HasAPI(Tokens.NewtonMPMSceneAPI))
+        self.assertTrue(SceneAPI(self.scene).GetMaxSolverIterationsAttr())
         self.assertFalse(self.scene.HasAttribute("newton:mpm:maxIterations"))
 
     def test_api_limitations(self):
-        prim: Usd.Prim = self.stage.DefinePrim("/NotScene", "Xform")
-        self.assertFalse(prim.CanApplyAPI("NewtonMPMSceneAPI"))
+        prim: Usd.Prim = UsdGeom.Xform.Define(self.stage, "/NotScene").GetPrim()
+        self.assertFalse(MPMSceneAPI.CanApply(prim))
 
     def test_tolerance(self):
-        self.scene.ApplyAPI("NewtonMPMSceneAPI")
-        attr = self.scene.GetAttribute("newton:mpm:tolerance")
-        self.assertIsNotNone(attr)
+        attr = MPMSceneAPI.Apply(self.scene).GetMpmToleranceAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 1.0e-4, places=7)
 
@@ -52,34 +51,32 @@ class TestNewtonMPMSceneAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_rheology_solvers(self):
-        self.scene.ApplyAPI("NewtonMPMSceneAPI")
-        attr = self.scene.GetAttribute("newton:mpm:rheologySolvers")
-        self.assertIsNotNone(attr)
+        attr = MPMSceneAPI.Apply(self.scene).GetMpmRheologySolversAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), Vt.TokenArray(["auto"]))
+        self.assertEqual(attr.Get(), Vt.TokenArray([Tokens.auto_]))
 
-        solvers = Vt.TokenArray(["conjugate-gradient", "auto"])
+        solvers = Vt.TokenArray([Tokens.conjugate_gradient, Tokens.auto_])
         self.assertTrue(attr.Set(solvers))
         self.assertTrue(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), solvers)
         self.assertEqual(
             set(attr.GetMetadata("allowedTokens")),
             {
-                "auto",
-                "gauss-seidel",
-                "gauss-seidel-soa",
-                "gauss-seidel-batched",
-                "jacobi",
-                "conjugate-gradient",
-                "conjugate-residual",
-                "generalized-minimal-residual",
+                Tokens.auto_,
+                Tokens.gauss_seidel,
+                Tokens.gauss_seidel_soa,
+                Tokens.gauss_seidel_batched,
+                Tokens.jacobi,
+                Tokens.conjugate_gradient,
+                Tokens.conjugate_residual,
+                Tokens.generalized_minimal_residual,
             },
         )
 
     def test_voxel_size(self):
-        self.scene.ApplyAPI("NewtonMPMSceneAPI")
-        attr = self.scene.GetAttribute("newton:mpm:voxelSize")
-        self.assertIsNotNone(attr)
+        attr = MPMSceneAPI.Apply(self.scene).GetMpmVoxelSizeAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -math.inf)
 
@@ -94,21 +91,19 @@ class TestNewtonMPMSceneAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_grid_type(self):
-        self.scene.ApplyAPI("NewtonMPMSceneAPI")
-        attr = self.scene.GetAttribute("newton:mpm:gridType")
-        self.assertIsNotNone(attr)
+        attr = MPMSceneAPI.Apply(self.scene).GetMpmGridTypeAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "sparse")
+        self.assertEqual(attr.Get(), Tokens.sparse)
 
-        self.assertTrue(attr.Set("dense"))
+        self.assertTrue(attr.Set(Tokens.dense))
         self.assertTrue(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "dense")
-        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {"sparse", "dense", "fixed"})
+        self.assertEqual(attr.Get(), Tokens.dense)
+        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {Tokens.sparse, Tokens.dense, Tokens.fixed})
 
     def test_grid_padding(self):
-        self.scene.ApplyAPI("NewtonMPMSceneAPI")
-        attr = self.scene.GetAttribute("newton:mpm:gridPadding")
-        self.assertIsNotNone(attr)
+        attr = MPMSceneAPI.Apply(self.scene).GetMpmGridPaddingAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), 0)
 
@@ -123,9 +118,8 @@ class TestNewtonMPMSceneAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_max_active_cell_count(self):
-        self.scene.ApplyAPI("NewtonMPMSceneAPI")
-        attr = self.scene.GetAttribute("newton:mpm:maxActiveCellCount")
-        self.assertIsNotNone(attr)
+        attr = MPMSceneAPI.Apply(self.scene).GetMpmMaxActiveCellCountAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -1)
 
@@ -140,33 +134,30 @@ class TestNewtonMPMSceneAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_transfer_scheme(self):
-        self.scene.ApplyAPI("NewtonMPMSceneAPI")
-        attr = self.scene.GetAttribute("newton:mpm:transferScheme")
-        self.assertIsNotNone(attr)
+        attr = MPMSceneAPI.Apply(self.scene).GetMpmTransferSchemeAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "apic")
+        self.assertEqual(attr.Get(), Tokens.apic)
 
-        self.assertTrue(attr.Set("pic"))
+        self.assertTrue(attr.Set(Tokens.pic))
         self.assertTrue(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "pic")
-        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {"apic", "pic"})
+        self.assertEqual(attr.Get(), Tokens.pic)
+        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {Tokens.apic, Tokens.pic})
 
     def test_integration_scheme(self):
-        self.scene.ApplyAPI("NewtonMPMSceneAPI")
-        attr = self.scene.GetAttribute("newton:mpm:integrationScheme")
-        self.assertIsNotNone(attr)
+        attr = MPMSceneAPI.Apply(self.scene).GetMpmIntegrationSchemeAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "pic")
+        self.assertEqual(attr.Get(), Tokens.pic)
 
-        self.assertTrue(attr.Set("gimp"))
+        self.assertTrue(attr.Set(Tokens.gimp))
         self.assertTrue(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "gimp")
-        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {"pic", "gimp"})
+        self.assertEqual(attr.Get(), Tokens.gimp)
+        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {Tokens.pic, Tokens.gimp})
 
     def test_critical_fraction(self):
-        self.scene.ApplyAPI("NewtonMPMSceneAPI")
-        attr = self.scene.GetAttribute("newton:mpm:criticalFraction")
-        self.assertIsNotNone(attr)
+        attr = MPMSceneAPI.Apply(self.scene).GetMpmCriticalFractionAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
@@ -181,9 +172,8 @@ class TestNewtonMPMSceneAPI(unittest.TestCase):
             self.assertAlmostEqual(hard.GetMaximum(), 1.0)
 
     def test_air_drag(self):
-        self.scene.ApplyAPI("NewtonMPMSceneAPI")
-        attr = self.scene.GetAttribute("newton:mpm:airDrag")
-        self.assertIsNotNone(attr)
+        attr = MPMSceneAPI.Apply(self.scene).GetMpmAirDragAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -math.inf)
 
@@ -198,24 +188,22 @@ class TestNewtonMPMSceneAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_collider_basis_type(self):
-        self.scene.ApplyAPI("NewtonMPMSceneAPI")
-        attr = self.scene.GetAttribute("newton:mpm:colliderBasisType")
-        self.assertIsNotNone(attr)
+        attr = MPMSceneAPI.Apply(self.scene).GetMpmColliderBasisTypeAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "serendipity")
+        self.assertEqual(attr.Get(), Tokens.serendipity)
 
-        self.assertTrue(attr.Set("particle"))
+        self.assertTrue(attr.Set(Tokens.particle))
         self.assertTrue(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "particle")
+        self.assertEqual(attr.Get(), Tokens.particle)
         self.assertEqual(
             set(attr.GetMetadata("allowedTokens")),
-            {"linear", "trilinear", "bspline", "serendipity", "particle"},
+            {Tokens.linear, Tokens.trilinear, Tokens.bspline, Tokens.serendipity, Tokens.particle},
         )
 
     def test_collider_basis_order(self):
-        self.scene.ApplyAPI("NewtonMPMSceneAPI")
-        attr = self.scene.GetAttribute("newton:mpm:colliderBasisOrder")
-        self.assertIsNotNone(attr)
+        attr = MPMSceneAPI.Apply(self.scene).GetMpmColliderBasisOrderAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), 2)
 
@@ -230,9 +218,8 @@ class TestNewtonMPMSceneAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_collider_discontinuous_basis(self):
-        self.scene.ApplyAPI("NewtonMPMSceneAPI")
-        attr = self.scene.GetAttribute("newton:mpm:colliderDiscontinuousBasis")
-        self.assertIsNotNone(attr)
+        attr = MPMSceneAPI.Apply(self.scene).GetMpmColliderDiscontinuousBasisAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), False)
 
@@ -241,24 +228,22 @@ class TestNewtonMPMSceneAPI(unittest.TestCase):
         self.assertEqual(attr.Get(), True)
 
     def test_strain_basis_type(self):
-        self.scene.ApplyAPI("NewtonMPMSceneAPI")
-        attr = self.scene.GetAttribute("newton:mpm:strainBasisType")
-        self.assertIsNotNone(attr)
+        attr = MPMSceneAPI.Apply(self.scene).GetMpmStrainBasisTypeAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "linear")
+        self.assertEqual(attr.Get(), Tokens.linear)
 
-        self.assertTrue(attr.Set("trilinear"))
+        self.assertTrue(attr.Set(Tokens.trilinear))
         self.assertTrue(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "trilinear")
+        self.assertEqual(attr.Get(), Tokens.trilinear)
         self.assertEqual(
             set(attr.GetMetadata("allowedTokens")),
-            {"linear", "trilinear", "particle"},
+            {Tokens.linear, Tokens.trilinear, Tokens.particle},
         )
 
     def test_strain_basis_order(self):
-        self.scene.ApplyAPI("NewtonMPMSceneAPI")
-        attr = self.scene.GetAttribute("newton:mpm:strainBasisOrder")
-        self.assertIsNotNone(attr)
+        attr = MPMSceneAPI.Apply(self.scene).GetMpmStrainBasisOrderAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), 0)
 
@@ -273,9 +258,8 @@ class TestNewtonMPMSceneAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_strain_discontinuous_basis(self):
-        self.scene.ApplyAPI("NewtonMPMSceneAPI")
-        attr = self.scene.GetAttribute("newton:mpm:strainDiscontinuousBasis")
-        self.assertIsNotNone(attr)
+        attr = MPMSceneAPI.Apply(self.scene).GetMpmStrainDiscontinuousBasisAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), False)
 
@@ -284,21 +268,19 @@ class TestNewtonMPMSceneAPI(unittest.TestCase):
         self.assertEqual(attr.Get(), True)
 
     def test_velocity_basis_type(self):
-        self.scene.ApplyAPI("NewtonMPMSceneAPI")
-        attr = self.scene.GetAttribute("newton:mpm:velocityBasisType")
-        self.assertIsNotNone(attr)
+        attr = MPMSceneAPI.Apply(self.scene).GetMpmVelocityBasisTypeAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "trilinear")
+        self.assertEqual(attr.Get(), Tokens.trilinear)
 
-        self.assertTrue(attr.Set("bspline"))
+        self.assertTrue(attr.Set(Tokens.bspline))
         self.assertTrue(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "bspline")
-        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {"trilinear", "bspline"})
+        self.assertEqual(attr.Get(), Tokens.bspline)
+        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {Tokens.trilinear, Tokens.bspline})
 
     def test_velocity_basis_order(self):
-        self.scene.ApplyAPI("NewtonMPMSceneAPI")
-        attr = self.scene.GetAttribute("newton:mpm:velocityBasisOrder")
-        self.assertIsNotNone(attr)
+        attr = MPMSceneAPI.Apply(self.scene).GetMpmVelocityBasisOrderAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), 1)
 

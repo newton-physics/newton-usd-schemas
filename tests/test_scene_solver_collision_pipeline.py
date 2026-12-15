@@ -4,9 +4,9 @@
 import math
 import unittest
 
-from pxr import Plug, Usd, UsdPhysics
+from pxr import Plug, Usd, UsdGeom, UsdPhysics
 
-import newton_usd_schemas  # noqa: F401
+from newton_usd_schemas import CollisionPipelineAPI, SceneAPI, Tokens
 
 USD_HAS_LIMITS = Usd.GetVersion() >= (0, 25, 11)
 
@@ -20,42 +20,41 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
         plug_type = Plug.Registry().FindTypeByName("NewtonCollisionPipelineAPI")
         self.assertEqual(plug_type.typeName, "NewtonCollisionPipelineAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonCollisionPipelineAPI")
-        self.assertEqual(schema_type, "NewtonCollisionPipelineAPI")
+        self.assertEqual(schema_type, Tokens.NewtonCollisionPipelineAPI)
 
     def test_api_application(self):
-        self.assertTrue(self.scene.CanApplyAPI("NewtonCollisionPipelineAPI"))
-        self.scene.ApplyAPI("NewtonCollisionPipelineAPI")
-        self.assertTrue(self.scene.HasAPI("NewtonSceneAPI"))
-        self.assertTrue(self.scene.HasAPI("NewtonCollisionPipelineAPI"))
-        self.assertTrue(self.scene.HasAttribute("newton:maxSolverIterations"))
-        self.assertTrue(self.scene.HasAttribute("newton:collision:broadPhase"))
+        self.assertTrue(CollisionPipelineAPI.CanApply(self.scene))
+        api = CollisionPipelineAPI.Apply(self.scene)
+        self.assertTrue(api)
+        self.assertTrue(self.scene.HasAPI(Tokens.NewtonSceneAPI))
+        self.assertTrue(self.scene.HasAPI(Tokens.NewtonCollisionPipelineAPI))
+        self.assertTrue(SceneAPI(self.scene).GetMaxSolverIterationsAttr())
+        self.assertTrue(api.GetCollisionBroadPhaseAttr())
 
     def test_api_limitations(self):
-        prim: Usd.Prim = self.stage.DefinePrim("/NotScene", "Xform")
-        self.assertFalse(prim.CanApplyAPI("NewtonCollisionPipelineAPI"))
+        prim: Usd.Prim = UsdGeom.Xform.Define(self.stage, "/NotScene").GetPrim()
+        self.assertFalse(CollisionPipelineAPI.CanApply(prim))
 
     def test_broad_phase(self):
         """Verify the broad phase property."""
-        self.assertFalse(self.scene.HasAttribute("newton:collision:broadPhase"))
+        self.assertFalse(CollisionPipelineAPI(self.scene).GetCollisionBroadPhaseAttr())
 
-        self.scene.ApplyAPI("NewtonCollisionPipelineAPI")
-        attr = self.scene.GetAttribute("newton:collision:broadPhase")
-        self.assertIsNotNone(attr)
+        attr = CollisionPipelineAPI.Apply(self.scene).GetCollisionBroadPhaseAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "explicit")
+        self.assertEqual(attr.Get(), Tokens.explicit_)
 
-        self.assertTrue(attr.Set("sap"))
+        self.assertTrue(attr.Set(Tokens.sap))
         self.assertTrue(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "sap")
-        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {"nxn", "sap", "explicit"})
+        self.assertEqual(attr.Get(), Tokens.sap)
+        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {Tokens.nxn, Tokens.sap, Tokens.explicit_})
 
     def test_max_triangle_pairs(self):
         """Verify the max triangle pairs property."""
-        self.assertFalse(self.scene.HasAttribute("newton:collision:maxTrianglePairs"))
+        self.assertFalse(CollisionPipelineAPI(self.scene).GetCollisionMaxTrianglePairsAttr())
 
-        self.scene.ApplyAPI("NewtonCollisionPipelineAPI")
-        attr = self.scene.GetAttribute("newton:collision:maxTrianglePairs")
-        self.assertIsNotNone(attr)
+        attr = CollisionPipelineAPI.Apply(self.scene).GetCollisionMaxTrianglePairsAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -1)
 
@@ -71,11 +70,10 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
 
     def test_max_rigid_contacts(self):
         """Verify the max rigid contacts property."""
-        self.assertFalse(self.scene.HasAttribute("newton:collision:maxRigidContacts"))
+        self.assertFalse(CollisionPipelineAPI(self.scene).GetCollisionMaxRigidContactsAttr())
 
-        self.scene.ApplyAPI("NewtonCollisionPipelineAPI")
-        attr = self.scene.GetAttribute("newton:collision:maxRigidContacts")
-        self.assertIsNotNone(attr)
+        attr = CollisionPipelineAPI.Apply(self.scene).GetCollisionMaxRigidContactsAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -1)
 
@@ -91,11 +89,10 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
 
     def test_reduce_contacts(self):
         """Verify the reduce contacts property."""
-        self.assertFalse(self.scene.HasAttribute("newton:collision:reduceContacts"))
+        self.assertFalse(CollisionPipelineAPI(self.scene).GetCollisionReduceContactsAttr())
 
-        self.scene.ApplyAPI("NewtonCollisionPipelineAPI")
-        attr = self.scene.GetAttribute("newton:collision:reduceContacts")
-        self.assertIsNotNone(attr)
+        attr = CollisionPipelineAPI.Apply(self.scene).GetCollisionReduceContactsAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), True)
 
@@ -105,11 +102,10 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
 
     def test_max_soft_contacts(self):
         """Verify the max soft contacts property."""
-        self.assertFalse(self.scene.HasAttribute("newton:collision:maxSoftContacts"))
+        self.assertFalse(CollisionPipelineAPI(self.scene).GetCollisionMaxSoftContactsAttr())
 
-        self.scene.ApplyAPI("NewtonCollisionPipelineAPI")
-        attr = self.scene.GetAttribute("newton:collision:maxSoftContacts")
-        self.assertIsNotNone(attr)
+        attr = CollisionPipelineAPI.Apply(self.scene).GetCollisionMaxSoftContactsAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -1)
 
@@ -125,11 +121,10 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
 
     def test_soft_contact_gap(self):
         """Verify the soft contact gap property."""
-        self.assertFalse(self.scene.HasAttribute("newton:collision:softContactGap"))
+        self.assertFalse(CollisionPipelineAPI(self.scene).GetCollisionSoftContactGapAttr())
 
-        self.scene.ApplyAPI("NewtonCollisionPipelineAPI")
-        attr = self.scene.GetAttribute("newton:collision:softContactGap")
-        self.assertIsNotNone(attr)
+        attr = CollisionPipelineAPI.Apply(self.scene).GetCollisionSoftContactGapAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -math.inf)
 
@@ -145,11 +140,10 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
 
     def test_enable_rigid_soft_full_surface_contact(self):
         """Verify the enable rigid soft full surface contact property."""
-        self.assertFalse(self.scene.HasAttribute("newton:collision:enableRigidSoftFullSurfaceContact"))
+        self.assertFalse(CollisionPipelineAPI(self.scene).GetCollisionEnableRigidSoftFullSurfaceContactAttr())
 
-        self.scene.ApplyAPI("NewtonCollisionPipelineAPI")
-        attr = self.scene.GetAttribute("newton:collision:enableRigidSoftFullSurfaceContact")
-        self.assertIsNotNone(attr)
+        attr = CollisionPipelineAPI.Apply(self.scene).GetCollisionEnableRigidSoftFullSurfaceContactAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), False)
 
@@ -159,26 +153,24 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
 
     def test_requires_grad(self):
         """Verify the requires grad property."""
-        self.assertFalse(self.scene.HasAttribute("newton:collision:requiresGrad"))
+        self.assertFalse(CollisionPipelineAPI(self.scene).GetCollisionRequiresGradAttr())
 
-        self.scene.ApplyAPI("NewtonCollisionPipelineAPI")
-        attr = self.scene.GetAttribute("newton:collision:requiresGrad")
-        self.assertIsNotNone(attr)
+        attr = CollisionPipelineAPI.Apply(self.scene).GetCollisionRequiresGradAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "inherit")
+        self.assertEqual(attr.Get(), Tokens.inherit)
 
-        self.assertTrue(attr.Set("true"))
+        self.assertTrue(attr.Set(Tokens.true_))
         self.assertTrue(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "true")
-        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {"inherit", "true", "false"})
+        self.assertEqual(attr.Get(), Tokens.true_)
+        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {Tokens.inherit, Tokens.true_, Tokens.false_})
 
     def test_deterministic(self):
         """Verify the deterministic property."""
-        self.assertFalse(self.scene.HasAttribute("newton:collision:deterministic"))
+        self.assertFalse(CollisionPipelineAPI(self.scene).GetCollisionDeterministicAttr())
 
-        self.scene.ApplyAPI("NewtonCollisionPipelineAPI")
-        attr = self.scene.GetAttribute("newton:collision:deterministic")
-        self.assertIsNotNone(attr)
+        attr = CollisionPipelineAPI.Apply(self.scene).GetCollisionDeterministicAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), False)
 
@@ -188,11 +180,10 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
 
     def test_include_static_kinematic_pairs(self):
         """Verify the include static kinematic pairs property."""
-        self.assertFalse(self.scene.HasAttribute("newton:collision:includeStaticKinematicPairs"))
+        self.assertFalse(CollisionPipelineAPI(self.scene).GetCollisionIncludeStaticKinematicPairsAttr())
 
-        self.scene.ApplyAPI("NewtonCollisionPipelineAPI")
-        attr = self.scene.GetAttribute("newton:collision:includeStaticKinematicPairs")
-        self.assertIsNotNone(attr)
+        attr = CollisionPipelineAPI.Apply(self.scene).GetCollisionIncludeStaticKinematicPairsAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), True)
 
@@ -202,11 +193,10 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
 
     def test_max_shape_pairs(self):
         """Verify the max shape pairs property."""
-        self.assertFalse(self.scene.HasAttribute("newton:collision:maxShapePairs"))
+        self.assertFalse(CollisionPipelineAPI(self.scene).GetCollisionMaxShapePairsAttr())
 
-        self.scene.ApplyAPI("NewtonCollisionPipelineAPI")
-        attr = self.scene.GetAttribute("newton:collision:maxShapePairs")
-        self.assertIsNotNone(attr)
+        attr = CollisionPipelineAPI.Apply(self.scene).GetCollisionMaxShapePairsAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -1)
 
@@ -222,26 +212,24 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
 
     def test_contact_matching(self):
         """Verify the contact matching property."""
-        self.assertFalse(self.scene.HasAttribute("newton:collision:contactMatching"))
+        self.assertFalse(CollisionPipelineAPI(self.scene).GetCollisionContactMatchingAttr())
 
-        self.scene.ApplyAPI("NewtonCollisionPipelineAPI")
-        attr = self.scene.GetAttribute("newton:collision:contactMatching")
-        self.assertIsNotNone(attr)
+        attr = CollisionPipelineAPI.Apply(self.scene).GetCollisionContactMatchingAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "disabled")
+        self.assertEqual(attr.Get(), Tokens.disabled)
 
-        self.assertTrue(attr.Set("sticky"))
+        self.assertTrue(attr.Set(Tokens.sticky))
         self.assertTrue(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "sticky")
-        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {"disabled", "latest", "sticky"})
+        self.assertEqual(attr.Get(), Tokens.sticky)
+        self.assertEqual(set(attr.GetMetadata("allowedTokens")), {Tokens.disabled, Tokens.latest, Tokens.sticky})
 
     def test_contact_matching_pos_threshold(self):
         """Verify the contact matching pos threshold property."""
-        self.assertFalse(self.scene.HasAttribute("newton:collision:contactMatchingPosThreshold"))
+        self.assertFalse(CollisionPipelineAPI(self.scene).GetCollisionContactMatchingPosThresholdAttr())
 
-        self.scene.ApplyAPI("NewtonCollisionPipelineAPI")
-        attr = self.scene.GetAttribute("newton:collision:contactMatchingPosThreshold")
-        self.assertIsNotNone(attr)
+        attr = CollisionPipelineAPI.Apply(self.scene).GetCollisionContactMatchingPosThresholdAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0005)
 
@@ -257,11 +245,10 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
 
     def test_contact_matching_normal_dot_threshold(self):
         """Verify the contact matching normal dot threshold property."""
-        self.assertFalse(self.scene.HasAttribute("newton:collision:contactMatchingNormalDotThreshold"))
+        self.assertFalse(CollisionPipelineAPI(self.scene).GetCollisionContactMatchingNormalDotThresholdAttr())
 
-        self.scene.ApplyAPI("NewtonCollisionPipelineAPI")
-        attr = self.scene.GetAttribute("newton:collision:contactMatchingNormalDotThreshold")
-        self.assertIsNotNone(attr)
+        attr = CollisionPipelineAPI.Apply(self.scene).GetCollisionContactMatchingNormalDotThresholdAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.995)
 
@@ -277,11 +264,10 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
 
     def test_contact_report(self):
         """Verify the contact report property."""
-        self.assertFalse(self.scene.HasAttribute("newton:collision:contactReport"))
+        self.assertFalse(CollisionPipelineAPI(self.scene).GetCollisionContactReportAttr())
 
-        self.scene.ApplyAPI("NewtonCollisionPipelineAPI")
-        attr = self.scene.GetAttribute("newton:collision:contactReport")
-        self.assertIsNotNone(attr)
+        attr = CollisionPipelineAPI.Apply(self.scene).GetCollisionContactReportAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), False)
 
@@ -291,11 +277,10 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
 
     def test_verify_buffers(self):
         """Verify the verify buffers property."""
-        self.assertFalse(self.scene.HasAttribute("newton:collision:verifyBuffers"))
+        self.assertFalse(CollisionPipelineAPI(self.scene).GetCollisionVerifyBuffersAttr())
 
-        self.scene.ApplyAPI("NewtonCollisionPipelineAPI")
-        attr = self.scene.GetAttribute("newton:collision:verifyBuffers")
-        self.assertIsNotNone(attr)
+        attr = CollisionPipelineAPI.Apply(self.scene).GetCollisionVerifyBuffersAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), True)
 
@@ -305,11 +290,10 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
 
     def test_contact_reduction_hashtable_size_factor(self):
         """Verify the contact reduction hashtable size factor property."""
-        self.assertFalse(self.scene.HasAttribute("newton:collision:contactReductionHashtableSizeFactor"))
+        self.assertFalse(CollisionPipelineAPI(self.scene).GetCollisionContactReductionHashtableSizeFactorAttr())
 
-        self.scene.ApplyAPI("NewtonCollisionPipelineAPI")
-        attr = self.scene.GetAttribute("newton:collision:contactReductionHashtableSizeFactor")
-        self.assertIsNotNone(attr)
+        attr = CollisionPipelineAPI.Apply(self.scene).GetCollisionContactReductionHashtableSizeFactorAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.25)
 
@@ -325,11 +309,10 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
 
     def test_max_speculative_contact_gap(self):
         """Verify the max speculative contact gap property."""
-        self.assertFalse(self.scene.HasAttribute("newton:collision:maxSpeculativeContactGap"))
+        self.assertFalse(CollisionPipelineAPI(self.scene).GetCollisionMaxSpeculativeContactGapAttr())
 
-        self.scene.ApplyAPI("NewtonCollisionPipelineAPI")
-        attr = self.scene.GetAttribute("newton:collision:maxSpeculativeContactGap")
-        self.assertIsNotNone(attr)
+        attr = CollisionPipelineAPI.Apply(self.scene).GetCollisionMaxSpeculativeContactGapAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -math.inf)
 

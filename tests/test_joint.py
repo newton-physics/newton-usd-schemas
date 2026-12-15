@@ -4,9 +4,9 @@
 import math
 import unittest
 
-from pxr import Plug, Usd, UsdPhysics
+from pxr import Plug, Usd, UsdGeom, UsdPhysics
 
-import newton_usd_schemas  # noqa: F401
+from newton_usd_schemas import JointAPI, Tokens
 
 USD_HAS_LIMITS = Usd.GetVersion() >= (0, 25, 11)
 
@@ -20,46 +20,46 @@ class TestNewtonJointAPI(unittest.TestCase):
         plug_type = Plug.Registry().FindTypeByName("NewtonJointAPI")
         self.assertEqual(plug_type.typeName, "NewtonJointAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonJointAPI")
-        self.assertEqual(schema_type, "NewtonJointAPI")
+        self.assertEqual(schema_type, Tokens.NewtonJointAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.revolute.HasAPI("NewtonJointAPI"))
-        self.revolute.ApplyAPI("NewtonJointAPI")
-        self.assertTrue(self.revolute.HasAPI("NewtonJointAPI"))
+        self.assertFalse(self.revolute.HasAPI(Tokens.NewtonJointAPI))
+        joint = JointAPI.Apply(self.revolute)
+        self.assertTrue(joint)
+        self.assertTrue(self.revolute.HasAPI(Tokens.NewtonJointAPI))
 
-        self.assertTrue(self.revolute.HasAttribute("newton:armature"))
-        self.assertTrue(self.revolute.HasAttribute("newton:damping"))
-        self.assertTrue(self.revolute.HasAttribute("newton:friction"))
-        self.assertTrue(self.revolute.HasAttribute("newton:velocityLimit"))
-        self.assertTrue(self.revolute.HasAttribute("newton:limitStiffness"))
-        self.assertTrue(self.revolute.HasAttribute("newton:limitDamping"))
+        self.assertTrue(joint.GetArmatureAttr())
+        self.assertTrue(joint.GetDampingAttr())
+        self.assertTrue(joint.GetFrictionAttr())
+        self.assertTrue(joint.GetVelocityLimitAttr())
+        self.assertTrue(joint.GetLimitStiffnessAttr())
+        self.assertTrue(joint.GetLimitDampingAttr())
 
     def test_api_application_prismatic(self):
         prismatic = UsdPhysics.PrismaticJoint.Define(self.stage, "/Prismatic").GetPrim()
-        self.assertTrue(prismatic.CanApplyAPI("NewtonJointAPI"))
-        prismatic.ApplyAPI("NewtonJointAPI")
-        self.assertTrue(prismatic.HasAPI("NewtonJointAPI"))
+        self.assertTrue(JointAPI.CanApply(prismatic))
+        self.assertTrue(JointAPI.Apply(prismatic))
+        self.assertTrue(prismatic.HasAPI(Tokens.NewtonJointAPI))
 
     def test_api_application_spherical(self):
         spherical = UsdPhysics.SphericalJoint.Define(self.stage, "/Spherical").GetPrim()
-        self.assertTrue(spherical.CanApplyAPI("NewtonJointAPI"))
-        spherical.ApplyAPI("NewtonJointAPI")
-        self.assertTrue(spherical.HasAPI("NewtonJointAPI"))
+        self.assertTrue(JointAPI.CanApply(spherical))
+        self.assertTrue(JointAPI.Apply(spherical))
+        self.assertTrue(spherical.HasAPI(Tokens.NewtonJointAPI))
 
     def test_api_application_d6(self):
         d6 = UsdPhysics.Joint.Define(self.stage, "/D6").GetPrim()
-        self.assertTrue(d6.CanApplyAPI("NewtonJointAPI"))
-        d6.ApplyAPI("NewtonJointAPI")
-        self.assertTrue(d6.HasAPI("NewtonJointAPI"))
+        self.assertTrue(JointAPI.CanApply(d6))
+        self.assertTrue(JointAPI.Apply(d6))
+        self.assertTrue(d6.HasAPI(Tokens.NewtonJointAPI))
 
     def test_api_limitations(self):
-        xform: Usd.Prim = self.stage.DefinePrim("/NotJoint", "Xform")
-        self.assertFalse(xform.CanApplyAPI("NewtonJointAPI"))
+        xform: Usd.Prim = UsdGeom.Xform.Define(self.stage, "/NotJoint").GetPrim()
+        self.assertFalse(JointAPI.CanApply(xform))
 
     def test_armature(self):
-        self.revolute.ApplyAPI("NewtonJointAPI")
-        attr = self.revolute.GetAttribute("newton:armature")
-        self.assertIsNotNone(attr)
+        attr = JointAPI.Apply(self.revolute).GetArmatureAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
@@ -75,9 +75,8 @@ class TestNewtonJointAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_damping(self):
-        self.revolute.ApplyAPI("NewtonJointAPI")
-        attr = self.revolute.GetAttribute("newton:damping")
-        self.assertIsNotNone(attr)
+        attr = JointAPI.Apply(self.revolute).GetDampingAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
@@ -93,9 +92,8 @@ class TestNewtonJointAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_friction(self):
-        self.revolute.ApplyAPI("NewtonJointAPI")
-        attr = self.revolute.GetAttribute("newton:friction")
-        self.assertIsNotNone(attr)
+        attr = JointAPI.Apply(self.revolute).GetFrictionAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
@@ -111,9 +109,8 @@ class TestNewtonJointAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_velocity_limit(self):
-        self.revolute.ApplyAPI("NewtonJointAPI")
-        attr = self.revolute.GetAttribute("newton:velocityLimit")
-        self.assertIsNotNone(attr)
+        attr = JointAPI.Apply(self.revolute).GetVelocityLimitAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), math.inf)
 
@@ -129,9 +126,8 @@ class TestNewtonJointAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_limit_stiffness(self):
-        self.revolute.ApplyAPI("NewtonJointAPI")
-        attr = self.revolute.GetAttribute("newton:limitStiffness")
-        self.assertIsNotNone(attr)
+        attr = JointAPI.Apply(self.revolute).GetLimitStiffnessAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -math.inf)
 
@@ -147,9 +143,8 @@ class TestNewtonJointAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_limit_damping(self):
-        self.revolute.ApplyAPI("NewtonJointAPI")
-        attr = self.revolute.GetAttribute("newton:limitDamping")
-        self.assertIsNotNone(attr)
+        attr = JointAPI.Apply(self.revolute).GetLimitDampingAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -math.inf)
 

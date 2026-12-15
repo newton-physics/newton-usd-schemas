@@ -3,9 +3,9 @@
 
 import unittest
 
-from pxr import Plug, Usd, UsdPhysics
+from pxr import Plug, Usd, UsdGeom, UsdPhysics
 
-import newton_usd_schemas  # noqa: F401
+from newton_usd_schemas import SceneAPI, Tokens, VbdSceneAPI
 
 USD_HAS_LIMITS = Usd.GetVersion() >= (0, 25, 11)
 
@@ -19,26 +19,25 @@ class TestNewtonVbdSceneAPI(unittest.TestCase):
         plug_type = Plug.Registry().FindTypeByName("NewtonVbdSceneAPI")
         self.assertEqual(plug_type.typeName, "NewtonVbdSceneAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonVbdSceneAPI")
-        self.assertEqual(schema_type, "NewtonVbdSceneAPI")
+        self.assertEqual(schema_type, Tokens.NewtonVbdSceneAPI)
 
     def test_api_application(self):
-        self.assertTrue(self.scene.CanApplyAPI("NewtonVbdSceneAPI"))
-        self.scene.ApplyAPI("NewtonVbdSceneAPI")
-        self.assertTrue(self.scene.HasAPI("NewtonSceneAPI"))
-        self.assertTrue(self.scene.HasAPI("NewtonVbdSceneAPI"))
-        self.assertTrue(self.scene.HasAttribute("newton:maxSolverIterations"))
+        self.assertTrue(VbdSceneAPI.CanApply(self.scene))
+        self.assertTrue(VbdSceneAPI.Apply(self.scene))
+        self.assertTrue(self.scene.HasAPI(Tokens.NewtonSceneAPI))
+        self.assertTrue(self.scene.HasAPI(Tokens.NewtonVbdSceneAPI))
+        self.assertTrue(SceneAPI(self.scene).GetMaxSolverIterationsAttr())
         self.assertFalse(self.scene.HasAttribute("newton:vbd:iterations"))
 
     def test_api_limitations(self):
-        prim: Usd.Prim = self.stage.DefinePrim("/NotScene", "Xform")
-        self.assertFalse(prim.CanApplyAPI("NewtonVbdSceneAPI"))
+        prim: Usd.Prim = UsdGeom.Xform.Define(self.stage, "/NotScene").GetPrim()
+        self.assertFalse(VbdSceneAPI.CanApply(prim))
 
     # -- rigid / compliant ALM ---------------------------------------------
 
     def test_rigid_contact_history(self):
-        self.scene.ApplyAPI("NewtonVbdSceneAPI")
-        attr = self.scene.GetAttribute("newton:vbd:rigid:contactHistory")
-        self.assertIsNotNone(attr)
+        attr = VbdSceneAPI.Apply(self.scene).GetVbdRigidContactHistoryAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), False)
 
@@ -47,9 +46,8 @@ class TestNewtonVbdSceneAPI(unittest.TestCase):
         self.assertEqual(attr.Get(), True)
 
     def test_rigid_joint_linear_stiffness(self):
-        self.scene.ApplyAPI("NewtonVbdSceneAPI")
-        attr = self.scene.GetAttribute("newton:vbd:rigid:jointLinearStiffness")
-        self.assertIsNotNone(attr)
+        attr = VbdSceneAPI.Apply(self.scene).GetVbdRigidJointLinearStiffnessAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 100000.0, places=1)
 
@@ -64,9 +62,8 @@ class TestNewtonVbdSceneAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_rigid_joint_angular_stiffness(self):
-        self.scene.ApplyAPI("NewtonVbdSceneAPI")
-        attr = self.scene.GetAttribute("newton:vbd:rigid:jointAngularStiffness")
-        self.assertIsNotNone(attr)
+        attr = VbdSceneAPI.Apply(self.scene).GetVbdRigidJointAngularStiffnessAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 100000.0, places=1)
 
@@ -81,9 +78,8 @@ class TestNewtonVbdSceneAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_rigid_joint_linear_damping(self):
-        self.scene.ApplyAPI("NewtonVbdSceneAPI")
-        attr = self.scene.GetAttribute("newton:vbd:rigid:jointLinearDamping")
-        self.assertIsNotNone(attr)
+        attr = VbdSceneAPI.Apply(self.scene).GetVbdRigidJointLinearDampingAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0, places=7)
 
@@ -98,9 +94,8 @@ class TestNewtonVbdSceneAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_rigid_joint_angular_damping(self):
-        self.scene.ApplyAPI("NewtonVbdSceneAPI")
-        attr = self.scene.GetAttribute("newton:vbd:rigid:jointAngularDamping")
-        self.assertIsNotNone(attr)
+        attr = VbdSceneAPI.Apply(self.scene).GetVbdRigidJointAngularDampingAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0, places=7)
 

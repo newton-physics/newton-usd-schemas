@@ -8,7 +8,7 @@ import unittest
 import warnings
 from unittest import mock
 
-from pxr import Sdf, Tf, Usd
+from pxr import Sdf, Tf, Usd, UsdGeom, UsdPhysics, UsdShade
 
 import newton_usd_schemas
 
@@ -17,14 +17,14 @@ GENERATED_SCHEMA = Sdf.Layer.FindOrOpen((PACKAGE / "resources" / "generatedSchem
 
 # a concrete prim type for each type that the API schemas can only be applied to
 PRIM_TYPES = {
-    "Gprim": "Cube",
-    "Material": "Material",
-    "Mesh": "Mesh",
-    "NewtonActuator": "NewtonActuator",
-    "PhysicsJoint": "PhysicsRevoluteJoint",
-    "PhysicsScene": "PhysicsScene",
-    "Points": "Points",
-    "Xformable": "Xform",
+    Usd.SchemaRegistry.GetSchemaTypeName(UsdGeom.Gprim): UsdGeom.Cube,
+    Usd.SchemaRegistry.GetSchemaTypeName(UsdShade.Material): UsdShade.Material,
+    Usd.SchemaRegistry.GetSchemaTypeName(UsdGeom.Mesh): UsdGeom.Mesh,
+    newton_usd_schemas.Tokens.NewtonActuator: newton_usd_schemas.Actuator,
+    Usd.SchemaRegistry.GetSchemaTypeName(UsdPhysics.Joint): UsdPhysics.RevoluteJoint,
+    Usd.SchemaRegistry.GetSchemaTypeName(UsdPhysics.Scene): UsdPhysics.Scene,
+    Usd.SchemaRegistry.GetSchemaTypeName(UsdGeom.Points): UsdGeom.Points,
+    Usd.SchemaRegistry.GetSchemaTypeName(UsdGeom.Xformable): UsdGeom.Xform,
 }
 
 SCHEMA_KINDS = {
@@ -98,7 +98,7 @@ class TestSchemaClasses(unittest.TestCase):
             self.assertTrue(derived, identifier)
             return cls(self.stage.DefinePrim(path, derived[0]))
         apply_to = info.get("apiSchemaCanOnlyApplyTo", ["Xformable"])
-        prim = self.stage.DefinePrim(path, PRIM_TYPES[apply_to[0]])
+        prim = PRIM_TYPES[apply_to[0]].Define(self.stage, path).GetPrim()
         self.assertTrue(cls.CanApply(prim), identifier)
         return cls.Apply(prim)
 
@@ -132,7 +132,7 @@ class TestSchemaClasses(unittest.TestCase):
                     self.assertTrue(prim.IsA(cls._GetStaticTfType()))
                 else:
                     self.assertTrue(prim.HasAPI(identifier))
-                    self.assertFalse(cls(self.stage.DefinePrim(f"/{identifier}Unapplied", "Xform")).GetPrim().HasAPI(identifier))
+                    self.assertFalse(cls(UsdGeom.Xform.Define(self.stage, f"/{identifier}Unapplied").GetPrim()).GetPrim().HasAPI(identifier))
 
     def test_schema_methods(self):
         registry = Usd.SchemaRegistry()
@@ -158,7 +158,7 @@ class TestSchemaClasses(unittest.TestCase):
                 # the inherited attribute names include the schema's own
                 self.assertTrue(set(cls.GetSchemaAttributeNames(False)).issubset(cls.GetSchemaAttributeNames(True)))
                 # a prim of another type is not a schema object
-                other = self.stage.DefinePrim(f"/{identifier}Other", "Scope")
+                other = UsdGeom.Scope.Define(self.stage, f"/{identifier}Other").GetPrim()
                 self.assertFalse(cls(other))
                 if info.get("apiSchemaCanOnlyApplyTo"):
                     self.assertFalse(cls.CanApply(other))
@@ -264,14 +264,14 @@ class TestSchemaClasses(unittest.TestCase):
 
     def test_deprecations(self):
         # the deprecated schemas & properties warn where they're used, with the replacement their usdexDeprecated note names
-        actuator = self.stage.DefinePrim("/Actuator", "NewtonActuator")
+        actuator = newton_usd_schemas.Actuator.Define(self.stage, "/Actuator").GetPrim()
         message = r"DCMotorClampingAPI is deprecated\. Use `NewtonEffortSpeedClampingAPI` instead, which defines the same clamp\."
         with self.assertWarnsRegex(DeprecationWarning, message) as caught:
             newton_usd_schemas.DCMotorClampingAPI.Apply(actuator)
         self.assertEqual(caught.filename, __file__)
         self.assertRegex(newton_usd_schemas.DCMotorClampingAPI.__deprecated__, message)
         for cls in (newton_usd_schemas.PDControlAPI, newton_usd_schemas.PIDControlAPI):
-            schema = cls.Apply(self.stage.DefinePrim(f"/{cls.__name__}", "NewtonActuator"))
+            schema = cls.Apply(newton_usd_schemas.Actuator.Define(self.stage, f"/{cls.__name__}").GetPrim())
             for method in ("GetConstEffortAttr", "CreateConstEffortAttr"):
                 expected = rf"{cls.__name__}\.{method}\(\) is deprecated\. Use `newton:bias` instead\."
                 with self.subTest(f"{cls.__name__}.{method}"), self.assertWarnsRegex(DeprecationWarning, expected):
