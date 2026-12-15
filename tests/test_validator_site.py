@@ -86,6 +86,12 @@ class TestSiteValidator(ValidatorTestCase):
             with self.subTest(keyword=keyword):
                 self.assertIn(COLLISION, self.validate_with_keywords(keyword))
 
+    def test_mass_selected_by_keywords(self):
+        self.prim.ApplyAPI("NewtonMassAPI")
+        for keyword in ["NewtonSiteAPI", "NewtonSite", "NewtonValidators"]:
+            with self.subTest(keyword=keyword):
+                self.assertIn(MASS, self.validate_with_keywords(keyword))
+
 
 if __name__ == "__main__":
     unittest.main()
