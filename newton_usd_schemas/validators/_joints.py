@@ -113,7 +113,7 @@ def _check_leader(prim: Usd.Prim) -> list[Finding]:
 
 
 _MERGED_STACKED_JOINTS = (
-    "Engines that do not support stacked joints may merge them into a compound joint, and then cannot honor a mimic of " "one of them."
+    "Engines that do not support stacked joints may merge them into a compound joint, and then cannot honor a mimic of one of them."
 )
 
 
