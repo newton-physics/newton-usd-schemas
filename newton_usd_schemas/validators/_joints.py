@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 The Newton Developers
 # SPDX-License-Identifier: Apache-2.0
 
+import threading
 import weakref
 from collections import defaultdict
 from collections.abc import Mapping
@@ -25,6 +26,8 @@ def _adds_mobility(prim: Usd.Prim) -> bool:
 # prim separately, so parsing the stage for each would make validation quadratic. The stage is a weak key, so the cache
 # does not keep it alive, and the listener is revoked on the first change, so it does not observe later edits.
 _stacked_joints_cache = weakref.WeakKeyDictionary()
+# UsdValidation runs validators on several threads, which would each parse the stage before the first stores its result
+_stacked_joints_lock = threading.Lock()
 
 
 def stacked_joints(stage: Usd.Stage) -> Mapping[Sdf.Path, Sdf.Path]:
@@ -38,8 +41,11 @@ def stacked_joints(stage: Usd.Stage) -> Mapping[Sdf.Path, Sdf.Path]:
     """
     cached = _stacked_joints_cache.get(stage)
     if cached is None:
-        listener = Tf.Notice.Register(Usd.Notice.ObjectsChanged, _forget_stacked_joints, stage)
-        cached = _stacked_joints_cache[stage] = (MappingProxyType(_find_stacked_joints(stage)), listener)
+        with _stacked_joints_lock:
+            cached = _stacked_joints_cache.get(stage)
+            if cached is None:
+                listener = Tf.Notice.Register(Usd.Notice.ObjectsChanged, _forget_stacked_joints, stage)
+                cached = _stacked_joints_cache[stage] = (MappingProxyType(_find_stacked_joints(stage)), listener)
     return cached[0]
 
 

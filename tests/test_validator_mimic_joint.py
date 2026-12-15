@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import gc
+import time
 import unittest
 import weakref
 from unittest import mock
@@ -343,6 +344,25 @@ class TestMimicJointStackedJoints(ValidatorTestCase):
             self.assertEqual(
                 sorted(error.GetName() for error in context.Validate(self.stage)), ["MimicJointStackedFollower", "MimicJointStackedLeader"]
             )
+        self.assertEqual(find.call_count, 1)
+
+    def test_stacked_joints_are_found_once_by_concurrent_validators(self):
+        """Parse the stage once while UsdValidation checks its mimics on several threads."""
+        for index in range(16):
+            link = self.body(f"Finger{index}")
+            leader = self.joint(UsdPhysics.RevoluteJoint, f"Finger{index}A", self.base, link)
+            follower = self.joint(UsdPhysics.RevoluteJoint, f"Finger{index}B", self.base, link)
+            self.mimic(follower, leader)
+        find_stacked_joints = _joints._find_stacked_joints
+
+        def slow_find_stacked_joints(stage: Usd.Stage):
+            # Widens the window in which other threads would find nothing cached
+            time.sleep(0.1)
+            return find_stacked_joints(stage)
+
+        with mock.patch.object(_joints, "_find_stacked_joints", side_effect=slow_find_stacked_joints) as find:
+            errors = UsdValidation.ValidationContext([self.validator]).Validate(self.stage)
+        self.assertEqual(len(errors), 32)
         self.assertEqual(find.call_count, 1)
 
     def test_stacked_joints_stop_observing_the_stage_after_a_change(self):
