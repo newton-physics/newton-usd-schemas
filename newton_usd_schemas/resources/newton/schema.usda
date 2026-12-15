@@ -49,11 +49,13 @@ class "NewtonSceneAPI" (
 
         If set to -1, each solver is free to choose an appropriate default.
 
-        Range: [-1, inf)
+        A value of 0 performs no solver iterations, which some engines reject.
+
+        Range: [0, inf)
         Units: dimensionless"""
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 0
             }
         }
     )
@@ -866,7 +868,7 @@ class "NewtonMPMSceneAPI" (
         Units: cells"""
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 1
             }
         }
     )
@@ -1122,11 +1124,11 @@ class "NewtonCollisionPipelineAPI" (
         directly as the buffer capacity. A value of `0` means no rigid
         contacts are allocated.
 
-        Range: [-1, inf)
+        Range: [0, inf)
         Units: dimensionless"""
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 0
             }
         }
     )
@@ -1154,11 +1156,11 @@ class "NewtonCollisionPipelineAPI" (
         If `newton:collision:maxSoftContacts` is set to `-1`, the engine
         chooses the buffer capacity.
 
-        Range: [-1, inf)
+        Range: [0, inf)
         Units: dimensionless"""
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 0
             }
         }
     )
@@ -1562,11 +1564,13 @@ class "NewtonMeshCollisionAPI" (
 
         If `newton:maxHullVertices` is set to -1, the hull computation should use as many vertices as necessary to produce a perfect convex hull.
 
-        Range: [-1, inf)
+        A convex hull has at least 4 vertices, so smaller values are invalid.
+
+        Range: [4, inf)
         Units: dimensionless'''
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 4
             }
         }
     )

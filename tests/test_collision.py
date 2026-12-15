@@ -303,7 +303,7 @@ class TestNewtonMeshCollisionAPI(unittest.TestCase):
         if USD_HAS_LIMITS:
             hard = attr.GetHardLimits()
             self.assertTrue(hard.IsValid())
-            self.assertEqual(hard.GetMinimum(), -1)
+            self.assertEqual(hard.GetMinimum(), 4)
             self.assertIsNone(hard.GetMaximum())
 
 
