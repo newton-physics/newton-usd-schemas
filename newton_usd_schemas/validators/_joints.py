@@ -1,9 +1,12 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 The Newton Developers
 # SPDX-License-Identifier: Apache-2.0
 
+import weakref
 from collections import defaultdict
+from collections.abc import Mapping
+from types import MappingProxyType
 
-from pxr import Sdf, Usd, UsdPhysics
+from pxr import Sdf, Tf, Usd, UsdPhysics
 
 from ._registration import Finding, TimeRange, UsdValidation, native_prim_task, register_prim_validator, validator_name
 
@@ -18,13 +21,33 @@ def _adds_mobility(prim: Usd.Prim) -> bool:
     return prim.HasAPI("NewtonArticulationRootAPI") and bool(prim.GetAttribute("newton:jointsAddMobility").Get())
 
 
-def stacked_joints(stage: Usd.Stage) -> dict[Sdf.Path, Sdf.Path]:
+# The stacked joints of each stage, with the listener that forgets them when the stage changes. Validators check each
+# prim separately, so parsing the stage for each would make validation quadratic. The stage is a weak key, so the cache
+# does not keep it alive.
+_stacked_joints_cache = weakref.WeakKeyDictionary()
+
+
+def stacked_joints(stage: Usd.Stage) -> Mapping[Sdf.Path, Sdf.Path]:
     """Return the stacked joints of the stage, each with the path of its articulation.
 
     A stacked joint is an enabled single-DOF joint that connects the same pair of bodies as another, in an articulation
     whose `newton:jointsAddMobility` is true. The articulation of a joint is the one the `UsdPhysics` parser attributes
     it to, unless the joint is excluded from it, as a constraint that closes a loop rather than adding mobility.
+
+    The result is computed once for each stage, until the stage changes.
     """
+    cached = _stacked_joints_cache.get(stage)
+    if cached is None:
+        listener = Tf.Notice.Register(Usd.Notice.ObjectsChanged, _forget_stacked_joints, stage)
+        cached = _stacked_joints_cache[stage] = (MappingProxyType(_find_stacked_joints(stage)), listener)
+    return cached[0]
+
+
+def _forget_stacked_joints(notice: Usd.Notice.ObjectsChanged, stage: Usd.Stage) -> None:
+    _stacked_joints_cache.pop(stage, None)
+
+
+def _find_stacked_joints(stage: Usd.Stage) -> dict[Sdf.Path, Sdf.Path]:
     # Parsing the stage is much slower than finding that no articulation adds mobility, as in most content
     if not any(_adds_mobility(prim) for prim in stage.Traverse(Usd.TraverseInstanceProxies())):
         return {}

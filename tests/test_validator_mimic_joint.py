@@ -1,12 +1,19 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 The Newton Developers
 # SPDX-License-Identifier: Apache-2.0
 
+import gc
 import unittest
+import weakref
+from unittest import mock
 
 from pxr import Usd, UsdGeom, UsdPhysics
-from validator_test_case import ValidatorTestCase
+from validator_test_case import SUPPORTS_PYTHON_VALIDATORS, ValidatorTestCase
 
 from newton_usd_schemas import validators
+from newton_usd_schemas.validators import _joints
+
+if SUPPORTS_PYTHON_VALIDATORS:
+    from pxr import UsdValidation
 
 
 class TestMimicJointValidator(ValidatorTestCase):
@@ -313,6 +320,39 @@ class TestMimicJointStackedJoints(ValidatorTestCase):
         self.mimic(self.rev_y, self.rev_x)
         self.rev_y.GetAttribute("newton:mimicEnabled").Set(False)
         self.assertEqual(self.validate(self.rev_y), [])
+
+    def test_stage_changes_are_validated(self):
+        """Find the stacked joints again after the stage changes."""
+        self.robot.GetAttribute("newton:jointsAddMobility").Set(False)
+        self.mimic(self.rev_y, self.hinge)
+        self.assertEqual(self.validate(self.rev_y), [])
+        self.robot.GetAttribute("newton:jointsAddMobility").Set(True)
+        self.assertEqual(self.validate(self.rev_y), [("MimicJointStackedFollower", self.rev_y.GetPath())])
+        UsdPhysics.Joint(self.rev_x).CreateJointEnabledAttr(False)
+        self.assertEqual(self.validate(self.rev_y), [])
+
+    def test_stacked_joints_are_found_once(self):
+        """Parse the stage once for all of its mimics, rather than once for each."""
+        self.mimic(self.rev_y, self.hinge)
+        self.mimic(self.hinge, self.rev_x)
+        with mock.patch.object(_joints, "_find_stacked_joints", wraps=_joints._find_stacked_joints) as find:
+            context = UsdValidation.ValidationContext([self.validator])
+            self.assertEqual(
+                sorted(error.GetName() for error in context.Validate(self.stage)), ["MimicJointStackedFollower", "MimicJointStackedLeader"]
+            )
+            self.assertEqual(
+                sorted(error.GetName() for error in context.Validate(self.stage)), ["MimicJointStackedFollower", "MimicJointStackedLeader"]
+            )
+        self.assertEqual(find.call_count, 1)
+
+    def test_stacked_joints_do_not_keep_the_stage_alive(self):
+        """Release the stage once nothing else references it, rather than keeping it in the cache."""
+        stage = Usd.Stage.CreateInMemory()
+        _joints.stacked_joints(stage)
+        stage_ref = weakref.ref(stage)
+        del stage
+        gc.collect()
+        self.assertIsNone(stage_ref())
 
 
 if __name__ == "__main__":
