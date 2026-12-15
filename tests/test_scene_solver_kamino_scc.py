@@ -76,9 +76,10 @@ class TestNewtonKaminoSccSceneAPI(unittest.TestCase):
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), "scc")
         base = Usd.SchemaRegistry().FindAppliedAPIPrimDefinition("NewtonKaminoSceneAPI")
-        self.assertEqual(attr.GetDocumentation(), base.GetSchemaAttributeSpec(attr.GetName()).documentation)
-        self.assertTrue(attr.GetDocumentation())
-        self.assertEqual(attr.GetCustomData(), {})
+        # the schema registry keeps the brief docs of a property, not its full documentation
+        brief = base.GetSchemaAttributeSpec(attr.GetName()).customData["userDocBrief"]
+        self.assertTrue(brief)
+        self.assertEqual(attr.GetCustomData(), {"userDocBrief": brief})
 
         self.assertTrue(attr.Set("scc"))
         self.assertTrue(attr.HasAuthoredValue())
@@ -121,8 +122,9 @@ class TestNewtonKaminoSccSceneAPI(unittest.TestCase):
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), True)
         base = Usd.SchemaRegistry().FindAppliedAPIPrimDefinition("NewtonKaminoSceneAPI")
-        self.assertEqual(attr.GetDocumentation(), base.GetSchemaAttributeSpec(attr.GetName()).documentation)
-        self.assertTrue(attr.GetDocumentation())
+        brief = base.GetSchemaAttributeSpec(attr.GetName()).customData["userDocBrief"]
+        self.assertTrue(brief)
+        self.assertEqual(attr.GetCustomDataByKey("userDocBrief"), brief)
         self.assertNotIn("apiSchemaOverride", attr.GetCustomData())
 
         self.assertTrue(attr.Set(False))

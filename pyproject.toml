@@ -19,7 +19,7 @@ usd = [
     "usd-core>=25.5 ; python_version < '3.14'",
     "usd-core>=26.11 ; python_version >= '3.14'",
 ]
-usdex = ["usd-exchange>=3.0.1"]
+usdex = ["usd-exchange>=3.1.0"]
 validation = ["usd-validate>=1.24"]
 
 [project.entry-points."usd_validate"]
@@ -32,8 +32,11 @@ dev = [
     "black>=25.1",
     "coverage>=7.4",
     "unittest-xml-reporting>=3.2.0",
-    "newton-usd-schemas[usd] ; platform_machine != 'aarch64' or python_version >= '3.14'",
-    "newton-usd-schemas[usdex] ; platform_machine == 'aarch64' and python_version < '3.14'",
+    # usd-exchange provides usdexGenSchema, which generates the schema plugin, and its schema-dev extra the Jinja2 that it requires.
+    # usd-exchange has no wheels for macOS, which uses usd-core
+    "newton-usd-schemas[usdex] ; sys_platform != 'darwin'",
+    "usd-exchange[schema-dev] ; sys_platform != 'darwin'",
+    "newton-usd-schemas[usd] ; sys_platform == 'darwin'",
     "newton-usd-schemas[validation]",
 ]
 
@@ -44,11 +47,22 @@ build-backend = "hatchling.build"
 [tool.hatch.version]
 path = "newton_usd_schemas/_version.py"
 
+[tool.hatch.build.hooks.custom]
+# without usd-exchange, e.g. on macOS, the build uses the generated files in the repository. Pinned to the version in uv.lock,
+# which doesn't cover the build's isolated environment, so that every build generates the plugin that is committed
+dependencies = ["usd-exchange[schema-dev]==3.1.0 ; sys_platform != 'darwin'"]
+
 [tool.uv]
 package = true
 python-preference = "only-managed"
+# regenerate the schema plugin of an editable install when its source changes
+cache-keys = [{ file = "pyproject.toml" }, { file = "hatch_build.py" }, { file = "newton_usd_schemas/resources/newton/schema.usda" }]
 
 # Dev Tools
+
+[tool.poe.tasks.generate-schema]
+help = "Generate the schema plugin from newton_usd_schemas/resources/newton/schema.usda, as the build does"
+cmd = "usdexGenSchema newton_usd_schemas/resources/newton/schema.usda newton_usd_schemas/resources"
 
 [tool.poe.tasks.test]
 help = "Run the unittests"

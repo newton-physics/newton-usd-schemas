@@ -20,6 +20,7 @@ from ._collision import (
     check_sdf_max_resolution,
 )
 from ._curves import CURVES_MATERIAL_VALIDATOR, check_curves_material
+from ._inertia import INERTIA_VALIDATOR, check_inertia
 from ._joints import MIMIC_JOINT_VALIDATOR, check_mimic_joint
 from ._kamino import KAMINO_SCC_SOLVER_VALIDATOR, check_kamino_scc_solver
 from ._migration import (
@@ -35,6 +36,7 @@ from ._registration import native_prim_task
 __all__ = [
     "CollisionPipelineChecker",
     "CurvesMaterialChecker",
+    "InertiaChecker",
     "KaminoSccSolverChecker",
     "MimicJointChecker",
     "Plugin",
@@ -74,6 +76,16 @@ class MimicJointChecker(UsdValidatorAdapter):
     @classmethod
     def validator_name(cls) -> str:
         return MIMIC_JOINT_VALIDATOR
+
+
+class InertiaChecker(UsdValidatorAdapter):
+    """`newton:inertia` must be empty, or a finite inertia tensor with principal moments that satisfy the triangle inequality."""
+
+    task = staticmethod(native_prim_task(check_inertia))
+
+    @classmethod
+    def validator_name(cls) -> str:
+        return INERTIA_VALIDATOR
 
 
 class KaminoSccSolverChecker(UsdValidatorAdapter):
@@ -130,9 +142,10 @@ class Plugin:
     rules: tuple[tuple[str, type[BaseRuleChecker]], ...] = (
         ("NewtonCollision", SdfMaxResolutionChecker),
         ("NewtonCollision", CollisionPipelineChecker),
+        ("NewtonCurves", CurvesMaterialChecker),
         ("NewtonJoints", MimicJointChecker),
         ("NewtonKamino", KaminoSccSolverChecker),
-        ("NewtonCurves", CurvesMaterialChecker),
+        ("NewtonMass", InertiaChecker),
         ("NewtonMigration", RenamedAttributesChecker),
         ("NewtonMigration", RenamedAPISchemasChecker),
     )

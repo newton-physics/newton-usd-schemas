@@ -13,7 +13,7 @@ class TestNewtonPlugin(unittest.TestCase):
     def test_newton_plugin_registered(self):
         plugin = Plug.Registry().GetPluginWithName("newton")
         self.assertIsInstance(plugin, Plug.Plugin)
-        self.assertEqual(plugin.resourcePath, pathlib.Path(newton_usd_schemas.__file__).parent.as_posix())
+        self.assertEqual(plugin.resourcePath, (pathlib.Path(newton_usd_schemas.__file__).parent / "resources").as_posix())
 
 
 if __name__ == "__main__":
