@@ -49,7 +49,7 @@ class "NewtonSceneAPI" (
 
         If set to -1, each solver is free to choose an appropriate default.
 
-        A value of 0 performs no solver iterations, which some engines reject.
+        A value of 0 performs no solver iterations, which some solvers reject.
 
         Range: [0, inf)
         Units: dimensionless"""

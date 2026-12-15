@@ -30,7 +30,7 @@
 - Fixed the hard limits of integer attributes that use `-1` to select the engine's default, so that they match their documented ranges. `-1` remains valid as the fallback.
   - `newton:mpm:maxActiveCellCount` on `NewtonMPMSceneAPI`, and `newton:collision:maxShapePairs` and `newton:collision:maxTrianglePairs` on `NewtonCollisionPipelineAPI`, must be at least 1.
   - `newton:maxHullVertices` on `NewtonMeshCollisionAPI` must be at least 4.
-  - `newton:maxSolverIterations` on `NewtonSceneAPI`, and `newton:collision:maxRigidContacts` and `newton:collision:maxSoftContacts` on `NewtonCollisionPipelineAPI`, must be at least 0. A `newton:maxSolverIterations` of 0 performs no solver iterations, which some engines reject.
+  - `newton:maxSolverIterations` on `NewtonSceneAPI`, and `newton:collision:maxRigidContacts` and `newton:collision:maxSoftContacts` on `NewtonCollisionPipelineAPI`, must be at least 0. A `newton:maxSolverIterations` of 0 performs no solver iterations, which some solvers reject.
   - The hard limits validator reports collision pipeline capacities below their minimum, so `CollisionPipelineValidator` only checks that `newton:collision:contactReport` has contact matching.
 
 ## Breaking Changes
