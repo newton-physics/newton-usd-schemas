@@ -26,7 +26,7 @@ class "NewtonSceneAPI" (
         }
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 0
             }
         }
     )
@@ -542,7 +542,7 @@ class "NewtonMPMSceneAPI" (
         }
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 1
             }
         }
     )
@@ -702,7 +702,7 @@ class "NewtonCollisionPipelineAPI" (
         }
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 0
             }
         }
     )
@@ -714,7 +714,7 @@ class "NewtonCollisionPipelineAPI" (
         }
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 1
             }
         }
     )
@@ -724,7 +724,7 @@ class "NewtonCollisionPipelineAPI" (
         }
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 0
             }
         }
     )
@@ -746,7 +746,7 @@ class "NewtonCollisionPipelineAPI" (
         }
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 1
             }
         }
     )
@@ -950,7 +950,7 @@ class "NewtonMeshCollisionAPI" (
         }
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 4
             }
         }
     )

@@ -80,6 +80,33 @@ class TestAttributeHardLimitsValidator(ValidatorTestCase):
         attr.Set(0)
         self.assertEqual(self.validate(self.prim), [(ERROR, attr.GetPath())])
 
+    def test_minus_one_sentinels(self):
+        """Accept the -1 fallback of the integer attributes that use it as a sentinel, and report values below their minimum."""
+        cases = [
+            (UsdPhysics.Scene, "NewtonSceneAPI", "newton:maxSolverIterations", 0),
+            (UsdPhysics.Scene, "NewtonMPMSceneAPI", "newton:mpm:maxActiveCellCount", 1),
+            (UsdPhysics.Scene, "NewtonCollisionPipelineAPI", "newton:collision:maxRigidContacts", 0),
+            (UsdPhysics.Scene, "NewtonCollisionPipelineAPI", "newton:collision:maxSoftContacts", 0),
+            (UsdPhysics.Scene, "NewtonCollisionPipelineAPI", "newton:collision:maxShapePairs", 1),
+            (UsdPhysics.Scene, "NewtonCollisionPipelineAPI", "newton:collision:maxTrianglePairs", 1),
+            (UsdGeom.Mesh, "NewtonMeshCollisionAPI", "newton:maxHullVertices", 4),
+        ]
+        for prim_type, schema, name, minimum in cases:
+            with self.subTest(attribute=name):
+                stage = Usd.Stage.CreateInMemory()
+                prim = prim_type.Define(stage, "/Prim").GetPrim()
+                prim.ApplyAPI(schema)
+                attr = prim.GetAttribute(name)
+                self.assertEqual(attr.Get(), -1)
+                self.assertEqual(attr.GetHardLimits().GetMinimum(), minimum)
+                attr.Set(-1)
+                self.assertEqual(self.validate(prim), [])
+                attr.Set(minimum)
+                self.assertEqual(self.validate(prim), [])
+                # The value below the minimum, other than the -1 sentinel
+                attr.Set(minimum - 1 if minimum > 0 else -2)
+                self.assertEqual(self.validate(prim), [(ERROR, attr.GetPath())])
+
     def test_soft_limits_are_not_validated(self):
         margin = self.prim.GetAttribute("newton:contactMargin")
         self.assertEqual(margin.GetSoftLimits().GetMinimum(), 0.0)

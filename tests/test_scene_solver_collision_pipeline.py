@@ -66,7 +66,7 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
         if USD_HAS_LIMITS:
             hard = attr.GetHardLimits()
             self.assertTrue(hard.IsValid())
-            self.assertEqual(hard.GetMinimum(), -1)
+            self.assertEqual(hard.GetMinimum(), 1)
             self.assertIsNone(hard.GetMaximum())
 
     def test_max_rigid_contacts(self):
@@ -86,7 +86,7 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
         if USD_HAS_LIMITS:
             hard = attr.GetHardLimits()
             self.assertTrue(hard.IsValid())
-            self.assertEqual(hard.GetMinimum(), -1)
+            self.assertEqual(hard.GetMinimum(), 0)
             self.assertIsNone(hard.GetMaximum())
 
     def test_reduce_contacts(self):
@@ -120,7 +120,7 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
         if USD_HAS_LIMITS:
             hard = attr.GetHardLimits()
             self.assertTrue(hard.IsValid())
-            self.assertEqual(hard.GetMinimum(), -1)
+            self.assertEqual(hard.GetMinimum(), 0)
             self.assertIsNone(hard.GetMaximum())
 
     def test_soft_contact_gap(self):
@@ -217,7 +217,7 @@ class TestNewtonCollisionPipelineAPI(unittest.TestCase):
         if USD_HAS_LIMITS:
             hard = attr.GetHardLimits()
             self.assertTrue(hard.IsValid())
-            self.assertEqual(hard.GetMinimum(), -1)
+            self.assertEqual(hard.GetMinimum(), 1)
             self.assertIsNone(hard.GetMaximum())
 
     def test_contact_matching(self):

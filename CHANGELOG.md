@@ -28,6 +28,9 @@
   - `newton:collision:softContactGap` and `newton:collision:maxSpeculativeContactGap` on `NewtonCollisionPipelineAPI` must be at least 0.
   - A `-inf` fallback, which selects the engine's default, remains valid.
   - `newton:contactAdhesion` is disabled by 0, no longer by any value of 0 or less. Content that authors a negative value to disable adhesion should author 0 instead.
+- Fixed the hard limits of integer attributes that use `-1` to select the engine's default, so that they match their documented ranges. `-1` remains valid as the fallback.
+  - `newton:mpm:maxActiveCellCount` on `NewtonMPMSceneAPI`, and `newton:collision:maxShapePairs` and `newton:collision:maxTrianglePairs` on `NewtonCollisionPipelineAPI`, must be at least 1.
+  - `newton:maxSolverIterations` on `NewtonSceneAPI`, and `newton:collision:maxRigidContacts` and `newton:collision:maxSoftContacts` on `NewtonCollisionPipelineAPI`, must be at least 0. A `newton:maxSolverIterations` of 0 performs no solver iterations, which some solvers reject.
 
 ## Breaking Changes
 
@@ -36,6 +39,11 @@
 - The schema registry no longer has the full `documentation` of the Newton schemas & their properties, as for OpenUSD's own schemas, which `usdGenSchema` generates the same way
   - Their `GetDocumentation()` is empty. Consumers that show it should show the `userDocBrief` customData instead, the first sentence of the documentation.
   - The full documentation is in `newton_usd_schemas/resources/newton/schema.usda`.
+- Narrowed the range of `newton:maxHullVertices` on `NewtonMeshCollisionAPI` to `[4, inf)`, as a convex hull has at least 4 vertices, so the validators report values of 0 to 3
+  - Newton reads 0 as no limit. Content that authors 0 should author -1 instead, which selects as many vertices as necessary.
+- Removed the `CollisionPipelineCapacityZero` error of `CollisionPipelineValidator`, and its `LetEngineChooseCapacity` fix, as the hard limits validator reports a `newton:collision:maxShapePairs` or `newton:collision:maxTrianglePairs` of 0
+  - Selecting the `NewtonCollision` or `NewtonCollisionPipelineAPI` keywords, or the `NewtonCollision` category of usd-validate, does not report it. Select the `AttributeLimits` or `NewtonValidators` keywords, or the `Basic` category of usd-validate.
+  - Content that authors 0 should author -1 instead, which lets the engine choose the capacity.
 
 # 0.9.0
 
