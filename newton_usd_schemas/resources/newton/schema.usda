@@ -2143,6 +2143,11 @@ class "NewtonMimicAPI" (
     The behavior on multi-DOF joints is undefined. The mimic constraint will be applied to each DOF independently,
     but as the coefficients are shared across all DOFs, the units for translational and rotational DOFs will be mixed.
     Therefore, it is recommended to only use this API on single-DOF joints.
+
+    Neither the follower nor the leader should be a stacked joint, a single-DOF joint that connects the same pair of
+    bodies as another in an articulation whose `newton:jointsAddMobility` is true, as `NewtonArticulationRootAPI`
+    describes. Engines that do not support stacked joints may merge them into a compound joint, and then cannot honor
+    a mimic of one of them.
     """
     inherits = </APISchemaBase>
 )

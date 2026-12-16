@@ -7,6 +7,7 @@
   - The wheel includes `resources/newton/schema.usda`, so that other schemas can sublayer it as `@newton/schema.usda@`
   - The `usdex` extra requires `usd-exchange` 3.1.0 or newer, which provides `usdexGenSchema`
 - Added a validator, `InertiaValidator`, that reports `newton:inertia` on `NewtonMassAPI` when it is authored but neither empty nor exactly 6 elements, has an infinite or NaN element, or has negative principal moments or principal moments that do not satisfy the triangle inequality
+- The mimic joint validator now warns when the follower of a `NewtonMimicAPI`, or the leader its `newton:mimicJoint` targets, is a stacked joint: a single-DOF joint that connects the same pair of bodies as another in an articulation whose `newton:jointsAddMobility` is true. Engines that do not support stacked joints may merge them into a compound joint, and then cannot honor a mimic of one of them.
 
 ## Documentation
 
