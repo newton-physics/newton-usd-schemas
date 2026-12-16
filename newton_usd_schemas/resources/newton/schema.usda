@@ -444,10 +444,12 @@ class "NewtonKaminoSceneAPI" (
         Used when `newton:kamino:maxContactsPerWorld` is `-1`.
 
         Options:
-        - "estimate": Each shape pair contributes the number of contacts its shapes typically produce.
-          This suffices in most cases, but contacts may be dropped in extreme ones.
-        - "upperBound": A conservative estimate, computed as the rigid contact capacity of the collision
-          pipeline. It uses more memory and computation per world.'''
+        - "estimate": Each shape pair contributes the number of contacts its shapes typically produce. This
+          suffices in most cases, but contacts may be dropped in extreme ones. Capacities in this mode never
+          exceed those using "upperBound".
+        - "upperBound": A conservative estimate of each world's capacity, computed as the engine computes the
+          automatic rigid contact capacity of the collision pipeline. It uses more memory and computation per
+          world, and may still drop contacts of densely packed shapes, which need an explicit capacity.'''
     )
     uniform token newton:kamino:dynamicsSolver = "padmm" (
         allowedTokens = ["padmm", "scc"]
@@ -480,16 +482,17 @@ class "NewtonKaminoSceneAPI" (
         If set to a value greater than or equal to `0`, that value is used
         directly as the capacity of every world. A value of `0` means no
         contacts are allocated. Contacts beyond the capacity of a world are
-        dropped.
+        dropped, even if other worlds have spare capacity.
 
-        The rigid contact capacity of the collision pipeline, e.g.
-        `newton:collision:maxRigidContacts`, still caps each world.
+        Each world's capacity is capped by the total rigid contact capacity of
+        the collision pipeline: `newton:collision:maxRigidContacts`, or the
+        engine's own capacity when that is `-1`.
 
-        Range: [-1, inf)
+        Range: [0, inf)
         Units: dimensionless"""
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 0
             }
         }
     )

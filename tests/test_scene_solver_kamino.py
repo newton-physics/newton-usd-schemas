@@ -264,6 +264,7 @@ class TestNewtonKaminoSceneAPI(unittest.TestCase):
         self.assertEqual(attr.Get(), "upperBound")
 
         self.assertEqual(list(allowed), ["estimate", "upperBound"])
+        self.assertNotIn("upper_bound", allowed)
 
     def test_max_contacts_per_world(self):
         """Verify the max contacts per world property."""
@@ -285,7 +286,7 @@ class TestNewtonKaminoSceneAPI(unittest.TestCase):
         if USD_HAS_LIMITS:
             hard = attr.GetHardLimits()
             self.assertTrue(hard.IsValid())
-            self.assertEqual(hard.GetMinimum(), -1)
+            self.assertEqual(hard.GetMinimum(), 0)
             self.assertIsNone(hard.GetMaximum())
 
     def test_dynamics_solver(self):

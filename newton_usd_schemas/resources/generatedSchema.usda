@@ -285,7 +285,7 @@ class "NewtonKaminoSceneAPI" (
         }
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 0
             }
         }
     )

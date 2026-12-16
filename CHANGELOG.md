@@ -9,7 +9,7 @@
 - Added `newton:kamino:maxContactsPerWorld` and `newton:kamino:contactCapacityMethod` to `NewtonKaminoSceneAPI`, the contact capacity of each world
   - A value of `0` or more sets the capacity of every world, and `0` allocates no contacts.
   - The fallback, `-1`, computes each world's capacity from its shape pairs with the method selected by `newton:kamino:contactCapacityMethod`: `"estimate"` (the fallback) or `"upperBound"`.
-  - The rigid contact capacity of the collision pipeline still caps each world.
+  - Each world's capacity is capped by the total rigid contact capacity of the collision pipeline.
 - Added a validator, `InertiaValidator`, that reports `newton:inertia` on `NewtonMassAPI` when it is authored but neither empty nor exactly 6 elements, has an infinite or NaN element, or has negative principal moments or principal moments that do not satisfy the triangle inequality
 
 ## Documentation
