@@ -28,7 +28,7 @@ class TestNewtonCurvesDeformableMaterialAPI(unittest.TestCase):
         self.assertTrue(self.material.HasAPI("PhysicsMaterialAPI"))
         self.assertTrue(self.material.HasAPI("NewtonCurvesDeformableMaterialAPI"))
 
-        for name in (
+        expected = (
             "newton:curvesStretchDamping",
             "newton:curvesShearDamping",
             "newton:curvesBendDamping",
@@ -37,13 +37,8 @@ class TestNewtonCurvesDeformableMaterialAPI(unittest.TestCase):
             "newton:curvesBendRelaxationRatio",
             "newton:curvesTwistRelaxationRatio",
             "newton:curvesStretchRelaxationRatio",
-            "newton:curvesBendRelaxationStiffness",
-            "newton:curvesTwistRelaxationStiffness",
-            "newton:curvesStretchRelaxationStiffness",
-            "newton:curvesDahlMaxPersistentCurvature",
-            "newton:curvesDahlTransitionCurvature",
-        ):
-            self.assertTrue(self.material.HasAttribute(name), name)
+        )
+        self.assertCountEqual([name for name in self.material.GetPropertyNames() if name.startswith("newton:curves")], expected)
 
     def test_api_limitations(self):
         prim = self.stage.DefinePrim("/NotMaterial", "Xform")
@@ -130,14 +125,16 @@ class TestNewtonCurvesDeformableMaterialAPI(unittest.TestCase):
             self.assertAlmostEqual(hard.GetMinimum(), 0.0)
             self.assertIsNone(hard.GetMaximum())
 
-    def check_coefficient(self, suffix: str, type_name: Sdf.ValueTypeName, zero, value) -> None:
+    def check_relaxation_coefficient(self, suffix: str) -> None:
+        zero = Gf.Vec4f(0.0)
+        value = Gf.Vec4f(1.0, 0.5, 0.0, 0.0)
         name = f"newton:curves{suffix}"
         self.assertFalse(self.material.HasAttribute(name))
 
         self.material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
         attr = self.material.GetAttribute(name)
         self.assertIsNotNone(attr)
-        self.assertEqual(attr.GetTypeName(), type_name)
+        self.assertEqual(attr.GetTypeName(), Sdf.ValueTypeNames.Float4)
         self.assertEqual(attr.GetVariability(), Sdf.VariabilityUniform)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), zero)
@@ -158,39 +155,19 @@ class TestNewtonCurvesDeformableMaterialAPI(unittest.TestCase):
 
     def test_curves_relaxation_time(self):
         """Author per-branch relaxation times with nonnegative hard limits."""
-        self.check_coefficient("RelaxationTime", Sdf.ValueTypeNames.Float4, Gf.Vec4f(0.0), Gf.Vec4f(1.0, 0.5, 0.0, 0.0))
+        self.check_relaxation_coefficient("RelaxationTime")
 
     def test_curves_bend_relaxation_ratio(self):
         """Author per-branch bend stiffness ratios with nonnegative hard limits."""
-        self.check_coefficient("BendRelaxationRatio", Sdf.ValueTypeNames.Float4, Gf.Vec4f(0.0), Gf.Vec4f(1.0, 0.5, 0.0, 0.0))
+        self.check_relaxation_coefficient("BendRelaxationRatio")
 
     def test_curves_twist_relaxation_ratio(self):
         """Author per-branch twist stiffness ratios with nonnegative hard limits."""
-        self.check_coefficient("TwistRelaxationRatio", Sdf.ValueTypeNames.Float4, Gf.Vec4f(0.0), Gf.Vec4f(1.0, 0.5, 0.0, 0.0))
+        self.check_relaxation_coefficient("TwistRelaxationRatio")
 
     def test_curves_stretch_relaxation_ratio(self):
         """Author per-branch stretch stiffness ratios with nonnegative hard limits."""
-        self.check_coefficient("StretchRelaxationRatio", Sdf.ValueTypeNames.Float4, Gf.Vec4f(0.0), Gf.Vec4f(1.0, 0.5, 0.0, 0.0))
-
-    def test_curves_bend_relaxation_stiffness(self):
-        """Author per-branch absolute bend stiffnesses with nonnegative hard limits."""
-        self.check_coefficient("BendRelaxationStiffness", Sdf.ValueTypeNames.Float4, Gf.Vec4f(0.0), Gf.Vec4f(0.0, 0.25, 0.0, 0.5))
-
-    def test_curves_twist_relaxation_stiffness(self):
-        """Author per-branch absolute twist stiffnesses with nonnegative hard limits."""
-        self.check_coefficient("TwistRelaxationStiffness", Sdf.ValueTypeNames.Float4, Gf.Vec4f(0.0), Gf.Vec4f(0.0, 0.25, 0.0, 0.5))
-
-    def test_curves_stretch_relaxation_stiffness(self):
-        """Author per-branch absolute stretch stiffnesses with nonnegative hard limits."""
-        self.check_coefficient("StretchRelaxationStiffness", Sdf.ValueTypeNames.Float4, Gf.Vec4f(0.0), Gf.Vec4f(0.0, 0.25, 0.0, 0.5))
-
-    def test_curves_dahl_max_persistent_curvature(self):
-        """Author the curvature scale used to compute the saturation moment."""
-        self.check_coefficient("DahlMaxPersistentCurvature", Sdf.ValueTypeNames.Float, 0.0, 0.25)
-
-    def test_curves_dahl_transition_curvature(self):
-        """Author the curvature scale for loading and reversal."""
-        self.check_coefficient("DahlTransitionCurvature", Sdf.ValueTypeNames.Float, 0.0, 0.125)
+        self.check_relaxation_coefficient("StretchRelaxationRatio")
 
 
 if __name__ == "__main__":

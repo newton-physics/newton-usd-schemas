@@ -7,12 +7,11 @@
   - The wheel includes `resources/newton/schema.usda`, so that other schemas can sublayer it as `@newton/schema.usda@`
   - The `usdex` extra requires `usd-exchange` 3.1.0 or newer, which provides `usdexGenSchema`
 - Added a validator, `InertiaValidator`, that reports `newton:inertia` on `NewtonMassAPI` when it is authored but neither empty nor exactly 6 elements, has an infinite or NaN element, or has negative principal moments or principal moments that do not satisfy the triangle inequality
-- Added experimental stress relaxation and Dahl hysteresis to `NewtonCurvesDeformableMaterialAPI`
-  - `newton:curvesRelaxationTime` sets up to four relaxation times. For each branch, bend, twist and axial stretch take a stiffness ratio (`newton:curvesBendRelaxationRatio`, `newton:curvesTwistRelaxationRatio`, `newton:curvesStretchRelaxationRatio`) or an absolute stiffness (`newton:curvesBendRelaxationStiffness`, `newton:curvesTwistRelaxationStiffness`, `newton:curvesStretchRelaxationStiffness`).
-  - `newton:curvesDahlMaxPersistentCurvature` and `newton:curvesDahlTransitionCurvature` set the bend and twist hysteresis scales. Hysteresis is active only when both are positive.
+- Added experimental stress relaxation to `NewtonCurvesDeformableMaterialAPI`
+  - `newton:curvesRelaxationTime` sets up to four relaxation times. Each branch scales the equilibrium stiffness in bend, twist and axial stretch with `newton:curvesBendRelaxationRatio`, `newton:curvesTwistRelaxationRatio` and `newton:curvesStretchRelaxationRatio`.
 - Added a validator for curve materials with `NewtonCurvesDeformableMaterialAPI`
-  - A damping default other than `-inf`, or an authored relaxation or Dahl coefficient, requires `PhysicsCurvesDeformableMaterialAPI`
-  - Relaxation and Dahl coefficients must be finite, nonnegative default-time values of their declared type, and a relaxation branch must not author a positive ratio and a positive absolute stiffness for the same mode
+  - An authored relaxation coefficient or a damping default other than `-inf` requires `PhysicsCurvesDeformableMaterialAPI`
+  - Relaxation coefficients must be authored at default time as `float4` values with finite, nonnegative components
   - A damping default must be `-inf`, for the engine default, or a finite, nonnegative number within the float32 range
 - Added component-wise validation of vector attributes, such as `float4`, to the hard limits validator
 

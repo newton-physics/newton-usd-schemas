@@ -1296,41 +1296,9 @@ class "NewtonCurvesDeformableMaterialAPI" (
             }
         }
     )
-    uniform float4 newton:curvesBendRelaxationStiffness = (0, 0, 0, 0) (
-        customData = {
-            string userDocBrief = """Bend stiffness of each relaxation branch, in the units of `physics:curvesBendStiffness`
-        and independent of the equilibrium stiffness."""
-        }
-        limits = {
-            dictionary hard = {
-                float4 minimum = (0, 0, 0, 0)
-            }
-        }
-    )
-    uniform float newton:curvesDahlMaxPersistentCurvature = 0 (
-        customData = {
-            string userDocBrief = "Maximum bend or twist strain per rest length that Dahl friction can sustain at zero applied moment."
-        }
-        limits = {
-            dictionary hard = {
-                float minimum = 0
-            }
-        }
-    )
-    uniform float newton:curvesDahlTransitionCurvature = 0 (
-        customData = {
-            string userDocBrief = """Increment in bend or twist strain per rest length that closes about 63% of the
-        remaining gap to the limiting friction moment during monotonic loading."""
-        }
-        limits = {
-            dictionary hard = {
-                float minimum = 0
-            }
-        }
-    )
     uniform float4 newton:curvesRelaxationTime = (0, 0, 0, 0) (
         customData = {
-            string userDocBrief = "Relaxation time of each branch, shared by its bend, twist, and stretch modes."
+            string userDocBrief = "Relaxation time in seconds for each branch, shared by bend, twist, and stretch."
         }
         limits = {
             dictionary hard = {
@@ -1368,17 +1336,6 @@ class "NewtonCurvesDeformableMaterialAPI" (
             }
         }
     )
-    uniform float4 newton:curvesStretchRelaxationStiffness = (0, 0, 0, 0) (
-        customData = {
-            string userDocBrief = """Stretch stiffness of each relaxation branch, in the units of `physics:curvesStretchStiffness`
-        and independent of the equilibrium stiffness."""
-        }
-        limits = {
-            dictionary hard = {
-                float4 minimum = (0, 0, 0, 0)
-            }
-        }
-    )
     float newton:curvesTwistDamping = -inf (
         customData = {
             string userDocBrief = "Newton twist damping for curve deformables."
@@ -1392,17 +1349,6 @@ class "NewtonCurvesDeformableMaterialAPI" (
     uniform float4 newton:curvesTwistRelaxationRatio = (0, 0, 0, 0) (
         customData = {
             string userDocBrief = "Twist stiffness of each relaxation branch as a ratio of the curve's equilibrium twist stiffness."
-        }
-        limits = {
-            dictionary hard = {
-                float4 minimum = (0, 0, 0, 0)
-            }
-        }
-    )
-    uniform float4 newton:curvesTwistRelaxationStiffness = (0, 0, 0, 0) (
-        customData = {
-            string userDocBrief = """Twist stiffness of each relaxation branch, in the units of `physics:curvesTwistStiffness`
-        and independent of the equilibrium stiffness."""
         }
         limits = {
             dictionary hard = {

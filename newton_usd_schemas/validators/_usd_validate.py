@@ -123,9 +123,9 @@ class RenamedAPISchemasChecker(UsdValidatorAdapter):
 class CurvesMaterialChecker(UsdValidatorAdapter):
     """Validate `NewtonCurvesDeformableMaterialAPI` coefficients and damping defaults.
 
-    Authored relaxation or Dahl coefficients and damping defaults other than -inf require `PhysicsCurvesDeformableMaterialAPI`.
-    Damping overrides must be within the finite nonnegative float32 range. Relaxation and Dahl coefficients must be finite,
-    nonnegative defaults of their declared type, with at most one positive stiffness input per mode and branch (ratio or absolute).
+    Authored relaxation coefficients and damping defaults other than -inf require `PhysicsCurvesDeformableMaterialAPI`.
+    Damping overrides must be within the finite nonnegative float32 range. Author relaxation coefficients at default
+    time as `float4` values with finite, nonnegative components.
     Values outside their hard limits are left to the hard limits rule.
     """
 

@@ -16,7 +16,6 @@ COMPANION_ERROR = "CurvesMaterialCompanionAPIMissing"
 INVALID_ERROR = "CurvesMaterialCoefficientInvalid"
 LIMITS_ERROR = "AttributeOutsideHardLimits"
 TIME_SAMPLED_ERROR = "CurvesMaterialCoefficientTimeSampled"
-NAMES = ("RelaxationTime", *(f"{mode}Relaxation{form}" for mode in ("Bend", "Twist", "Stretch") for form in ("Ratio", "Stiffness")))
 
 
 class TestCurvesMaterialValidator(ValidatorTestCase):
@@ -39,17 +38,15 @@ class TestCurvesMaterialValidator(ValidatorTestCase):
         self.attr("BendRelaxationRatio").Set(Gf.Vec4f(2.0, 0.0, 0.0, 0.0))
         self.attr("StretchRelaxationRatio").Set(Gf.Vec4f(0.0, 1.0, 0.0, 0.0))
         self.attr("TwistRelaxationRatio").Block()
-        self.attr("DahlMaxPersistentCurvature").Set(0.1)
-        self.attr("DahlTransitionCurvature").Set(0.025)
         self.attr("BendDamping").Set(0.2, 1.0)
         self.assertEqual(self.validate(self.material), [])
 
     def test_invalid_coefficient(self):
-        """Report an infinite component of each relaxation attribute and an infinite Dahl curvature."""
-        for name in (*NAMES, "DahlMaxPersistentCurvature", "DahlTransitionCurvature"):
+        """Report an infinite component of each relaxation attribute."""
+        for name in ("RelaxationTime", "BendRelaxationRatio", "TwistRelaxationRatio", "StretchRelaxationRatio"):
             with self.subTest(name=name):
                 attr = self.attr(name)
-                attr.Set(math.inf if "Dahl" in name else Gf.Vec4f(0.0, 0.0, math.inf, 0.0))
+                attr.Set(Gf.Vec4f(0.0, 0.0, math.inf, 0.0))
                 self.assertEqual(self.validate(self.material), [(INVALID_ERROR, attr.GetPath())])
                 attr.Clear()
 
@@ -142,21 +139,6 @@ class TestCurvesMaterialValidator(ValidatorTestCase):
                 material.AddAppliedSchema("PhysicsCurvesDeformableMaterialAPI")
                 self.assertEqual(self.validate(material), [(INVALID_ERROR, attr.GetPath())])
 
-    def test_conflicting_branch_stiffness(self):
-        """Each mode may use a ratio and an absolute stiffness in different branches."""
-        for mode in ("Bend", "Twist", "Stretch"):
-            with self.subTest(mode=mode):
-                ratio = self.attr(f"{mode}RelaxationRatio")
-                rigidity = self.attr(f"{mode}RelaxationStiffness")
-                ratio.Set(Gf.Vec4f(1.0, 0.0, 0.0, 0.0))
-                rigidity.Set(Gf.Vec4f(0.0, 2.0, 0.0, 0.0))
-                self.assertEqual(self.validate(self.material), [])
-                rigidity.Set(Gf.Vec4f(3.0, 2.0, 0.0, 0.0))
-                self.assertEqual(self.validate(self.material), [("CurvesRelaxationCoefficientsConflict", rigidity.GetPath())])
-                ratio.Block()
-                self.assertEqual(self.validate(self.material), [])
-                rigidity.Clear()
-
     def test_invalid_error_message(self):
         """Report the attribute, prim, value, and requirement without fixers."""
         attr = self.attr("BendRelaxationRatio")
@@ -170,7 +152,6 @@ class TestCurvesMaterialValidator(ValidatorTestCase):
     def test_range_is_left_to_the_hard_limits_validator(self):
         """Leave negative and NaN components to the hard limits validator, which reports each attribute once."""
         for name, value in (
-            ("DahlMaxPersistentCurvature", -1.0),
             ("RelaxationTime", Gf.Vec4f(0.0, -1.0, 0.0, 0.0)),
             ("BendRelaxationRatio", Gf.Vec4f(0.0, 0.0, math.nan, 0.0)),
         ):
@@ -184,7 +165,7 @@ class TestCurvesMaterialValidator(ValidatorTestCase):
     def test_relaxed_hard_limits_cannot_allow_negative_coefficients(self):
         """Report the material-domain error even when an authored minimum allows the value."""
         for name, minimum, value in (
-            ("DahlMaxPersistentCurvature", -2.0, -1.0),
+            ("BendDamping", -2.0, -1.0),
             ("RelaxationTime", Gf.Vec4f(-2.0), Gf.Vec4f(0.0, 0.0, 0.0, -1.0)),
         ):
             with self.subTest(name=name):
@@ -201,15 +182,19 @@ class TestCurvesMaterialValidator(ValidatorTestCase):
         weak = Sdf.Layer.CreateAnonymous()
         self.stage.GetRootLayer().subLayerPaths.append(weak.identifier)
         with Usd.EditContext(self.stage, weak):
-            attr = material.CreateAttribute("newton:curvesDahlTransitionCurvature", Sdf.ValueTypeNames.Double)
-            attr.Set(-0.125)
+            attr = material.CreateAttribute("newton:curvesStretchRelaxationRatio", Sdf.ValueTypeNames.Double4)
+            attr.Set(Gf.Vec4d(-0.125))
         material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
         material.AddAppliedSchema("PhysicsCurvesDeformableMaterialAPI")
-        attr.SetDisplayName("Transition curvature")
+        attr.SetDisplayName("Stretch relaxation ratio")
         self.assertEqual(self.validate(material), [(INVALID_ERROR, attr.GetPath())])
         (error,) = self.validator.Validate(material)
-        self.assertIn("authored as double", error.GetMessage())
+        self.assertIn("authored as double4", error.GetMessage())
         self.assertEqual(self.validate_with_keywords("NewtonValidators"), sorted([INVALID_ERROR, LIMITS_ERROR]))
+
+        # Blocking animation still leaves the weaker default in effect.
+        attr.BlockAnimation()
+        self.assertEqual(self.validate(material), [(INVALID_ERROR, attr.GetPath())])
 
     def test_time_sampled_coefficient(self):
         """Report time-sampled coefficients whether or not a default value is also authored."""
@@ -241,7 +226,6 @@ class TestCurvesMaterialValidator(ValidatorTestCase):
         ratio = self.attr("BendRelaxationRatio")
         ratio.Block()
         ratio.Set(Gf.Vec4f(0.5, 0.0, 0.0, 0.0), 1.0)
-        self.attr("BendRelaxationStiffness").Set(Gf.Vec4f(1.0, 0.0, 0.0, 0.0))
         self.assertTrue(ratio.HasAuthoredValue())
         self.assertIsNone(ratio.Get())
         self.assertEqual(self.validate(self.material), [(TIME_SAMPLED_ERROR, ratio.GetPath())])
@@ -256,20 +240,24 @@ class TestCurvesMaterialValidator(ValidatorTestCase):
         for text in ("newton:curvesStretchRelaxationRatio", "/CableMaterial", "time samples", "default time"):
             self.assertIn(text, error.GetMessage())
 
-    def test_composed_dahl_spline(self):
+    def test_composed_spline(self):
         """Report a resolved spline and accept a stronger static default or block that masks it."""
-        attr = self.attr("DahlTransitionCurvature")
+        material = UsdShade.Material.Define(self.stage, "/Animated").GetPrim()
         weak = Sdf.Layer.CreateAnonymous()
         self.stage.GetRootLayer().subLayerPaths.append(weak.identifier)
         with Usd.EditContext(self.stage, weak):
+            # USD only allows splines on scalars, so author it before applying the schema.
+            attr = material.CreateAttribute("newton:curvesRelaxationTime", Sdf.ValueTypeNames.Float)
             spline = Ts.Spline("float")
             spline.SetKnot(Ts.Knot("float", time=1.0, value=1.5))
             attr.SetSpline(spline)
-        self.assertEqual(self.validate(self.material), [(TIME_SAMPLED_ERROR, attr.GetPath())])
+        material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
+        material.AddAppliedSchema("PhysicsCurvesDeformableMaterialAPI")
+        self.assertEqual(self.validate(material), [(TIME_SAMPLED_ERROR, attr.GetPath())])
         attr.Block()
-        self.assertEqual(self.validate(self.material), [])
-        attr.Set(0.25)
-        self.assertEqual(self.validate(self.material), [])
+        self.assertEqual(self.validate(material), [])
+        attr.Set(Gf.Vec4f(0.25))
+        self.assertEqual(self.validate(material), [])
 
     def test_invalid_time_sampled_coefficient_reports_both(self):
         """Report both time samples and an invalid default value when both are present."""
@@ -298,15 +286,15 @@ class TestCurvesMaterialValidator(ValidatorTestCase):
         """Reject a wrong authored type even when its numeric components are valid."""
         material = UsdShade.Material.Define(self.stage, "/Scalar").GetPrim()
         time = material.CreateAttribute("newton:curvesRelaxationTime", Sdf.ValueTypeNames.Float)
-        rigidity = material.CreateAttribute("newton:curvesBendRelaxationStiffness", Sdf.ValueTypeNames.Float3)
-        curvature = material.CreateAttribute("newton:curvesDahlTransitionCurvature", Sdf.ValueTypeNames.Double)
+        ratio = material.CreateAttribute("newton:curvesBendRelaxationRatio", Sdf.ValueTypeNames.Float3)
+        # A color4f value has the Python type of a float4 value, so only its authored type tells them apart.
+        color = material.CreateAttribute("newton:curvesTwistRelaxationRatio", Sdf.ValueTypeNames.Color4f)
         time.Set(1.0)
-        rigidity.Set(Gf.Vec3f(0.25))
-        curvature.Set(0.125)
+        ratio.Set(Gf.Vec3f(0.25))
+        color.Set(Gf.Vec4f(0.25))
         material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
         material.AddAppliedSchema("PhysicsCurvesDeformableMaterialAPI")
-        material.GetAttribute("newton:curvesBendRelaxationRatio").Set(Gf.Vec4f(1.0))
-        self.assertCountEqual(self.validate(material), [(INVALID_ERROR, attr.GetPath()) for attr in (time, rigidity, curvature)])
+        self.assertCountEqual(self.validate(material), [(INVALID_ERROR, attr.GetPath()) for attr in (time, ratio, color)])
 
 
 if __name__ == "__main__":

@@ -14,15 +14,13 @@ _FLOAT32_MAX = (2 - 2**-23) * 2**127
 CURVES_MATERIAL_COMPANION_ERROR = "CurvesMaterialCompanionAPIMissing"
 CURVES_MATERIAL_TIME_SAMPLED_ERROR = "CurvesMaterialCoefficientTimeSampled"
 CURVES_MATERIAL_INVALID_ERROR = "CurvesMaterialCoefficientInvalid"
-CURVES_RELAXATION_CONFLICT_ERROR = "CurvesRelaxationCoefficientsConflict"
-_RELAXATION_PAIRS = tuple((f"newton:curves{mode}RelaxationRatio", f"newton:curves{mode}RelaxationStiffness") for mode in ("Bend", "Twist", "Stretch"))
 _DAMPING_NAMES = {f"newton:curves{mode}Damping" for mode in ("Stretch", "Shear", "Bend", "Twist")}
 _COEFFICIENT_TYPES = {
     **dict.fromkeys(_DAMPING_NAMES, Sdf.ValueTypeNames.Float),
     "newton:curvesRelaxationTime": Sdf.ValueTypeNames.Float4,
-    **{name: Sdf.ValueTypeNames.Float4 for pair in _RELAXATION_PAIRS for name in pair},
-    "newton:curvesDahlMaxPersistentCurvature": Sdf.ValueTypeNames.Float,
-    "newton:curvesDahlTransitionCurvature": Sdf.ValueTypeNames.Float,
+    "newton:curvesBendRelaxationRatio": Sdf.ValueTypeNames.Float4,
+    "newton:curvesTwistRelaxationRatio": Sdf.ValueTypeNames.Float4,
+    "newton:curvesStretchRelaxationRatio": Sdf.ValueTypeNames.Float4,
 }
 
 
@@ -30,7 +28,6 @@ def check_curves_material(prim: Usd.Prim, time_range: TimeRange) -> list[Finding
     if not prim.HasAPI("NewtonCurvesDeformableMaterialAPI"):
         return []
     findings = []
-    values = {}
     has_coefficients = False
     for attr in prim.GetAuthoredAttributes():
         name = attr.GetName()
@@ -55,11 +52,11 @@ def check_curves_material(prim: Usd.Prim, time_range: TimeRange) -> list[Finding
         if value is None:
             continue
         if is_damping:
-            # Newton converts a damping default from any numeric scalar type within float32 and rejects every other type.
+            # Allow numeric scalar defaults that Newton converts to float32.
             authored_type = expected if isinstance(value, (int, float)) and not isinstance(value, bool) else None
         else:
-            # GetTypeName() returns the schema type even if the resolved default was authored as another type.
-            authored_type = next((spec.typeName for spec in attr.GetPropertyStack() if spec.HasDefaultValue()), expected)
+            # GetTypeName() reports the schema type. Skip metadata and animation blocks to find the resolved default's type.
+            authored_type = next((spec.typeName for spec in attr.GetPropertyStack() if isinstance(spec.default, type(value))), expected)
         components = value if isinstance(value, Gf.Vec4f) else (value,)
         if authored_type != expected or not all(0 <= x <= _FLOAT32_MAX for x in components):
             # The range rule reports violations of composed limits. A material's domain also applies if an asset relaxes those limits.
@@ -78,8 +75,6 @@ def check_curves_material(prim: Usd.Prim, time_range: TimeRange) -> list[Finding
                     f"{name} on <{prim.GetPath()}> is {value!r}{authored}. Expected {requirement}.",
                 )
             )
-        else:
-            values[name] = value
 
     # PrimTypeInfo includes composed, explicitly applied proposal schemas even without their plugin.
     # GetAppliedSchemas also includes registered APIs supplied by other schemas.
@@ -87,18 +82,6 @@ def check_curves_material(prim: Usd.Prim, time_range: TimeRange) -> list[Finding
         findings.append(
             Finding(CURVES_MATERIAL_COMPANION_ERROR, prim, f"Curve material coefficients on <{prim.GetPath()}> require {_COMPANION_API}.")
         )
-
-    for ratio, stiffness in _RELAXATION_PAIRS:
-        if ratio in values and stiffness in values:
-            overlaps = [i for i, (r, k) in enumerate(zip(values[ratio], values[stiffness])) if r > 0 and k > 0]
-            if overlaps:
-                findings.append(
-                    Finding(
-                        CURVES_RELAXATION_CONFLICT_ERROR,
-                        prim.GetAttribute(stiffness),
-                        f"{ratio} and {stiffness} on <{prim.GetPath()}> both specify component indices {overlaps}. Choose one per component.",
-                    )
-                )
 
     return findings
 

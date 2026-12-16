@@ -7,7 +7,7 @@
                 "Validators": {
                     "keywords": ["NewtonValidators"],
                     "CurvesMaterialValidator": {
-                        "doc": "Authored relaxation or Dahl coefficients and damping defaults other than -inf require PhysicsCurvesDeformableMaterialAPI. Damping overrides must be within the finite nonnegative float32 range, and relaxation and Dahl coefficients must be finite, nonnegative defaults of their declared type, with at most one positive stiffness input per mode and branch (ratio or absolute); values outside their hard limits are left to the hard limits validator.",
+                        "doc": "Authored relaxation coefficients and damping defaults other than -inf require PhysicsCurvesDeformableMaterialAPI. Use finite, nonnegative values within the float32 range for damping overrides and finite, nonnegative float4 values at default time for relaxation.",
                         "keywords": ["NewtonCurves", "NewtonCurvesDeformableMaterialAPI"],
                         "schemaTypes": ["NewtonPhysicsCurvesDeformableMaterialAPI"]
                     },

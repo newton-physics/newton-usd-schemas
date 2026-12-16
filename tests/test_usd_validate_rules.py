@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from pxr import Gf, Sdf, Ts, Usd, UsdGeom, UsdPhysics, UsdShade, Vt
+from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade, Vt
 from validator_test_case import SUPPORTS_PYTHON_VALIDATORS
 
 import newton_usd_schemas  # noqa: F401
@@ -85,11 +85,7 @@ def author_asset(path: str) -> None:
     material = UsdShade.Material.Define(stage, "/World/CableMaterial").GetPrim()
     material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
     material.GetAttribute("newton:curvesBendRelaxationRatio").Set(Gf.Vec4f(1, math.inf, 0, 0))
-    material.GetAttribute("newton:curvesStretchRelaxationRatio").Set(Gf.Vec4f(0, 1, 1, 1))
-    material.GetAttribute("newton:curvesStretchRelaxationStiffness").Set(Gf.Vec4f(1, 1, 1, 1))
-    spline = Ts.Spline("float")
-    spline.SetKnot(Ts.Knot("float", time=1.0, value=1.5))
-    material.GetAttribute("newton:curvesDahlTransitionCurvature").SetSpline(spline)
+    material.GetAttribute("newton:curvesRelaxationTime").Set(Gf.Vec4f(1.0), 1.0)
 
     # Authored through the apiSchemas metadata, as ApplyAPI refuses to apply NewtonJointAPI to a prim that is not a joint
     not_a_joint = UsdGeom.Xform.Define(stage, "/World/NotAJoint").GetPrim()
@@ -187,18 +183,16 @@ class RulesTests:
         self.assertEqual(issue.suggestions, ())
 
     def test_curves_material_issues(self):
-        """Report a missing companion API on the material, and an invalid value, animation, and conflicting branch inputs on their attributes."""
-        missing, issue, animated, conflict = self.rule_issues(CurvesMaterialChecker)
+        """Report a missing companion API on the material and invalid or animated values on their attributes."""
+        missing, issue, animated = self.rule_issues(CurvesMaterialChecker)
         self.assertEqual(missing.at.path, Sdf.Path("/World/CableMaterial"))
         self.assertIn("PhysicsCurvesDeformableMaterialAPI", missing.message)
         self.assertEqual(issue.severity, IssueSeverity.FAILURE)
         self.assertEqual(issue.at.path, Sdf.Path("/World/CableMaterial.newton:curvesBendRelaxationRatio"))
         self.assertIn("finite and nonnegative", issue.message)
         self.assertEqual(issue.suggestions, ())
-        self.assertEqual(animated.at.path, Sdf.Path("/World/CableMaterial.newton:curvesDahlTransitionCurvature"))
-        self.assertIn("spline", animated.message)
-        self.assertEqual(conflict.at.path, Sdf.Path("/World/CableMaterial.newton:curvesStretchRelaxationStiffness"))
-        self.assertIn("component indices [1, 2, 3]", conflict.message)
+        self.assertEqual(animated.at.path, Sdf.Path("/World/CableMaterial.newton:curvesRelaxationTime"))
+        self.assertIn("time samples", animated.message)
 
     def test_curves_material_range_is_reported_once(self):
         """Report a negative coefficient through the hard limits rule alone."""
