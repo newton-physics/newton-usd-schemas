@@ -8,7 +8,7 @@
 over "GLOBAL" (
     customData = {
         string libraryName = "newton"
-        string libraryPrefix = "NewtonPhysics"
+        string libraryPrefix = "Newton"
         bool skipCodeGeneration = 1
         string tokensPrefix = "Newton"
     }

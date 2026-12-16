@@ -48,6 +48,10 @@
 - Removed the `CollisionPipelineCapacityZero` error of `CollisionPipelineValidator`, and its `LetEngineChooseCapacity` fix, as the hard limits validator reports a `newton:collision:maxShapePairs` or `newton:collision:maxTrianglePairs` of 0
   - Selecting the `NewtonCollision` or `NewtonCollisionPipelineAPI` keywords, or the `NewtonCollision` category of usd-validate, does not report it. Select the `AttributeLimits` or `NewtonValidators` keywords, or the `Basic` category of usd-validate.
   - Content that authors 0 should author -1 instead, which lets the engine choose the capacity.
+- Renamed the TfTypes of the Newton schemas after the schemas, e.g. `NewtonSceneAPI` rather than `NewtonPhysicsSceneAPI`
+  - The schema names are unchanged, so content, and code that names the schemas, e.g. `prim.ApplyAPI("NewtonSceneAPI")` or `prim.IsA("NewtonActuator")`, work as before.
+  - Code that looks up a Newton TfType by name, e.g. `Tf.Type.FindByName("NewtonPhysicsSceneAPI")`, should use the schema name instead, as should validators that list a Newton schema in their `schemaTypes`.
+  - Schema plugins that inherit from a Newton schema should be regenerated, as their `plugInfo.json` lists its TfType in `bases`.
 
 # 0.9.0
 

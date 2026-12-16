@@ -14,9 +14,9 @@ class TestNewtonArticulationRootAPI(unittest.TestCase):
         self.prim: Usd.Prim = UsdGeom.Xform.Define(self.stage, "/Articulation").GetPrim()
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsArticulationRootAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsArticulationRootAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsArticulationRootAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonArticulationRootAPI")
+        self.assertEqual(plug_type.typeName, "NewtonArticulationRootAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonArticulationRootAPI")
         self.assertEqual(schema_type, "NewtonArticulationRootAPI")
 
     def test_api_application(self):

@@ -17,9 +17,9 @@ class TestNewtonCollisionAPI(unittest.TestCase):
         self.prim: Usd.Prim = UsdGeom.Cube.Define(self.stage, "/Collider").GetPrim()
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsCollisionAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsCollisionAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsCollisionAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonCollisionAPI")
+        self.assertEqual(plug_type.typeName, "NewtonCollisionAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonCollisionAPI")
         self.assertEqual(schema_type, "NewtonCollisionAPI")
 
     def test_api_application(self):
@@ -87,9 +87,9 @@ class TestNewtonSDFCollisionAPI(unittest.TestCase):
         self.prim: Usd.Prim = UsdGeom.Cube.Define(self.stage, "/Collider").GetPrim()
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsSDFCollisionAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsSDFCollisionAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsSDFCollisionAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonSDFCollisionAPI")
+        self.assertEqual(plug_type.typeName, "NewtonSDFCollisionAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonSDFCollisionAPI")
         self.assertEqual(schema_type, "NewtonSDFCollisionAPI")
 
     def test_api_application(self):
@@ -249,9 +249,9 @@ class TestNewtonMeshCollisionAPI(unittest.TestCase):
         self.prim: Usd.Prim = UsdGeom.Mesh.Define(self.stage, "/Collider").GetPrim()
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsMeshCollisionAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsMeshCollisionAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsMeshCollisionAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonMeshCollisionAPI")
+        self.assertEqual(plug_type.typeName, "NewtonMeshCollisionAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonMeshCollisionAPI")
         self.assertEqual(schema_type, "NewtonMeshCollisionAPI")
 
     def test_api_application(self):
