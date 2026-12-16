@@ -4,7 +4,7 @@
 import pathlib
 import unittest
 
-from pxr import Plug
+from pxr import Plug, Tf, Usd
 
 import newton_usd_schemas
 
@@ -14,6 +14,16 @@ class TestNewtonPlugin(unittest.TestCase):
         plugin = Plug.Registry().GetPluginWithName("newton")
         self.assertIsInstance(plugin, Plug.Plugin)
         self.assertEqual(plugin.resourcePath, (pathlib.Path(newton_usd_schemas.__file__).parent / "resources").as_posix())
+
+    def test_type_names_match_schema_names(self):
+        # a className other than the schema name without its Newton prefix would name the TfType differently,
+        # and the validators' schemaTypes, which OpenUSD matches against TfType names, would miss it
+        plugin = Plug.Registry().GetPluginWithName("newton")
+        types = [tf_type for tf_type in Tf.Type.Find(Usd.SchemaBase).GetAllDerivedTypes() if plugin.DeclaresType(tf_type)]
+        self.assertTrue(types)
+        for tf_type in types:
+            with self.subTest(tf_type.typeName):
+                self.assertEqual(tf_type.typeName, Usd.SchemaRegistry.GetSchemaTypeName(tf_type))
 
 
 if __name__ == "__main__":

@@ -125,7 +125,7 @@ The generated files are committed, so that the plugin can be read on GitHub as O
 
 `schema.usda` is in a `newton` directory, as OpenUSD's own schemas are, so that other schemas can sublayer it as `@newton/schema.usda@`, as `schema.usda` sublayers `@usdPhysics/schema.usda@`. `usdGenSchema` resolves those paths in the resource directories of the registered schema plugins, which for Newton is `newton_usd_schemas/resources`, as OpenUSD's own plugins keep theirs in a `resources` directory, so register the Newton plugin, e.g. with `PXR_PLUGINPATH_NAME`, when generating a schema that sublayers it.
 
-When adding a schema, set its `className` customData to its name without the `Newton` prefix, e.g. `string className = "SceneAPI"` for `NewtonSceneAPI`, so that its TfType, which `usdGenSchema` names `libraryPrefix` + `className`, is named after the schema, as the others are.
+When adding a schema, set its `className` customData to its name without the `Newton` prefix, e.g. `string className = "SceneAPI"` for `NewtonSceneAPI`, so that its TfType, which `usdGenSchema` names `libraryPrefix` + `className`, is named after the schema, as the others are. `tests/test_plugin.py` checks this.
 
 `usdGenSchema` does not keep the full `doc` of a schema or property in `generatedSchema.usda`, as for any OpenUSD schema. It keeps the first sentence as `userDocBrief` customData instead, which applications may show to users, so write the first sentence of each `doc` to stand on its own. To brief it differently, author `userDocBrief` in its customData.
 
