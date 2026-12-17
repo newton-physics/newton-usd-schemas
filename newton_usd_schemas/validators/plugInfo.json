@@ -11,6 +11,11 @@
                         "keywords": ["NewtonCollision", "NewtonSDFCollisionAPI"],
                         "schemaTypes": ["NewtonPhysicsSDFCollisionAPI"]
                     },
+                    "SdfCollisionValidator": {
+                        "doc": "With NewtonSDFCollisionAPI, NewtonMeshCollisionAPI must not also be applied, and physics:approximation must be none if authored.",
+                        "keywords": ["NewtonCollision", "NewtonSDFCollisionAPI"],
+                        "schemaTypes": ["NewtonPhysicsSDFCollisionAPI"]
+                    },
                     "CollisionPipelineValidator": {
                         "doc": "With NewtonCollisionPipelineAPI, newton:collision:contactReport requires newton:collision:contactMatching to be latest or sticky.",
                         "keywords": ["NewtonCollision", "NewtonCollisionPipelineAPI"],

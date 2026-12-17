@@ -48,6 +48,42 @@ SDF_MAX_RESOLUTION_FIXERS = [
 register_prim_validator("SdfMaxResolutionValidator", native_prim_task(check_sdf_max_resolution), native_fixers(SDF_MAX_RESOLUTION_FIXERS))
 
 
+SDF_COLLISION_VALIDATOR = validator_name("SdfCollisionValidator")
+SDF_COLLISION_WITH_MESH_API_ERROR = "SdfCollisionWithMeshCollisionAPI"
+SDF_COLLISION_WITH_APPROXIMATION_ERROR = "SdfCollisionWithApproximation"
+
+
+def check_sdf_collision(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
+    if not prim.HasAPI("NewtonSDFCollisionAPI"):
+        return []
+    findings = []
+    if prim.HasAPI("NewtonMeshCollisionAPI"):
+        findings.append(
+            Finding(
+                SDF_COLLISION_WITH_MESH_API_ERROR,
+                prim,
+                f"Prim <{prim.GetPath()}> has NewtonSDFCollisionAPI applied together with NewtonMeshCollisionAPI. "
+                "They are independent collision representations and the SDF configuration takes precedence.",
+            )
+        )
+    approx = prim.GetAttribute("physics:approximation")
+    if approx:
+        value = approx.Get()
+        if value is not None and value != "none":
+            findings.append(
+                Finding(
+                    SDF_COLLISION_WITH_APPROXIMATION_ERROR,
+                    approx,
+                    f"physics:approximation on <{prim.GetPath()}> is {value!r}, which is ignored with NewtonSDFCollisionAPI "
+                    "because the SDF is built from the Gprim surface.",
+                )
+            )
+    return findings
+
+
+register_prim_validator("SdfCollisionValidator", native_prim_task(check_sdf_collision))
+
+
 COLLISION_PIPELINE_VALIDATOR = validator_name("CollisionPipelineValidator")
 COLLISION_PIPELINE_CONTACT_REPORT_ERROR = "CollisionPipelineContactReportWithoutMatching"
 
