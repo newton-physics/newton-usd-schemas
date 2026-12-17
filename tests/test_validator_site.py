@@ -11,7 +11,7 @@ from newton_usd_schemas import validators
 if SUPPORTS_PYTHON_VALIDATORS:
     from pxr import UsdValidation
 
-COLLISION = "SiteWithCollisionAPI"
+COLLISION = "SiteIsCollider"
 MASS = "SiteWithMassAPI"
 
 
@@ -28,6 +28,18 @@ class TestSiteValidator(ValidatorTestCase):
 
     def test_physics_collision_api(self):
         UsdPhysics.CollisionAPI.Apply(self.prim)
+        self.assertEqual(self.validate(self.prim), [(COLLISION, self.prim.GetPath())])
+
+    def test_disabled_collider(self):
+        """Accept a site whose CollisionAPI has collisionEnabled set to False."""
+        collision = UsdPhysics.CollisionAPI.Apply(self.prim)
+        collision.GetCollisionEnabledAttr().Set(False)
+        self.assertEqual(self.validate(self.prim), [])
+
+    def test_enabled_collider(self):
+        """Report a site whose CollisionAPI has collisionEnabled explicitly set to True."""
+        collision = UsdPhysics.CollisionAPI.Apply(self.prim)
+        collision.GetCollisionEnabledAttr().Set(True)
         self.assertEqual(self.validate(self.prim), [(COLLISION, self.prim.GetPath())])
 
     def test_newton_collision_api(self):
@@ -66,11 +78,11 @@ class TestSiteValidator(ValidatorTestCase):
         collision_finding, mass_finding = self.validator.Validate(self.prim)
         self.assertEqual(collision_finding.GetType(), UsdValidation.ValidationErrorType.Error)
         self.assertEqual(collision_finding.GetFixersByErrorName(), [])
-        for text in ["/Site", "NewtonSiteAPI", "PhysicsCollisionAPI"]:
+        for text in ["/Site", "NewtonSiteAPI", "collider"]:
             self.assertIn(text, collision_finding.GetMessage())
         self.assertEqual(mass_finding.GetType(), UsdValidation.ValidationErrorType.Error)
         self.assertEqual(mass_finding.GetFixersByErrorName(), [])
-        for text in ["/Site", "NewtonSiteAPI", "PhysicsMassAPI"]:
+        for text in ["/Site", "NewtonSiteAPI", "mass properties"]:
             self.assertIn(text, mass_finding.GetMessage())
 
     def test_requires_api(self):

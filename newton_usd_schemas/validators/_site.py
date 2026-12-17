@@ -6,7 +6,7 @@ from pxr import Usd, UsdPhysics
 from ._registration import Finding, TimeRange, native_prim_task, register_prim_validator, validator_name
 
 SITE_VALIDATOR = validator_name("SiteValidator")
-SITE_COLLISION_ERROR = "SiteWithCollisionAPI"
+SITE_COLLISION_ERROR = "SiteIsCollider"
 SITE_MASS_ERROR = "SiteWithMassAPI"
 
 
@@ -14,13 +14,13 @@ def check_site(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
     if not prim.HasAPI("NewtonSiteAPI"):
         return []
     findings = []
-    if prim.HasAPI(UsdPhysics.CollisionAPI):
+    collision = UsdPhysics.CollisionAPI(prim)
+    if collision and collision.GetCollisionEnabledAttr().Get():
         findings.append(
             Finding(
                 SITE_COLLISION_ERROR,
                 prim,
-                f"Prim <{prim.GetPath()}> has NewtonSiteAPI applied together with PhysicsCollisionAPI, "
-                "which is not allowed because sites are non-colliding.",
+                f"Prim <{prim.GetPath()}> has NewtonSiteAPI applied but is also a collider, " "which is not allowed because sites are non-colliding.",
             )
         )
     if prim.HasAPI(UsdPhysics.MassAPI):
@@ -28,7 +28,7 @@ def check_site(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
             Finding(
                 SITE_MASS_ERROR,
                 prim,
-                f"Prim <{prim.GetPath()}> has NewtonSiteAPI applied together with PhysicsMassAPI, "
+                f"Prim <{prim.GetPath()}> has NewtonSiteAPI applied but also has mass properties, "
                 "which is not allowed because sites are massless.",
             )
         )

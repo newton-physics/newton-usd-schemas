@@ -47,7 +47,7 @@
                         "schemaTypes": ["NewtonPhysicsMimicAPI"]
                     },
                     "SiteValidator": {
-                        "doc": "A prim with NewtonSiteAPI is a non-colliding, massless reference frame and must not have PhysicsCollisionAPI or PhysicsMassAPI applied (including NewtonCollisionAPI, NewtonMassAPI, and schemas built on them).",
+                        "doc": "A prim with NewtonSiteAPI must not be an enabled collider or have mass properties.",
                         "keywords": ["NewtonSite", "NewtonSiteAPI"],
                         "schemaTypes": ["NewtonPhysicsSiteAPI"]
                     },

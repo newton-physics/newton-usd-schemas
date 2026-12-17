@@ -196,8 +196,8 @@ class RulesTests:
             self.assertEqual(issue.at.path, Sdf.Path("/World/Site"))
             self.assertEqual(issue.suggestions, ())
         messages = [issue.message for issue in issues]
-        self.assertTrue(any("PhysicsCollisionAPI" in message for message in messages))
-        self.assertTrue(any("PhysicsMassAPI" in message for message in messages))
+        self.assertTrue(any("collider" in message for message in messages))
+        self.assertTrue(any("mass properties" in message for message in messages))
 
     def test_renamed_attribute_issue(self):
         issue = self.issues(self.engine(RenamedAttributesChecker))[RenamedAttributesChecker]

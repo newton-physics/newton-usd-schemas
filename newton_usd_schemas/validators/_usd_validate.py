@@ -99,7 +99,7 @@ class KaminoSccSolverChecker(UsdValidatorAdapter):
 
 
 class SiteChecker(UsdValidatorAdapter):
-    """A prim with `NewtonSiteAPI` must not have `PhysicsCollisionAPI` or `PhysicsMassAPI` applied."""
+    """A prim with `NewtonSiteAPI` must not be an enabled collider or have mass properties."""
 
     task = staticmethod(native_prim_task(check_site))
 
