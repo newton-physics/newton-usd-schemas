@@ -17,9 +17,9 @@ class TestNewtonActuator(unittest.TestCase):
         self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
 
     def test_typed_schema_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsActuator")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsActuator")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsActuator")
+        plug_type = Plug.Registry().FindTypeByName("NewtonActuator")
+        self.assertEqual(plug_type.typeName, "NewtonActuator")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonActuator")
         self.assertEqual(schema_type, "NewtonActuator")
 
     def test_prim_is_actuator(self):
@@ -60,9 +60,9 @@ class TestNewtonActuator(unittest.TestCase):
 
 class TestNewtonPowerSupply(unittest.TestCase):
     def test_typed_schema_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsPowerSupply")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsPowerSupply")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsPowerSupply")
+        plug_type = Plug.Registry().FindTypeByName("NewtonPowerSupply")
+        self.assertEqual(plug_type.typeName, "NewtonPowerSupply")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPowerSupply")
         self.assertEqual(schema_type, "NewtonPowerSupply")
 
     def test_abstract(self):
@@ -76,9 +76,9 @@ class TestNewtonDCSource(unittest.TestCase):
         self.prim: Usd.Prim = self.stage.DefinePrim("/Source", "NewtonDCSource")
 
     def test_typed_schema_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsDCSource")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsDCSource")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsDCSource")
+        plug_type = Plug.Registry().FindTypeByName("NewtonDCSource")
+        self.assertEqual(plug_type.typeName, "NewtonDCSource")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonDCSource")
         self.assertEqual(schema_type, "NewtonDCSource")
 
     def test_prim_is_power_supply(self):
@@ -156,9 +156,9 @@ class TestNewtonBattery(unittest.TestCase):
         self.prim: Usd.Prim = self.stage.DefinePrim("/Battery", "NewtonBattery")
 
     def test_typed_schema_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsBattery")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsBattery")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsBattery")
+        plug_type = Plug.Registry().FindTypeByName("NewtonBattery")
+        self.assertEqual(plug_type.typeName, "NewtonBattery")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonBattery")
         self.assertEqual(schema_type, "NewtonBattery")
 
     def test_prim_is_power_supply(self):
@@ -341,9 +341,9 @@ class TestNewtonActuatorDelayAPI(unittest.TestCase):
         self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsActuatorDelayAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsActuatorDelayAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsActuatorDelayAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonActuatorDelayAPI")
+        self.assertEqual(plug_type.typeName, "NewtonActuatorDelayAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonActuatorDelayAPI")
         self.assertEqual(schema_type, "NewtonActuatorDelayAPI")
 
     def test_api_application(self):
@@ -382,9 +382,9 @@ class TestNewtonActuatorControlBaseAPI(unittest.TestCase):
         self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsActuatorControlBaseAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsActuatorControlBaseAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsActuatorControlBaseAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonActuatorControlBaseAPI")
+        self.assertEqual(plug_type.typeName, "NewtonActuatorControlBaseAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonActuatorControlBaseAPI")
         self.assertEqual(schema_type, "NewtonActuatorControlBaseAPI")
 
     def test_api_application(self):
@@ -417,9 +417,9 @@ class TestNewtonPDControlAPI(unittest.TestCase):
         self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsPDControlAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsPDControlAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsPDControlAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonPDControlAPI")
+        self.assertEqual(plug_type.typeName, "NewtonPDControlAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPDControlAPI")
         self.assertEqual(schema_type, "NewtonPDControlAPI")
 
     def test_api_application(self):
@@ -507,9 +507,9 @@ class TestNewtonPIDControlAPI(unittest.TestCase):
         self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsPIDControlAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsPIDControlAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsPIDControlAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonPIDControlAPI")
+        self.assertEqual(plug_type.typeName, "NewtonPIDControlAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPIDControlAPI")
         self.assertEqual(schema_type, "NewtonPIDControlAPI")
 
     def test_api_application(self):
@@ -635,9 +635,9 @@ class TestNewtonNeuralControlAPI(unittest.TestCase):
         self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsNeuralControlAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsNeuralControlAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsNeuralControlAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonNeuralControlAPI")
+        self.assertEqual(plug_type.typeName, "NewtonNeuralControlAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonNeuralControlAPI")
         self.assertEqual(schema_type, "NewtonNeuralControlAPI")
 
     def test_api_application(self):
@@ -680,9 +680,9 @@ class TestNewtonActuatorClampingBaseAPI(unittest.TestCase):
         self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsActuatorClampingBaseAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsActuatorClampingBaseAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsActuatorClampingBaseAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonActuatorClampingBaseAPI")
+        self.assertEqual(plug_type.typeName, "NewtonActuatorClampingBaseAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonActuatorClampingBaseAPI")
         self.assertEqual(schema_type, "NewtonActuatorClampingBaseAPI")
 
     def test_api_application(self):
@@ -702,9 +702,9 @@ class TestNewtonMaxEffortClampingAPI(unittest.TestCase):
         self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsMaxEffortClampingAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsMaxEffortClampingAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsMaxEffortClampingAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonMaxEffortClampingAPI")
+        self.assertEqual(plug_type.typeName, "NewtonMaxEffortClampingAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonMaxEffortClampingAPI")
         self.assertEqual(schema_type, "NewtonMaxEffortClampingAPI")
 
     def test_api_application(self):
@@ -744,9 +744,9 @@ class TestNewtonEffortSpeedClampingAPI(unittest.TestCase):
         self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsEffortSpeedClampingAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsEffortSpeedClampingAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsEffortSpeedClampingAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonEffortSpeedClampingAPI")
+        self.assertEqual(plug_type.typeName, "NewtonEffortSpeedClampingAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonEffortSpeedClampingAPI")
         self.assertEqual(schema_type, "NewtonEffortSpeedClampingAPI")
 
     def test_api_application(self):
@@ -841,9 +841,9 @@ class TestNewtonDCMotorClampingAPI(unittest.TestCase):
         self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsDCMotorClampingAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsDCMotorClampingAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsDCMotorClampingAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonDCMotorClampingAPI")
+        self.assertEqual(plug_type.typeName, "NewtonDCMotorClampingAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonDCMotorClampingAPI")
         self.assertEqual(schema_type, "NewtonDCMotorClampingAPI")
 
     def test_api_application(self):
@@ -915,9 +915,9 @@ class TestNewtonPositionBasedClampingAPI(unittest.TestCase):
         self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsPositionBasedClampingAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsPositionBasedClampingAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsPositionBasedClampingAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonPositionBasedClampingAPI")
+        self.assertEqual(plug_type.typeName, "NewtonPositionBasedClampingAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPositionBasedClampingAPI")
         self.assertEqual(schema_type, "NewtonPositionBasedClampingAPI")
 
     def test_api_application(self):
@@ -959,9 +959,9 @@ class TestNewtonCurrentDutyClampingAPI(unittest.TestCase):
         self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsCurrentDutyClampingAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsCurrentDutyClampingAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsCurrentDutyClampingAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonCurrentDutyClampingAPI")
+        self.assertEqual(plug_type.typeName, "NewtonCurrentDutyClampingAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonCurrentDutyClampingAPI")
         self.assertEqual(schema_type, "NewtonCurrentDutyClampingAPI")
 
     def test_api_application(self):
@@ -1110,9 +1110,9 @@ class TestNewtonActuatorMotorBaseAPI(unittest.TestCase):
         self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsActuatorMotorBaseAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsActuatorMotorBaseAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsActuatorMotorBaseAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonActuatorMotorBaseAPI")
+        self.assertEqual(plug_type.typeName, "NewtonActuatorMotorBaseAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonActuatorMotorBaseAPI")
         self.assertEqual(schema_type, "NewtonActuatorMotorBaseAPI")
 
     def test_api_application(self):
@@ -1133,9 +1133,9 @@ class TestNewtonDCMotorAPI(unittest.TestCase):
         self.prim: Usd.Prim = self.stage.DefinePrim("/Actuator", "NewtonActuator")
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsDCMotorAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsDCMotorAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsDCMotorAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonDCMotorAPI")
+        self.assertEqual(plug_type.typeName, "NewtonDCMotorAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonDCMotorAPI")
         self.assertEqual(schema_type, "NewtonDCMotorAPI")
 
     def test_api_application(self):

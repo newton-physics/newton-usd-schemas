@@ -14,9 +14,9 @@ class TestNewtonSiteAPI(unittest.TestCase):
         self.prim: Usd.Prim = UsdGeom.Sphere.Define(self.stage, "/Site").GetPrim()
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsSiteAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsSiteAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsSiteAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonSiteAPI")
+        self.assertEqual(plug_type.typeName, "NewtonSiteAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonSiteAPI")
         self.assertEqual(schema_type, "NewtonSiteAPI")
 
     def test_api_application(self):

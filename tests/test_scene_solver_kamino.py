@@ -17,9 +17,9 @@ class TestNewtonKaminoSceneAPI(unittest.TestCase):
         self.scene: Usd.Prim = UsdPhysics.Scene.Define(self.stage, "/Scene").GetPrim()
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsKaminoSceneAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsKaminoSceneAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsKaminoSceneAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonKaminoSceneAPI")
+        self.assertEqual(plug_type.typeName, "NewtonKaminoSceneAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonKaminoSceneAPI")
         self.assertEqual(schema_type, "NewtonKaminoSceneAPI")
 
     def test_api_application(self):

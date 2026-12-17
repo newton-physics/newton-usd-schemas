@@ -15,9 +15,9 @@ class TestNewtonPointsDeformableSimAPI(unittest.TestCase):
         self.points: Usd.Prim = UsdGeom.Points.Define(self.stage, "/Particles").GetPrim()
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsPointsDeformableSimAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsPointsDeformableSimAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsPointsDeformableSimAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonPointsDeformableSimAPI")
+        self.assertEqual(plug_type.typeName, "NewtonPointsDeformableSimAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPointsDeformableSimAPI")
         self.assertEqual(schema_type, "NewtonPointsDeformableSimAPI")
 
     def test_api_application(self):
