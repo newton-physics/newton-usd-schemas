@@ -41,6 +41,23 @@ def _plugin_types() -> dict:
     return plugin["Info"]["Types"]
 
 
+def _other_value(attr: Usd.Attribute, fallback):
+    """A value of the attribute's type that is not its fallback."""
+    type_name = attr.GetTypeName()
+    scalar = str(type_name.scalarType)
+    if scalar == "bool":
+        other = not fallback
+    elif scalar == "token":
+        other = next(token for token in [*(attr.GetMetadata("allowedTokens") or []), "other"] if token != fallback)
+    elif scalar == "asset":
+        other = Sdf.AssetPath("other.usd")
+    else:
+        other = 2 if fallback == 1 else 1
+    if type_name.isArray:
+        return [*(fallback or []), other]
+    return other
+
+
 def _api_name(property_name: str) -> str:
     """The name of a property in the methods of its schema class: its name without the newton namespace, in camel case."""
     parts = property_name.split(":")[1:]
@@ -215,6 +232,12 @@ class TestSchemaClasses(unittest.TestCase):
                     getattr(schema, f"Create{name}Attr")(value)
                     self.assertTrue(attr.HasAuthoredValue())
                     self.assertEqual(attr.Get(), value)
+                    # another value, written sparsely, is authored
+                    attr.Clear()
+                    other = _other_value(attr, fallback)
+                    getattr(schema, f"Create{name}Attr")(other, True)
+                    self.assertTrue(attr.HasAuthoredValue())
+                    self.assertEqual(list(attr.Get()) if attr.GetTypeName().isArray else attr.Get(), other)
 
     def test_relationships(self):
         for identifier, _, info, cls in self._schemas():
