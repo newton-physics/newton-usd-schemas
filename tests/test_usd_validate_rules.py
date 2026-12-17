@@ -31,7 +31,7 @@ if HAS_USD_VALIDATE:
         ValidationEngine,
     )
 
-    from newton_usd_schemas.validators._collision import COLLISION_PIPELINE_FIXERS, SDF_MAX_RESOLUTION_FIXERS
+    from newton_usd_schemas.validators._collision import SDF_MAX_RESOLUTION_FIXERS
     from newton_usd_schemas.validators._usd_validate import (
         CollisionPipelineChecker,
         InertiaChecker,
@@ -79,7 +79,6 @@ def author_asset(path: str) -> None:
 
     pipeline = UsdPhysics.Scene.Define(stage, "/World/Pipeline").GetPrim()
     pipeline.ApplyAPI("NewtonCollisionPipelineAPI")
-    pipeline.GetAttribute("newton:collision:maxShapePairs").Set(0)
     pipeline.GetAttribute("newton:collision:contactReport").Set(True)
 
     material = UsdShade.Material.Define(stage, "/World/CableMaterial").GetPrim()
@@ -157,16 +156,22 @@ class RulesTests:
         self.assertIn("divisible by 8", issue.message)
         self.assertEqual([suggestion.message for suggestion in issue.suggestions], [SDF_MAX_RESOLUTION_FIXERS[0].description])
 
-    def test_collision_pipeline_issues(self):
-        """Suggest the fix only for the capacity, as setting -1 does not fix a contact report without contact matching."""
-        report, capacity = self.rule_issues(CollisionPipelineChecker)
-        self.assertEqual(capacity.severity, IssueSeverity.FAILURE)
-        self.assertEqual(capacity.at.path, Sdf.Path("/World/Pipeline.newton:collision:maxShapePairs"))
-        self.assertEqual([suggestion.message for suggestion in capacity.suggestions], [COLLISION_PIPELINE_FIXERS[0].description])
+    def test_collision_pipeline_issue(self):
+        (report,) = self.rule_issues(CollisionPipelineChecker)
         self.assertEqual(report.severity, IssueSeverity.FAILURE)
         self.assertEqual(report.at.path, Sdf.Path("/World/Pipeline.newton:collision:contactReport"))
         self.assertIn("contactMatching", report.message)
         self.assertEqual(report.suggestions, ())
+
+    def test_zero_capacity_issue(self):
+        """Report a collision pipeline capacity of 0 through the generic hard limits rule."""
+        stage = Usd.Stage.Open(self.path)
+        stage.GetPrimAtPath("/World/Pipeline").GetAttribute("newton:collision:maxShapePairs").Set(0)
+        stage.Save()
+        rules = (UsdValidationAttributeHardLimitsChecker, CollisionPipelineChecker)
+        issues = [issue for issue in self.engine(*rules).validate(self.path).issues() if issue.at.path.name == "newton:collision:maxShapePairs"]
+        self.assertEqual([issue.rule for issue in issues], [UsdValidationAttributeHardLimitsChecker])
+        self.assertEqual(issues[0].severity, IssueSeverity.FAILURE)
 
     def test_mimic_joint_issue(self):
         issue = self.issues(self.engine(MimicJointChecker))[MimicJointChecker]
@@ -174,6 +179,28 @@ class RulesTests:
         self.assertEqual(issue.at.path, Sdf.Path("/World/Follower.newton:mimicJoint"))
         self.assertIn("same joint type", issue.message)
         self.assertEqual(issue.suggestions, ())
+
+    def test_mimic_joint_stacked_follower_issue(self):
+        """Warn about a stacked follower, also where the rule runs its task because OpenUSD lacks Python validators."""
+        stage = Usd.Stage.Open(self.path)
+        robot = UsdGeom.Xform.Define(stage, "/World/Robot").GetPrim()
+        UsdPhysics.ArticulationRootAPI.Apply(robot)
+        robot.ApplyAPI("NewtonArticulationRootAPI")
+        robot.GetAttribute("newton:jointsAddMobility").Set(True)
+        base, link = (UsdGeom.Xform.Define(stage, f"/World/Robot/{name}").GetPrim() for name in ("Base", "Link"))
+        for body in (base, link):
+            UsdPhysics.RigidBodyAPI.Apply(body)
+        for name in ("RevX", "RevY"):
+            joint = UsdPhysics.RevoluteJoint.Define(stage, f"/World/Robot/{name}")
+            joint.CreateBody0Rel().SetTargets([base.GetPath()])
+            joint.CreateBody1Rel().SetTargets([link.GetPath()])
+        follower = stage.GetPrimAtPath("/World/Robot/RevY")
+        follower.ApplyAPI("NewtonMimicAPI")
+        follower.GetRelationship("newton:mimicJoint").SetTargets(["/World/Robot/RevX"])
+        stage.Save()
+        (issue,) = (issue for issue in self.rule_issues(MimicJointChecker) if issue.at.path == follower.GetPath())
+        self.assertEqual(issue.severity, IssueSeverity.WARNING)
+        self.assertIn("stacked joint", issue.message)
 
     def test_kamino_scc_solver_issue(self):
         issue = self.issues(self.engine(KaminoSccSolverChecker))[KaminoSccSolverChecker]
@@ -327,13 +354,6 @@ class RulesTests:
         (result,) = IssueFixer(self.path).fix_at([issue], layer)
         self.assertEqual(result.status, FixStatus.FAILURE)
         self.assertEqual(layer.ExportToString(), before)
-
-    def test_fix_collision_pipeline_capacity(self):
-        _, capacity = self.rule_issues(CollisionPipelineChecker)
-        self.assertEqual(self.fix(capacity), FixStatus.SUCCESS)
-        layer = Sdf.Layer.FindOrOpen(self.path)
-        self.assertEqual(layer.GetAttributeAtPath("/World/Pipeline.newton:collision:maxShapePairs").default, -1)
-        self.assertEqual(len(self.rule_issues(CollisionPipelineChecker)), 1)
 
     def test_fix_renamed_api_schema(self):
         self.patch_api_schema_renames({"NewtonLegacyMimicAPI": "NewtonMimicAPI"})

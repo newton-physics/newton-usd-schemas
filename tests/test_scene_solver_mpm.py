@@ -136,7 +136,7 @@ class TestNewtonMPMSceneAPI(unittest.TestCase):
         if USD_HAS_LIMITS:
             hard = attr.GetHardLimits()
             self.assertTrue(hard.IsValid())
-            self.assertEqual(hard.GetMinimum(), -1)
+            self.assertEqual(hard.GetMinimum(), 1)
             self.assertIsNone(hard.GetMaximum())
 
     def test_transfer_scheme(self):

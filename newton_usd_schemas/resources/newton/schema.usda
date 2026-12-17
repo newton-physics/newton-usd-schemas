@@ -49,11 +49,13 @@ class "NewtonSceneAPI" (
 
         If set to -1, each solver is free to choose an appropriate default.
 
-        Range: [-1, inf)
+        A value of 0 performs no solver iterations, which some solvers reject.
+
+        Range: [0, inf)
         Units: dimensionless"""
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 0
             }
         }
     )
@@ -437,6 +439,20 @@ class "NewtonKaminoSceneAPI" (
         The SCC solver always disables preconditioning and ignores this attribute.
         """
     )
+    uniform token newton:kamino:contactCapacityMethod = "estimate" (
+        allowedTokens = ["estimate", "upperBound"]
+        doc = '''Method that computes each world's contact capacity from the shape pairs it contains.
+
+        Used when `newton:kamino:maxContactsPerWorld` is `-1`.
+
+        Options:
+        - "estimate": Each shape pair contributes the number of contacts its shapes typically produce. This
+          suffices in most cases, but contacts may be dropped in extreme ones. Capacities in this mode never
+          exceed those using "upperBound".
+        - "upperBound": A conservative estimate of each world's capacity, computed as the engine computes the
+          automatic rigid contact capacity of the collision pipeline. It uses more memory and computation per
+          world, and may still drop contacts of densely packed shapes, which need an explicit capacity.'''
+    )
     uniform token newton:kamino:dynamicsSolver = "padmm" (
         allowedTokens = ["padmm", "scc"]
         doc = '''Forward dynamics solver used by Kamino.
@@ -458,6 +474,29 @@ class "NewtonKaminoSceneAPI" (
 
         Default: "twopi"
         '''
+    )
+    uniform int newton:kamino:maxContactsPerWorld = -1 (
+        doc = """Maximum number of contacts in each world.
+
+        If set to `-1`, the engine computes each world's capacity with the
+        method selected by `newton:kamino:contactCapacityMethod`.
+
+        If set to a value greater than or equal to `0`, that value is used
+        directly as the capacity of every world. A value of `0` means no
+        contacts are allocated. Contacts beyond the capacity of a world are
+        dropped, even if other worlds have spare capacity.
+
+        Each world's capacity is capped by the total rigid contact capacity of
+        the collision pipeline: `newton:collision:maxRigidContacts`, or the
+        engine's own capacity when that is `-1`.
+
+        Range: [0, inf)
+        Units: dimensionless"""
+        limits = {
+            dictionary hard = {
+                int minimum = 0
+            }
+        }
     )
     uniform float newton:kamino:padmm:complementarityTolerance = 0.000001 (
         doc = """The tolerance on the total PADMM complementarity residual `r_compl`.
@@ -866,7 +905,7 @@ class "NewtonMPMSceneAPI" (
         Units: cells"""
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 1
             }
         }
     )
@@ -1122,11 +1161,11 @@ class "NewtonCollisionPipelineAPI" (
         directly as the buffer capacity. A value of `0` means no rigid
         contacts are allocated.
 
-        Range: [-1, inf)
+        Range: [0, inf)
         Units: dimensionless"""
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 0
             }
         }
     )
@@ -1140,11 +1179,11 @@ class "NewtonCollisionPipelineAPI" (
 
         A value of `0` is invalid.
 
-        Range: {-1} ∪ (0, inf)
+        Range: [1, inf)
         Units: dimensionless'''
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 1
             }
         }
     )
@@ -1154,11 +1193,11 @@ class "NewtonCollisionPipelineAPI" (
         If `newton:collision:maxSoftContacts` is set to `-1`, the engine
         chooses the buffer capacity.
 
-        Range: [-1, inf)
+        Range: [0, inf)
         Units: dimensionless"""
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 0
             }
         }
     )
@@ -1193,11 +1232,11 @@ class "NewtonCollisionPipelineAPI" (
 
         A value of `0` is invalid.
 
-        Range: {-1} ∪ (0, inf)
+        Range: [1, inf)
         Units: dimensionless"""
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 1
             }
         }
     )
@@ -1562,11 +1601,13 @@ class "NewtonMeshCollisionAPI" (
 
         If `newton:maxHullVertices` is set to -1, the hull computation should use as many vertices as necessary to produce a perfect convex hull.
 
-        Range: [-1, inf)
+        A convex hull has at least 4 vertices, so smaller values are invalid.
+
+        Range: [4, inf)
         Units: dimensionless'''
         limits = {
             dictionary hard = {
-                int minimum = -1
+                int minimum = 4
             }
         }
     )
@@ -2218,6 +2259,11 @@ class "NewtonMimicAPI" (
     The behavior on multi-DOF joints is undefined. The mimic constraint will be applied to each DOF independently,
     but as the coefficients are shared across all DOFs, the units for translational and rotational DOFs will be mixed.
     Therefore, it is recommended to only use this API on single-DOF joints.
+
+    Neither the follower nor the leader should be a stacked joint, a single-DOF joint that connects the same pair of
+    bodies as another in an articulation whose `newton:jointsAddMobility` is true, as `NewtonArticulationRootAPI`
+    describes. Engines that do not support stacked joints may merge them into a compound joint, and then cannot honor
+    a mimic of one of them.
     """
     inherits = </APISchemaBase>
 )

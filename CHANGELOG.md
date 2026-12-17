@@ -10,7 +10,12 @@
   - Every schema and property has a `userDocBrief` in the schema registry, the first sentence of its documentation, for applications to show users
   - The wheel includes `resources/newton/schema.usda`, so that other schemas can sublayer it as `@newton/schema.usda@`
   - The `usdex` extra requires `usd-exchange` 3.1.0 or newer, which provides `usdexGenSchema`
+- Added `newton:kamino:maxContactsPerWorld` and `newton:kamino:contactCapacityMethod` to `NewtonKaminoSceneAPI`, the contact capacity of each world
+  - A value of `0` or more sets the capacity of every world, and `0` allocates no contacts.
+  - The fallback, `-1`, computes each world's capacity from its shape pairs with the method selected by `newton:kamino:contactCapacityMethod`: `"estimate"` (the fallback) or `"upperBound"`.
+  - Each world's capacity is capped by the total rigid contact capacity of the collision pipeline.
 - Added a validator, `InertiaValidator`, that reports `newton:inertia` on `NewtonMassAPI` when it is authored but neither empty nor exactly 6 elements, has an infinite or NaN element, or has negative principal moments or principal moments that do not satisfy the triangle inequality
+- The mimic joint validator now warns when the follower of a `NewtonMimicAPI`, or the leader its `newton:mimicJoint` targets, is a stacked joint: a single-DOF joint that connects the same pair of bodies as another in an articulation whose `newton:jointsAddMobility` is true. Engines that do not support stacked joints may merge them into a compound joint, and then cannot honor a mimic of one of them.
 
 ## Documentation
 
@@ -31,6 +36,9 @@
   - `newton:collision:softContactGap` and `newton:collision:maxSpeculativeContactGap` on `NewtonCollisionPipelineAPI` must be at least 0.
   - A `-inf` fallback, which selects the engine's default, remains valid.
   - `newton:contactAdhesion` is disabled by 0, no longer by any value of 0 or less. Content that authors a negative value to disable adhesion should author 0 instead.
+- Fixed the hard limits of integer attributes that use `-1` to select the engine's default, so that they match their documented ranges. `-1` remains valid as the fallback.
+  - `newton:mpm:maxActiveCellCount` on `NewtonMPMSceneAPI`, and `newton:collision:maxShapePairs` and `newton:collision:maxTrianglePairs` on `NewtonCollisionPipelineAPI`, must be at least 1.
+  - `newton:maxSolverIterations` on `NewtonSceneAPI`, and `newton:collision:maxRigidContacts` and `newton:collision:maxSoftContacts` on `NewtonCollisionPipelineAPI`, must be at least 0. A `newton:maxSolverIterations` of 0 performs no solver iterations, which some solvers reject.
 
 ## Breaking Changes
 
@@ -39,6 +47,11 @@
 - The schema registry no longer has the full `documentation` of the Newton schemas & their properties, as for OpenUSD's own schemas, which `usdGenSchema` generates the same way
   - Their `GetDocumentation()` is empty. Consumers that show it should show the `userDocBrief` customData instead, the first sentence of the documentation.
   - The full documentation is in `newton_usd_schemas/resources/newton/schema.usda`.
+- Narrowed the range of `newton:maxHullVertices` on `NewtonMeshCollisionAPI` to `[4, inf)`, as a convex hull has at least 4 vertices, so the validators report values of 0 to 3
+  - Newton reads 0 as no limit. Content that authors 0 should author -1 instead, which selects as many vertices as necessary.
+- Removed the `CollisionPipelineCapacityZero` error of `CollisionPipelineValidator`, and its `LetEngineChooseCapacity` fix, as the hard limits validator reports a `newton:collision:maxShapePairs` or `newton:collision:maxTrianglePairs` of 0
+  - Selecting the `NewtonCollision` or `NewtonCollisionPipelineAPI` keywords, or the `NewtonCollision` category of usd-validate, does not report it. Select the `AttributeLimits` or `NewtonValidators` keywords, or the `Basic` category of usd-validate.
+  - Content that authors 0 should author -1 instead, which lets the engine choose the capacity.
 
 # 0.9.0
 
