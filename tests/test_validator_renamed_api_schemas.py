@@ -9,7 +9,7 @@ from unittest import mock
 from pxr import Sdf, Usd, UsdPhysics
 from validator_test_case import SUPPORTS_PYTHON_FIXERS, SUPPORTS_PYTHON_VALIDATORS, ValidatorTestCase
 
-from newton_usd_schemas import MimicAPI, Tokens, validators
+from newton_usd_schemas import Tokens, validators
 from newton_usd_schemas.validators import _migration
 from newton_usd_schemas.validators._migration import RENAMED_API_SCHEMAS, authored_api_schemas, rename_api_schema
 
@@ -157,7 +157,7 @@ class TestRenamedAPISchemasValidator(ValidatorTestCase):
         self.prim = UsdPhysics.RevoluteJoint.Define(self.stage, "/Joint").GetPrim()
 
     def test_new_schema(self):
-        MimicAPI.Apply(self.prim)
+        apply_schemas(self.prim, NEW)
         self.assertEqual(self.validate(self.prim), [])
 
     def test_removed_schema(self):
