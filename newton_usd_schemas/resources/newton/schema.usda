@@ -16,7 +16,7 @@ over "GLOBAL" (
         string usdexHeaderPath = "../../include/newton_usd_schemas"
         string usdexLicenseHeader = """SPDX-FileCopyrightText: Copyright (c) 2025 The Newton Developers
 SPDX-License-Identifier: Apache-2.0"""
-        string usdexPythonPackageName = "newton_usd_schemas._impl"
+        string usdexPythonPackageName = "newton_usd_schemas"
         string usdexPythonPackagePath = "../_impl"
     }
 )
