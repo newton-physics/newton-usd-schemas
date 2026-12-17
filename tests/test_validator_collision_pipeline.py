@@ -1,8 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 The Newton Developers
 # SPDX-License-Identifier: Apache-2.0
 
-import pathlib
-import tempfile
 import unittest
 
 from pxr import Sdf, Usd, UsdPhysics
@@ -13,7 +11,6 @@ from newton_usd_schemas import validators
 if SUPPORTS_PYTHON_VALIDATORS:
     from pxr import UsdValidation
 
-CAPACITY_ERROR = "CollisionPipelineCapacityZero"
 CONTACT_REPORT_ERROR = "CollisionPipelineContactReportWithoutMatching"
 CAPACITIES = ("newton:collision:maxTrianglePairs", "newton:collision:maxShapePairs")
 
@@ -32,52 +29,12 @@ class TestCollisionPipelineValidator(ValidatorTestCase):
         """Accept a pipeline with no authored values."""
         self.assertEqual(self.validate(self.prim), [])
 
-    def test_engine_chosen_capacity(self):
-        """Accept an authored -1, which lets the engine choose the capacity."""
+    def test_capacities_are_not_validated(self):
+        """Leave capacities to the hard limits validator, which reports a capacity of 0."""
         for name in CAPACITIES:
             with self.subTest(attribute=name):
-                self.prim.GetAttribute(name).Set(-1)
+                self.prim.GetAttribute(name).Set(0)
                 self.assertEqual(self.validate(self.prim), [])
-
-    def test_positive_capacity(self):
-        """Accept an authored positive capacity."""
-        for name in CAPACITIES:
-            with self.subTest(attribute=name):
-                self.prim.GetAttribute(name).Set(4096)
-                self.assertEqual(self.validate(self.prim), [])
-
-    def test_zero_capacity(self):
-        """Report a capacity of 0 on the attribute that authors it."""
-        for name in CAPACITIES:
-            with self.subTest(attribute=name):
-                stage = Usd.Stage.CreateInMemory()
-                prim = UsdPhysics.Scene.Define(stage, "/Scene").GetPrim()
-                prim.ApplyAPI("NewtonCollisionPipelineAPI")
-                attr = prim.GetAttribute(name)
-                attr.Set(0)
-                self.assertEqual(self.validate(prim), [(CAPACITY_ERROR, attr.GetPath())])
-
-    def test_zero_capacities(self):
-        """Report each capacity of 0 separately."""
-        attrs = [self.prim.GetAttribute(name) for name in CAPACITIES]
-        for attr in attrs:
-            attr.Set(0)
-        self.assertEqual(self.validate(self.prim), [(CAPACITY_ERROR, attr.GetPath()) for attr in attrs])
-
-    def test_blocked_capacity(self):
-        """Accept a blocked capacity, which leaves it to the engine."""
-        for name in CAPACITIES:
-            with self.subTest(attribute=name):
-                self.prim.GetAttribute(name).Block()
-                self.assertEqual(self.validate(self.prim), [])
-
-    def test_capacity_error_message(self):
-        """Report the capacity, the prim, and the values it must have."""
-        self.prim.GetAttribute("newton:collision:maxTrianglePairs").Set(0)
-        (error,) = self.validator.Validate(self.prim)
-        self.assertEqual(error.GetType(), UsdValidation.ValidationErrorType.Error)
-        for text in ["newton:collision:maxTrianglePairs", "/Scene", "0", "-1", "positive"]:
-            self.assertIn(text, error.GetMessage())
 
     def test_contact_report_with_matching(self):
         """Accept contact reports when contact matching is enabled."""
@@ -134,8 +91,8 @@ class TestCollisionPipelineValidator(ValidatorTestCase):
 
     def test_selected_by_schema_keyword(self):
         """Select the validator through the collision pipeline API keyword."""
-        self.prim.GetAttribute("newton:collision:maxShapePairs").Set(0)
-        self.assertEqual(self.validate_with_keywords("NewtonCollisionPipelineAPI"), [CAPACITY_ERROR])
+        self.report.Set(True)
+        self.assertEqual(self.validate_with_keywords("NewtonCollisionPipelineAPI"), [CONTACT_REPORT_ERROR])
 
     def test_selected_by_topic_keyword(self):
         """Select the validator through the collision topic keyword."""
@@ -143,30 +100,9 @@ class TestCollisionPipelineValidator(ValidatorTestCase):
         self.assertEqual(self.validate_with_keywords("NewtonCollision"), [CONTACT_REPORT_ERROR])
 
     @unittest.skipUnless(SUPPORTS_PYTHON_FIXERS, "Python fixers require OpenUSD 26.11 or newer")
-    def test_fixer_registered(self):
-        """Register a fixer for capacities of 0 only."""
-        self.assertEqual([fixer.name for fixer in self.validator.GetFixers()], ["LetEngineChooseCapacity"])
-        fixer = self.validator.GetFixerByName("LetEngineChooseCapacity")
-        self.assertEqual(fixer.errorName, CAPACITY_ERROR)
-        self.assertTrue(fixer.description)
-
-    @unittest.skipUnless(SUPPORTS_PYTHON_FIXERS, "Python fixers require OpenUSD 26.11 or newer")
-    def test_fixer(self):
-        """Set a capacity of 0 to -1, so the engine chooses it."""
-        # ApplyFix saves the edit target layer, so the stage must be file backed
-        with tempfile.TemporaryDirectory() as tmpdir:
-            stage = Usd.Stage.CreateNew((pathlib.Path(tmpdir) / "scene.usda").as_posix())
-            prim = UsdPhysics.Scene.Define(stage, "/Scene").GetPrim()
-            prim.ApplyAPI("NewtonCollisionPipelineAPI")
-            attr = prim.GetAttribute("newton:collision:maxTrianglePairs")
-            attr.Set(0)
-            (error,) = self.validator.Validate(prim)
-            (fixer,) = error.GetFixersByErrorName()
-            self.assertTrue(fixer.CanApplyFix(error, stage.GetEditTarget()))
-            self.assertTrue(fixer.ApplyFix(error, stage.GetEditTarget()))
-            self.assertEqual(attr.Get(), -1)
-            self.assertFalse(stage.GetRootLayer().dirty)
-            self.assertEqual(self.validator.Validate(prim), [])
+    def test_no_fixers(self):
+        """Register no fixers, as the contact report requirement has none."""
+        self.assertEqual(self.validator.GetFixers(), [])
 
 
 if __name__ == "__main__":

@@ -12,7 +12,6 @@ pyproject.toml, so the rules are only active when the `newton-usd-schemas[valida
 from usd_validate import BaseRuleChecker, UsdValidatorAdapter, register_rule, unregister_rule
 
 from ._collision import (
-    COLLISION_PIPELINE_FIXERS,
     COLLISION_PIPELINE_VALIDATOR,
     SDF_MAX_RESOLUTION_FIXERS,
     SDF_MAX_RESOLUTION_VALIDATOR,
@@ -58,10 +57,9 @@ class SdfMaxResolutionChecker(UsdValidatorAdapter):
 
 
 class CollisionPipelineChecker(UsdValidatorAdapter):
-    """`NewtonCollisionPipelineAPI` capacities must not be 0, and contact reports require contact matching."""
+    """With `NewtonCollisionPipelineAPI`, contact reports require contact matching."""
 
     task = staticmethod(native_prim_task(check_collision_pipeline))
-    fixers = COLLISION_PIPELINE_FIXERS
 
     @classmethod
     def validator_name(cls) -> str:

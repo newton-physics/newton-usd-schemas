@@ -49,54 +49,25 @@ register_prim_validator("SdfMaxResolutionValidator", native_prim_task(check_sdf_
 
 
 COLLISION_PIPELINE_VALIDATOR = validator_name("CollisionPipelineValidator")
-COLLISION_PIPELINE_CAPACITY_ERROR = "CollisionPipelineCapacityZero"
 COLLISION_PIPELINE_CONTACT_REPORT_ERROR = "CollisionPipelineContactReportWithoutMatching"
 
 
 def check_collision_pipeline(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
     if not prim.HasAPI("NewtonCollisionPipelineAPI"):
         return []
-    findings = []
-    for name in ("newton:collision:maxTrianglePairs", "newton:collision:maxShapePairs"):
-        attr = prim.GetAttribute(name)
-        if attr.Get() == 0:
-            findings.append(
-                Finding(
-                    COLLISION_PIPELINE_CAPACITY_ERROR,
-                    attr,
-                    f"{name} on <{prim.GetPath()}> is 0, but must be -1, so the engine chooses the capacity, or a positive capacity.",
-                )
-            )
-
     report = prim.GetAttribute("newton:collision:contactReport")
     # A blocked contact matching mode leaves it at Newton's default, which is "disabled"
     matching = prim.GetAttribute("newton:collision:contactMatching").Get() or "disabled"
-    if report.Get() and matching == "disabled":
-        findings.append(
-            Finding(
-                COLLISION_PIPELINE_CONTACT_REPORT_ERROR,
-                report,
-                f'newton:collision:contactReport on <{prim.GetPath()}> is true, but newton:collision:contactMatching is "disabled". '
-                'Contact reports require newton:collision:contactMatching to be "latest" or "sticky".',
-            )
+    if not report.Get() or matching != "disabled":
+        return []
+    return [
+        Finding(
+            COLLISION_PIPELINE_CONTACT_REPORT_ERROR,
+            report,
+            f'newton:collision:contactReport on <{prim.GetPath()}> is true, but newton:collision:contactMatching is "disabled". '
+            'Contact reports require newton:collision:contactMatching to be "latest" or "sticky".',
         )
-    return findings
+    ]
 
 
-def _fix_collision_pipeline_capacity(error: ValidationErrorLike, edit_target: Usd.EditTarget, time_code: Usd.TimeCode) -> bool:
-    attr = error.GetSites()[0].GetProperty()
-    with Usd.EditContext(attr.GetStage(), edit_target):
-        return attr.Set(-1)
-
-
-COLLISION_PIPELINE_FIXERS = [
-    Fixer(
-        "LetEngineChooseCapacity",
-        "Set the capacity to -1, so the engine chooses it.",
-        _fix_collision_pipeline_capacity,
-        _has_property_site,
-        COLLISION_PIPELINE_CAPACITY_ERROR,
-    )
-]
-
-register_prim_validator("CollisionPipelineValidator", native_prim_task(check_collision_pipeline), native_fixers(COLLISION_PIPELINE_FIXERS))
+register_prim_validator("CollisionPipelineValidator", native_prim_task(check_collision_pipeline))

@@ -30,7 +30,7 @@ for error in errors:
     print(error.GetErrorAsString())
 ```
 
-The validators report incompatible content as errors, and deprecated content that still works as warnings. `NewtonValidators` selects all of the validators. To run a subset, use the keyword for a topic, such as `NewtonJoints`, or the name of the schema a validator checks, such as `NewtonMimicAPI`. For example, a project whose own schemas build on `NewtonMimicAPI` and `NewtonSDFCollisionAPI` can select those two keywords to run only the validators for the Newton USD schemas it uses.
+The validators report incompatible content as errors, and as warnings, deprecated content that still works and content that some engines cannot honor as authored. `NewtonValidators` selects all of the validators. To run a subset, use the keyword for a topic, such as `NewtonJoints`, or the name of the schema a validator checks, such as `NewtonMimicAPI`. For example, a project whose own schemas build on `NewtonMimicAPI` and `NewtonSDFCollisionAPI` can select those two keywords to run only the validators for the Newton USD schemas it uses.
 
 To run a single validator, load it by name:
 
