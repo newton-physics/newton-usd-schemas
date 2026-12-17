@@ -12,23 +12,23 @@ from newton_usd_schemas import validators
 if SUPPORTS_PYTHON_VALIDATORS:
     from pxr import UsdValidation
 
-COMPANION_ERROR = "CurvesMaterialCompanionAPIMissing"
-INVALID_ERROR = "CurvesMaterialCoefficientInvalid"
+COMPANION_ERROR = "VbdCurvesMaterialCompanionAPIMissing"
+INVALID_ERROR = "VbdCurvesMaterialCoefficientInvalid"
 LIMITS_ERROR = "AttributeOutsideHardLimits"
-TIME_SAMPLED_ERROR = "CurvesMaterialCoefficientTimeSampled"
+TIME_SAMPLED_ERROR = "VbdCurvesMaterialCoefficientTimeSampled"
 
 
-class TestCurvesMaterialValidator(ValidatorTestCase):
-    validator_name = validators.CURVES_MATERIAL_VALIDATOR
+class TestVbdCurvesMaterialValidator(ValidatorTestCase):
+    validator_name = validators.VBD_CURVES_MATERIAL_VALIDATOR
 
     def setUp(self):
         super().setUp()
         self.material: Usd.Prim = UsdShade.Material.Define(self.stage, "/CableMaterial").GetPrim()
-        self.material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
+        self.material.ApplyAPI("NewtonVbdCurvesMaterialAPI")
         self.material.AddAppliedSchema("PhysicsCurvesDeformableMaterialAPI")
 
     def attr(self, name: str) -> Usd.Attribute:
-        return self.material.GetAttribute(f"newton:curves{name}")
+        return self.material.GetAttribute(f"newton:vbd:rod:{name[0].lower()}{name[1:]}")
 
     def test_valid_coefficients(self):
         """Accept unauthored fallbacks, finite nonnegative values, blocked values, and other attributes of the material."""
@@ -38,7 +38,6 @@ class TestCurvesMaterialValidator(ValidatorTestCase):
         self.attr("BendRelaxationRatio").Set(Gf.Vec4f(2.0, 0.0, 0.0, 0.0))
         self.attr("StretchRelaxationRatio").Set(Gf.Vec4f(0.0, 1.0, 0.0, 0.0))
         self.attr("TwistRelaxationRatio").Block()
-        self.attr("BendDamping").Set(0.2, 1.0)
         self.assertEqual(self.validate(self.material), [])
 
     def test_invalid_coefficient(self):
@@ -53,8 +52,8 @@ class TestCurvesMaterialValidator(ValidatorTestCase):
     def test_missing_companion_api(self):
         """Report a material that authors a coefficient without a composed PhysicsCurvesDeformableMaterialAPI."""
         material = UsdShade.Material.Define(self.stage, "/Extension").GetPrim()
-        material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
-        material.GetAttribute("newton:curvesRelaxationTime").Set(Gf.Vec4f(0.0))
+        material.ApplyAPI("NewtonVbdCurvesMaterialAPI")
+        material.GetAttribute("newton:vbd:rod:relaxationTime").Set(Gf.Vec4f(0.0))
         self.assertEqual(self.validate(material), [(COMPANION_ERROR, material.GetPath())])
         (error,) = self.validator.Validate(material)
         self.assertEqual(error.GetType(), UsdValidation.ValidationErrorType.Error)
@@ -67,77 +66,13 @@ class TestCurvesMaterialValidator(ValidatorTestCase):
             material.AddAppliedSchema("PhysicsCurvesDeformableMaterialAPI")
         self.assertEqual(self.validate(material), [])
 
-    def test_missing_companion_api_for_damping(self):
-        """Report a material that overrides damping without PhysicsCurvesDeformableMaterialAPI."""
-        material = UsdShade.Material.Define(self.stage, "/Extension").GetPrim()
-        material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
-        material.GetAttribute("newton:curvesBendDamping").Set(0.5)
-        self.assertEqual(self.validate(material), [(COMPANION_ERROR, material.GetPath())])
-
     def test_companion_api_not_required_without_coefficients(self):
-        """Accept metadata-only, blocked, sentinel-damping, and time-sampled-only damping attributes without the companion API."""
+        """Accept metadata-only and blocked attributes without the companion API."""
         material = UsdShade.Material.Define(self.stage, "/Extension").GetPrim()
-        material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
-        material.GetAttribute("newton:curvesTwistRelaxationRatio").SetCustomDataByKey("label", "branch ratios")
-        material.GetAttribute("newton:curvesBendDamping").Set(-math.inf)
-        material.GetAttribute("newton:curvesShearDamping").Set(0.2, 1.0)
-        damping = material.GetAttribute("newton:curvesStretchDamping")
-        damping.Block()
-        damping.Set(0.2, 1.0)
-        material.GetAttribute("newton:curvesRelaxationTime").Block()
+        material.ApplyAPI("NewtonVbdCurvesMaterialAPI")
+        material.GetAttribute("newton:vbd:rod:twistRelaxationRatio").SetCustomDataByKey("label", "branch ratios")
+        material.GetAttribute("newton:vbd:rod:relaxationTime").Block()
         self.assertEqual(self.validate(material), [])
-
-    def test_damping_defaults(self):
-        """Validate imported damping defaults while allowing authored time samples and the engine sentinel."""
-        for mode in ("Stretch", "Shear", "Bend", "Twist"):
-            attr = self.attr(mode + "Damping")
-            attr.Set(0.25, 1.0)
-            for value, errors in (
-                (-math.inf, []),
-                (0.0, []),
-                (0.5, []),
-                (-1.0, [LIMITS_ERROR]),
-                (math.nan, [LIMITS_ERROR]),
-                (math.inf, [INVALID_ERROR]),
-            ):
-                with self.subTest(mode=mode, value=value):
-                    attr.Set(value)
-                    self.assertEqual(self.validate_with_keywords("NewtonValidators"), errors)
-            attr.Clear()
-
-    def test_damping_default_of_another_numeric_type(self):
-        """Check a damping default authored with another numeric type against the float32 range, as Newton does."""
-        float32_max = (2 - 2**-23) * 2**127
-        for type_name, valid, invalid, error_name in (
-            (Sdf.ValueTypeNames.Int, 2, -1, LIMITS_ERROR),
-            (Sdf.ValueTypeNames.Double, float32_max, 2 * float32_max, INVALID_ERROR),
-        ):
-            with self.subTest(type_name=type_name):
-                material = UsdShade.Material.Define(self.stage, f"/Number{type_name}").GetPrim()
-                attr = material.CreateAttribute("newton:curvesBendDamping", type_name)
-                material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
-                material.AddAppliedSchema("PhysicsCurvesDeformableMaterialAPI")
-                # Usd.Attribute.Set converts to the schema's float once the API is applied. The layer keeps the authored type.
-                spec = self.stage.GetRootLayer().GetAttributeAtPath(attr.GetPath())
-                spec.default = valid
-                self.assertEqual(self.validate(material), [])
-                spec.default = invalid
-                self.assertEqual(self.validate_with_keywords("NewtonValidators"), [error_name])
-                if error_name == INVALID_ERROR:
-                    (error,) = self.validator.Validate(material)
-                    self.assertIn("float32", error.GetMessage())
-                attr.Clear()
-
-    def test_damping_default_that_is_not_a_number(self):
-        """Report a damping default that Newton cannot convert to a number."""
-        for type_name, value in ((Sdf.ValueTypeNames.String, "high"), (Sdf.ValueTypeNames.Bool, True)):
-            with self.subTest(type_name=type_name):
-                material = UsdShade.Material.Define(self.stage, f"/NotANumber{type_name}").GetPrim()
-                attr = material.CreateAttribute("newton:curvesTwistDamping", type_name)
-                attr.Set(value)
-                material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
-                material.AddAppliedSchema("PhysicsCurvesDeformableMaterialAPI")
-                self.assertEqual(self.validate(material), [(INVALID_ERROR, attr.GetPath())])
 
     def test_invalid_error_message(self):
         """Report the attribute, prim, value, and requirement without fixers."""
@@ -146,7 +81,7 @@ class TestCurvesMaterialValidator(ValidatorTestCase):
         (error,) = self.validator.Validate(self.material)
         self.assertEqual(error.GetType(), UsdValidation.ValidationErrorType.Error)
         self.assertEqual(error.GetFixersByErrorName(), [])
-        for text in ("newton:curvesBendRelaxationRatio", "/CableMaterial", "inf", "float4", "finite and nonnegative"):
+        for text in ("newton:vbd:rod:bendRelaxationRatio", "/CableMaterial", "inf", "float4", "finite and nonnegative"):
             self.assertIn(text, error.GetMessage())
 
     def test_range_is_left_to_the_hard_limits_validator(self):
@@ -164,17 +99,11 @@ class TestCurvesMaterialValidator(ValidatorTestCase):
 
     def test_relaxed_hard_limits_cannot_allow_negative_coefficients(self):
         """Report the material-domain error even when an authored minimum allows the value."""
-        for name, minimum, value in (
-            ("BendDamping", -2.0, -1.0),
-            ("RelaxationTime", Gf.Vec4f(-2.0), Gf.Vec4f(0.0, 0.0, 0.0, -1.0)),
-        ):
-            with self.subTest(name=name):
-                attr = self.attr(name)
-                attr.GetHardLimits().SetMinimum(minimum)
-                attr.Set(value)
-                self.assertEqual(self.validate(self.material), [(INVALID_ERROR, attr.GetPath())])
-                self.assertEqual(self.validate_with_keywords("NewtonValidators"), [INVALID_ERROR])
-                attr.Clear()
+        attr = self.attr("RelaxationTime")
+        attr.GetHardLimits().SetMinimum(Gf.Vec4f(-2.0))
+        attr.Set(Gf.Vec4f(0.0, 0.0, 0.0, -1.0))
+        self.assertEqual(self.validate(self.material), [(INVALID_ERROR, attr.GetPath())])
+        self.assertEqual(self.validate_with_keywords("NewtonValidators"), [INVALID_ERROR])
 
     def test_wrong_type_outside_hard_limits(self):
         """Read the type from the layer that supplies the default, even when a stronger layer supplies metadata."""
@@ -182,9 +111,9 @@ class TestCurvesMaterialValidator(ValidatorTestCase):
         weak = Sdf.Layer.CreateAnonymous()
         self.stage.GetRootLayer().subLayerPaths.append(weak.identifier)
         with Usd.EditContext(self.stage, weak):
-            attr = material.CreateAttribute("newton:curvesStretchRelaxationRatio", Sdf.ValueTypeNames.Double4)
+            attr = material.CreateAttribute("newton:vbd:rod:stretchRelaxationRatio", Sdf.ValueTypeNames.Double4)
             attr.Set(Gf.Vec4d(-0.125))
-        material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
+        material.ApplyAPI("NewtonVbdCurvesMaterialAPI")
         material.AddAppliedSchema("PhysicsCurvesDeformableMaterialAPI")
         attr.SetDisplayName("Stretch relaxation ratio")
         self.assertEqual(self.validate(material), [(INVALID_ERROR, attr.GetPath())])
@@ -237,7 +166,7 @@ class TestCurvesMaterialValidator(ValidatorTestCase):
         (error,) = self.validator.Validate(self.material)
         self.assertEqual(error.GetType(), UsdValidation.ValidationErrorType.Error)
         self.assertEqual(error.GetFixersByErrorName(), [])
-        for text in ("newton:curvesStretchRelaxationRatio", "/CableMaterial", "time samples", "default time"):
+        for text in ("newton:vbd:rod:stretchRelaxationRatio", "/CableMaterial", "time samples", "default time"):
             self.assertIn(text, error.GetMessage())
 
     def test_composed_spline(self):
@@ -247,11 +176,11 @@ class TestCurvesMaterialValidator(ValidatorTestCase):
         self.stage.GetRootLayer().subLayerPaths.append(weak.identifier)
         with Usd.EditContext(self.stage, weak):
             # USD only allows splines on scalars, so author it before applying the schema.
-            attr = material.CreateAttribute("newton:curvesRelaxationTime", Sdf.ValueTypeNames.Float)
+            attr = material.CreateAttribute("newton:vbd:rod:relaxationTime", Sdf.ValueTypeNames.Float)
             spline = Ts.Spline("float")
             spline.SetKnot(Ts.Knot("float", time=1.0, value=1.5))
             attr.SetSpline(spline)
-        material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
+        material.ApplyAPI("NewtonVbdCurvesMaterialAPI")
         material.AddAppliedSchema("PhysicsCurvesDeformableMaterialAPI")
         self.assertEqual(self.validate(material), [(TIME_SAMPLED_ERROR, attr.GetPath())])
         attr.Block()
@@ -272,27 +201,27 @@ class TestCurvesMaterialValidator(ValidatorTestCase):
     def test_selected_by_keywords(self):
         """Select the validator through its schema, topic, and plugin keywords."""
         self.attr("TwistRelaxationRatio").Set(Gf.Vec4f(0.0, math.inf, 0.0, 0.0))
-        for keyword in ("NewtonValidators", "NewtonCurves", "NewtonCurvesDeformableMaterialAPI"):
+        for keyword in ("NewtonValidators", "NewtonVbd", "NewtonVbdCurvesMaterialAPI"):
             with self.subTest(keyword=keyword):
                 self.assertEqual(self.validate_with_keywords(keyword), [INVALID_ERROR])
 
     def test_requires_api(self):
-        """Ignore relaxation attributes on a material without NewtonCurvesDeformableMaterialAPI."""
+        """Ignore relaxation attributes on a material without NewtonVbdCurvesMaterialAPI."""
         self.attr("RelaxationTime").Set(Gf.Vec4f(math.inf, 0.0, 0.0, 0.0))
-        self.material.RemoveAPI("NewtonCurvesDeformableMaterialAPI")
+        self.material.RemoveAPI("NewtonVbdCurvesMaterialAPI")
         self.assertEqual(self.validate(self.material), [])
 
     def test_scalar_authored_before_applying_schema(self):
         """Reject a wrong authored type even when its numeric components are valid."""
         material = UsdShade.Material.Define(self.stage, "/Scalar").GetPrim()
-        time = material.CreateAttribute("newton:curvesRelaxationTime", Sdf.ValueTypeNames.Float)
-        ratio = material.CreateAttribute("newton:curvesBendRelaxationRatio", Sdf.ValueTypeNames.Float3)
+        time = material.CreateAttribute("newton:vbd:rod:relaxationTime", Sdf.ValueTypeNames.Float)
+        ratio = material.CreateAttribute("newton:vbd:rod:bendRelaxationRatio", Sdf.ValueTypeNames.Float3)
         # A color4f value has the Python type of a float4 value, so only its authored type tells them apart.
-        color = material.CreateAttribute("newton:curvesTwistRelaxationRatio", Sdf.ValueTypeNames.Color4f)
+        color = material.CreateAttribute("newton:vbd:rod:twistRelaxationRatio", Sdf.ValueTypeNames.Color4f)
         time.Set(1.0)
         ratio.Set(Gf.Vec3f(0.25))
         color.Set(Gf.Vec4f(0.25))
-        material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
+        material.ApplyAPI("NewtonVbdCurvesMaterialAPI")
         material.AddAppliedSchema("PhysicsCurvesDeformableMaterialAPI")
         self.assertCountEqual(self.validate(material), [(INVALID_ERROR, attr.GetPath()) for attr in (time, ratio, color)])
 

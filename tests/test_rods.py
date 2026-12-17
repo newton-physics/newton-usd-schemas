@@ -28,17 +28,13 @@ class TestNewtonCurvesDeformableMaterialAPI(unittest.TestCase):
         self.assertTrue(self.material.HasAPI("PhysicsMaterialAPI"))
         self.assertTrue(self.material.HasAPI("NewtonCurvesDeformableMaterialAPI"))
 
-        expected = (
+        for name in (
             "newton:curvesStretchDamping",
             "newton:curvesShearDamping",
             "newton:curvesBendDamping",
             "newton:curvesTwistDamping",
-            "newton:curvesRelaxationTime",
-            "newton:curvesBendRelaxationRatio",
-            "newton:curvesTwistRelaxationRatio",
-            "newton:curvesStretchRelaxationRatio",
-        )
-        self.assertCountEqual([name for name in self.material.GetPropertyNames() if name.startswith("newton:curves")], expected)
+        ):
+            self.assertTrue(self.material.HasAttribute(name), name)
 
     def test_api_limitations(self):
         prim = self.stage.DefinePrim("/NotMaterial", "Xform")
@@ -125,13 +121,45 @@ class TestNewtonCurvesDeformableMaterialAPI(unittest.TestCase):
             self.assertAlmostEqual(hard.GetMinimum(), 0.0)
             self.assertIsNone(hard.GetMaximum())
 
+
+class TestNewtonVbdCurvesMaterialAPI(unittest.TestCase):
+    def setUp(self):
+        self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
+        self.material = UsdShade.Material.Define(self.stage, "/CableMaterial").GetPrim()
+
+    def test_api_registered(self):
+        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsVbdCurvesMaterialAPI")
+        self.assertEqual(plug_type.typeName, "NewtonPhysicsVbdCurvesMaterialAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsVbdCurvesMaterialAPI")
+        self.assertEqual(schema_type, "NewtonVbdCurvesMaterialAPI")
+
+    def test_api_application(self):
+        self.assertFalse(self.material.HasAPI("NewtonVbdCurvesMaterialAPI"))
+        self.material.ApplyAPI("NewtonVbdCurvesMaterialAPI")
+        self.assertTrue(self.material.HasAPI("PhysicsMaterialAPI"))
+        self.assertTrue(self.material.HasAPI("NewtonVbdCurvesMaterialAPI"))
+
+        self.assertFalse(self.material.HasAPI("NewtonCurvesDeformableMaterialAPI"))
+        expected = (
+            "newton:vbd:rod:relaxationTime",
+            "newton:vbd:rod:bendRelaxationRatio",
+            "newton:vbd:rod:twistRelaxationRatio",
+            "newton:vbd:rod:stretchRelaxationRatio",
+        )
+        self.assertCountEqual([name for name in self.material.GetPropertyNames() if name.startswith("newton:vbd:rod:")], expected)
+
+    def test_api_limitations(self):
+        prim = self.stage.DefinePrim("/NotMaterial", "Xform")
+        self.assertFalse(prim.CanApplyAPI("NewtonVbdCurvesMaterialAPI"))
+        self.assertTrue(self.material.CanApplyAPI("NewtonVbdCurvesMaterialAPI"))
+
     def check_relaxation_coefficient(self, suffix: str) -> None:
         zero = Gf.Vec4f(0.0)
         value = Gf.Vec4f(1.0, 0.5, 0.0, 0.0)
-        name = f"newton:curves{suffix}"
+        name = f"newton:vbd:rod:{suffix[0].lower()}{suffix[1:]}"
         self.assertFalse(self.material.HasAttribute(name))
 
-        self.material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
+        self.material.ApplyAPI("NewtonVbdCurvesMaterialAPI")
         attr = self.material.GetAttribute(name)
         self.assertIsNotNone(attr)
         self.assertEqual(attr.GetTypeName(), Sdf.ValueTypeNames.Float4)

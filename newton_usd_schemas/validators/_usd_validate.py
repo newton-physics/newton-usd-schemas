@@ -19,7 +19,7 @@ from ._collision import (
     check_collision_pipeline,
     check_sdf_max_resolution,
 )
-from ._curves import CURVES_MATERIAL_VALIDATOR, check_curves_material
+from ._curves import VBD_CURVES_MATERIAL_VALIDATOR, check_vbd_curves_material
 from ._inertia import INERTIA_VALIDATOR, check_inertia
 from ._joints import MIMIC_JOINT_VALIDATOR, check_mimic_joint
 from ._kamino import KAMINO_SCC_SOLVER_VALIDATOR, check_kamino_scc_solver
@@ -35,7 +35,6 @@ from ._registration import native_prim_task
 
 __all__ = [
     "CollisionPipelineChecker",
-    "CurvesMaterialChecker",
     "InertiaChecker",
     "KaminoSccSolverChecker",
     "MimicJointChecker",
@@ -43,6 +42,7 @@ __all__ = [
     "RenamedAPISchemasChecker",
     "RenamedAttributesChecker",
     "SdfMaxResolutionChecker",
+    "VbdCurvesMaterialChecker",
 ]
 
 
@@ -120,20 +120,17 @@ class RenamedAPISchemasChecker(UsdValidatorAdapter):
         return RENAMED_API_SCHEMAS_VALIDATOR
 
 
-class CurvesMaterialChecker(UsdValidatorAdapter):
-    """Validate `NewtonCurvesDeformableMaterialAPI` coefficients and damping defaults.
+class VbdCurvesMaterialChecker(UsdValidatorAdapter):
+    """Validate relaxation coefficients on `NewtonVbdCurvesMaterialAPI`.
 
-    Authored relaxation coefficients and damping defaults other than -inf require `PhysicsCurvesDeformableMaterialAPI`.
-    Damping overrides must be within the finite nonnegative float32 range. Author relaxation coefficients at default
-    time as `float4` values with finite, nonnegative components.
-    Values outside their hard limits are left to the hard limits rule.
+    Apply `PhysicsCurvesDeformableMaterialAPI` and author finite, nonnegative `float4` values at default time.
     """
 
-    task = staticmethod(native_prim_task(check_curves_material))
+    task = staticmethod(native_prim_task(check_vbd_curves_material))
 
     @classmethod
     def validator_name(cls) -> str:
-        return CURVES_MATERIAL_VALIDATOR
+        return VBD_CURVES_MATERIAL_VALIDATOR
 
 
 class Plugin:
@@ -142,7 +139,7 @@ class Plugin:
     rules: tuple[tuple[str, type[BaseRuleChecker]], ...] = (
         ("NewtonCollision", SdfMaxResolutionChecker),
         ("NewtonCollision", CollisionPipelineChecker),
-        ("NewtonCurves", CurvesMaterialChecker),
+        ("NewtonVbd", VbdCurvesMaterialChecker),
         ("NewtonJoints", MimicJointChecker),
         ("NewtonKamino", KaminoSccSolverChecker),
         ("NewtonMass", InertiaChecker),

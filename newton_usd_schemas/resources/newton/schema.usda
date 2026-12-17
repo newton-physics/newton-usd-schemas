@@ -2038,7 +2038,7 @@ class "NewtonCurvesDeformableMaterialAPI" (
         string apiSchemaType = "singleApply"
         string className = "CurvesDeformableMaterialAPI"
     }
-    doc = """`NewtonCurvesDeformableMaterialAPI` applies on top of a `Material`, providing material properties for Newton's curve deformables.
+    doc = """`NewtonCurvesDeformableMaterialAPI` applies on top of a `Material`, providing extra damping attributes for Newton's curve deformables.
 
     By applying this schema, the prim also inherits the `PhysicsMaterialAPI` schema.
 
@@ -2047,8 +2047,8 @@ class "NewtonCurvesDeformableMaterialAPI" (
     `physics:curvesStretchStiffness`, `physics:curvesShearStiffness`,
     `physics:curvesBendStiffness` and `physics:curvesTwistStiffness`, and the isotropic
     fallback pair `physics:youngsModulus` and `physics:poissonsRatio`.
-    This schema extends a `PhysicsCurvesDeformableMaterialAPI` with a damping coefficient
-    for each stiffness and with experimental stress relaxation coefficients.
+    This schema extends a `PhysicsCurvesDeformableMaterialAPI` with corresponding damping
+    coefficients for each stiffness.
 
     Newton requires `physics:youngsModulus` and `physics:poissonsRatio` to be honored for
     curve deformables. Where a stiffness is unauthored it is derived from them and
@@ -2059,16 +2059,7 @@ class "NewtonCurvesDeformableMaterialAPI" (
 
     The proposal defines no damping modulus, so damping has no equivalent derivation: each
     damping attribute is independent, and an unauthored one falls back to the engine's
-    default rather than to another mode's damping.
-
-    EXPERIMENTAL: The stress relaxation coefficients are provisional. Attribute names,
-    defaults, and composition rules may change without notice in subsequent releases.
-    Author them at USD default time. Each component of `newton:curvesRelaxationTime`
-    defines a Maxwell branch in parallel with the equilibrium elasticity. The bend,
-    twist and axial stretch ratios at the same index scale each mode's equilibrium
-    stiffness. A branch contributes to a mode only when its time, ratio and the
-    mode's equilibrium stiffness are all positive. With no other dissipation, one
-    active branch gives a standard linear solid (SLS)."""
+    default rather than to another mode's damping."""
     inherits = </APISchemaBase>
 )
 {
@@ -2132,8 +2123,29 @@ class "NewtonCurvesDeformableMaterialAPI" (
             }
         }
     )
+}
 
-    uniform float4 newton:curvesRelaxationTime = (0, 0, 0, 0) (
+class "NewtonVbdCurvesMaterialAPI" (
+    prepend apiSchemas = ["PhysicsMaterialAPI"]
+    customData = {
+        token[] apiSchemaCanOnlyApplyTo = ["Material"]
+        string apiSchemaType = "singleApply"
+        string className = "VbdCurvesMaterialAPI"
+    }
+    doc = """EXPERIMENTAL: `NewtonVbdCurvesMaterialAPI` adds viscoelastic stress relaxation to curves simulated by VBD.
+
+    Apply this schema alongside `PhysicsCurvesDeformableMaterialAPI` on the bound physics material.
+    Author coefficients at USD default time. Each component of `newton:vbd:rod:relaxationTime`
+    defines a Maxwell branch in parallel with the equilibrium elasticity. Bend, twist and axial
+    stretch ratios at the same index scale each mode's equilibrium stiffness. A branch contributes
+    to a mode only if its time, ratio and the mode's equilibrium stiffness are all positive.
+    With no other dissipation, one active branch gives a standard linear solid (SLS).
+
+    Attribute names, defaults and composition rules may change without notice."""
+    inherits = </APISchemaBase>
+)
+{
+    uniform float4 newton:vbd:rod:relaxationTime = (0, 0, 0, 0) (
         doc = """Relaxation time in seconds for each branch, shared by bend, twist, and stretch.
 
         Zero disables the branch.
@@ -2148,7 +2160,7 @@ class "NewtonCurvesDeformableMaterialAPI" (
         }
     )
 
-    uniform float4 newton:curvesBendRelaxationRatio = (0, 0, 0, 0) (
+    uniform float4 newton:vbd:rod:bendRelaxationRatio = (0, 0, 0, 0) (
         doc = """Bend stiffness of each relaxation branch as a ratio of the curve's equilibrium bend stiffness.
 
         Values must be finite.
@@ -2161,7 +2173,7 @@ class "NewtonCurvesDeformableMaterialAPI" (
         }
     )
 
-    uniform float4 newton:curvesTwistRelaxationRatio = (0, 0, 0, 0) (
+    uniform float4 newton:vbd:rod:twistRelaxationRatio = (0, 0, 0, 0) (
         doc = """Twist stiffness of each relaxation branch as a ratio of the curve's equilibrium twist stiffness.
 
         Values must be finite.
@@ -2174,7 +2186,7 @@ class "NewtonCurvesDeformableMaterialAPI" (
         }
     )
 
-    uniform float4 newton:curvesStretchRelaxationRatio = (0, 0, 0, 0) (
+    uniform float4 newton:vbd:rod:stretchRelaxationRatio = (0, 0, 0, 0) (
         doc = """Stretch stiffness of each relaxation branch as a ratio of the curve's equilibrium stretch stiffness.
 
         Values must be finite.

@@ -6,10 +6,10 @@
             "Info": {
                 "Validators": {
                     "keywords": ["NewtonValidators"],
-                    "CurvesMaterialValidator": {
-                        "doc": "Authored relaxation coefficients and damping defaults other than -inf require PhysicsCurvesDeformableMaterialAPI. Use finite, nonnegative values within the float32 range for damping overrides and finite, nonnegative float4 values at default time for relaxation.",
-                        "keywords": ["NewtonCurves", "NewtonCurvesDeformableMaterialAPI"],
-                        "schemaTypes": ["NewtonPhysicsCurvesDeformableMaterialAPI"]
+                    "VbdCurvesMaterialValidator": {
+                        "doc": "VBD curve relaxation requires PhysicsCurvesDeformableMaterialAPI and finite, nonnegative float4 coefficients at default time.",
+                        "keywords": ["NewtonVbd", "NewtonVbdCurvesMaterialAPI"],
+                        "schemaTypes": ["NewtonPhysicsVbdCurvesMaterialAPI"]
                     },
                     "SdfMaxResolutionValidator": {
                         "doc": "newton:sdfMaxResolution must be divisible by 8, as SDF volumes are allocated in 8x8x8 tiles.",

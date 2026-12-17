@@ -131,13 +131,13 @@ class TestAttributeHardLimitsValidator(ValidatorTestCase):
 
     def curves_material(self, path: str = "/CableMaterial") -> Usd.Prim:
         material = UsdShade.Material.Define(self.stage, path).GetPrim()
-        material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
+        material.ApplyAPI("NewtonVbdCurvesMaterialAPI")
         return material
 
     def test_vector_within_limits(self):
         """Accept a vector attribute whose components all lie within its hard limits."""
         material = self.curves_material()
-        attr = material.GetAttribute("newton:curvesRelaxationTime")
+        attr = material.GetAttribute("newton:vbd:rod:relaxationTime")
         self.assertEqual(attr.GetHardLimits().GetMinimum(), Gf.Vec4f(0.0))
         attr.Set(Gf.Vec4f(0.0, 0.5, 2.0, math.inf))
         self.assertEqual(self.validate(material), [])
@@ -145,7 +145,7 @@ class TestAttributeHardLimitsValidator(ValidatorTestCase):
     def test_vector_below_minimum(self):
         """Report a vector attribute when any component falls below its hard minimum."""
         material = self.curves_material()
-        attr = material.GetAttribute("newton:curvesBendRelaxationRatio")
+        attr = material.GetAttribute("newton:vbd:rod:bendRelaxationRatio")
         for bad in (-0.5, -math.inf):
             with self.subTest(bad=bad):
                 attr.Set(Gf.Vec4f(1.0, bad, 0.0, 0.0))
@@ -154,7 +154,7 @@ class TestAttributeHardLimitsValidator(ValidatorTestCase):
     def test_vector_nan(self):
         """Report a vector attribute when any component is NaN."""
         material = self.curves_material()
-        attr = material.GetAttribute("newton:curvesTwistRelaxationRatio")
+        attr = material.GetAttribute("newton:vbd:rod:twistRelaxationRatio")
         attr.Set(Gf.Vec4f(0.0, 0.0, math.nan, 0.0))
         self.assertEqual(self.validate(material), [(ERROR, attr.GetPath())])
 
@@ -174,9 +174,9 @@ class TestAttributeHardLimitsValidator(ValidatorTestCase):
         self.stage.GetRootLayer().subLayerPaths.append(weak.identifier)
         with Usd.EditContext(self.stage, weak):
             material = UsdShade.Material.Define(self.stage, "/Scalar").GetPrim()
-            material.CreateAttribute("newton:curvesRelaxationTime", Sdf.ValueTypeNames.Float).Set(-1.0)
-        material.ApplyAPI("NewtonCurvesDeformableMaterialAPI")
-        attr = material.GetAttribute("newton:curvesRelaxationTime")
+            material.CreateAttribute("newton:vbd:rod:relaxationTime", Sdf.ValueTypeNames.Float).Set(-1.0)
+        material.ApplyAPI("NewtonVbdCurvesMaterialAPI")
+        attr = material.GetAttribute("newton:vbd:rod:relaxationTime")
         self.assertEqual(attr.GetHardLimits().GetMinimum(), Gf.Vec4f(0.0))
         self.assertEqual(attr.Get(), -1.0)
         self.assertEqual(self.validate(material), [])

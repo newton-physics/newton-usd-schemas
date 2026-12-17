@@ -1272,7 +1272,7 @@ class "NewtonMPMMaterialAPI" (
 class "NewtonCurvesDeformableMaterialAPI" (
     apiSchemas = ["PhysicsMaterialAPI"]
     customData = {
-        string userDocBrief = "`NewtonCurvesDeformableMaterialAPI` applies on top of a `Material`, providing material properties for Newton's curve deformables."
+        string userDocBrief = "`NewtonCurvesDeformableMaterialAPI` applies on top of a `Material`, providing extra damping attributes for Newton's curve deformables."
     }
 )
 {
@@ -1283,26 +1283,6 @@ class "NewtonCurvesDeformableMaterialAPI" (
         limits = {
             dictionary hard = {
                 float minimum = 0
-            }
-        }
-    )
-    uniform float4 newton:curvesBendRelaxationRatio = (0, 0, 0, 0) (
-        customData = {
-            string userDocBrief = "Bend stiffness of each relaxation branch as a ratio of the curve's equilibrium bend stiffness."
-        }
-        limits = {
-            dictionary hard = {
-                float4 minimum = (0, 0, 0, 0)
-            }
-        }
-    )
-    uniform float4 newton:curvesRelaxationTime = (0, 0, 0, 0) (
-        customData = {
-            string userDocBrief = "Relaxation time in seconds for each branch, shared by bend, twist, and stretch."
-        }
-        limits = {
-            dictionary hard = {
-                float4 minimum = (0, 0, 0, 0)
             }
         }
     )
@@ -1326,16 +1306,6 @@ class "NewtonCurvesDeformableMaterialAPI" (
             }
         }
     )
-    uniform float4 newton:curvesStretchRelaxationRatio = (0, 0, 0, 0) (
-        customData = {
-            string userDocBrief = "Stretch stiffness of each relaxation branch as a ratio of the curve's equilibrium stretch stiffness."
-        }
-        limits = {
-            dictionary hard = {
-                float4 minimum = (0, 0, 0, 0)
-            }
-        }
-    )
     float newton:curvesTwistDamping = -inf (
         customData = {
             string userDocBrief = "Newton twist damping for curve deformables."
@@ -1346,7 +1316,46 @@ class "NewtonCurvesDeformableMaterialAPI" (
             }
         }
     )
-    uniform float4 newton:curvesTwistRelaxationRatio = (0, 0, 0, 0) (
+}
+
+class "NewtonVbdCurvesMaterialAPI" (
+    apiSchemas = ["PhysicsMaterialAPI"]
+    customData = {
+        string userDocBrief = "EXPERIMENTAL: `NewtonVbdCurvesMaterialAPI` adds viscoelastic stress relaxation to curves simulated by VBD."
+    }
+)
+{
+    uniform float4 newton:vbd:rod:bendRelaxationRatio = (0, 0, 0, 0) (
+        customData = {
+            string userDocBrief = "Bend stiffness of each relaxation branch as a ratio of the curve's equilibrium bend stiffness."
+        }
+        limits = {
+            dictionary hard = {
+                float4 minimum = (0, 0, 0, 0)
+            }
+        }
+    )
+    uniform float4 newton:vbd:rod:relaxationTime = (0, 0, 0, 0) (
+        customData = {
+            string userDocBrief = "Relaxation time in seconds for each branch, shared by bend, twist, and stretch."
+        }
+        limits = {
+            dictionary hard = {
+                float4 minimum = (0, 0, 0, 0)
+            }
+        }
+    )
+    uniform float4 newton:vbd:rod:stretchRelaxationRatio = (0, 0, 0, 0) (
+        customData = {
+            string userDocBrief = "Stretch stiffness of each relaxation branch as a ratio of the curve's equilibrium stretch stiffness."
+        }
+        limits = {
+            dictionary hard = {
+                float4 minimum = (0, 0, 0, 0)
+            }
+        }
+    )
+    uniform float4 newton:vbd:rod:twistRelaxationRatio = (0, 0, 0, 0) (
         customData = {
             string userDocBrief = "Twist stiffness of each relaxation branch as a ratio of the curve's equilibrium twist stiffness."
         }
