@@ -11,8 +11,8 @@ from newton_usd_schemas import validators
 if SUPPORTS_PYTHON_VALIDATORS:
     from pxr import UsdValidation
 
-MESH_API = "SdfCollisionWithMeshCollisionAPI"
-APPROXIMATION = "SdfCollisionWithApproximation"
+MESH_API = "SdfHasNewtonMeshAPI"
+APPROXIMATION = "SdfHasMeshApproximation"
 
 
 class TestSdfCollisionValidator(ValidatorTestCase):

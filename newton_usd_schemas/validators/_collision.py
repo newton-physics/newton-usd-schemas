@@ -49,8 +49,8 @@ register_prim_validator("SdfMaxResolutionValidator", native_prim_task(check_sdf_
 
 
 SDF_COLLISION_VALIDATOR = validator_name("SdfCollisionValidator")
-SDF_COLLISION_WITH_MESH_API_ERROR = "SdfCollisionWithMeshCollisionAPI"
-SDF_COLLISION_WITH_APPROXIMATION_ERROR = "SdfCollisionWithApproximation"
+SDF_COLLISION_WITH_MESH_API_ERROR = "SdfHasNewtonMeshAPI"
+SDF_COLLISION_WITH_APPROXIMATION_ERROR = "SdfHasMeshApproximation"
 
 
 def check_sdf_collision(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
