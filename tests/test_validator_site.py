@@ -36,6 +36,12 @@ class TestSiteValidator(ValidatorTestCase):
         collision.GetCollisionEnabledAttr().Set(False)
         self.assertEqual(self.validate(self.prim), [])
 
+    def test_blocked_collision_enabled(self):
+        """Accept a site whose CollisionAPI has collisionEnabled blocked."""
+        collision = UsdPhysics.CollisionAPI.Apply(self.prim)
+        collision.GetCollisionEnabledAttr().Block()
+        self.assertEqual(self.validate(self.prim), [])
+
     def test_enabled_collider(self):
         """Report a site whose CollisionAPI has collisionEnabled explicitly set to True."""
         collision = UsdPhysics.CollisionAPI.Apply(self.prim)
