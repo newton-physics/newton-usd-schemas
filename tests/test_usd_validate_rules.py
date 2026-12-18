@@ -176,11 +176,11 @@ class RulesTests:
         mesh, approx = self.rule_issues(SdfCollisionChecker)
         self.assertEqual(mesh.severity, IssueSeverity.FAILURE)
         self.assertEqual(mesh.at.path, Sdf.Path("/World/SdfMesh"))
-        self.assertIn("NewtonMeshCollisionAPI", mesh.message)
+        self.assertIn(Tokens.NewtonMeshCollisionAPI, mesh.message)
         self.assertEqual(mesh.suggestions, ())
         self.assertEqual(approx.severity, IssueSeverity.FAILURE)
-        self.assertEqual(approx.at.path, Sdf.Path("/World/SdfMesh.physics:approximation"))
-        self.assertIn("convexHull", approx.message)
+        self.assertEqual(approx.at.path, Sdf.Path(f"/World/SdfMesh.{UsdPhysics.Tokens.physicsApproximation}"))
+        self.assertIn(UsdPhysics.Tokens.convexHull, approx.message)
         self.assertEqual(approx.suggestions, ())
 
     def test_collision_pipeline_issue(self):

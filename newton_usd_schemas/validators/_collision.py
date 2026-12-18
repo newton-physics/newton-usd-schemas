@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 The Newton Developers
 # SPDX-License-Identifier: Apache-2.0
 
-from pxr import Usd, UsdGeom
+from pxr import Usd, UsdGeom, UsdPhysics
 
 from .._impl import CollisionPipelineAPI, SDFCollisionAPI, Tokens
 from ._registration import Finding, Fixer, TimeRange, ValidationErrorLike, native_fixers, native_prim_task, register_prim_validator, validator_name
@@ -57,28 +57,28 @@ SDF_MESH_APPROXIMATION_ERROR = "SdfHasMeshApproximation"
 
 
 def check_sdf_collision(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
-    if not prim.HasAPI("NewtonSDFCollisionAPI"):
+    if not prim.HasAPI(Tokens.NewtonSDFCollisionAPI):
         return []
     findings = []
-    if prim.HasAPI("NewtonMeshCollisionAPI"):
+    if prim.HasAPI(Tokens.NewtonMeshCollisionAPI):
         findings.append(
             Finding(
                 SDF_NEWTON_MESH_API_ERROR,
                 prim,
-                f"Prim <{prim.GetPath()}> has NewtonSDFCollisionAPI applied together with NewtonMeshCollisionAPI. "
+                f"Prim <{prim.GetPath()}> has {Tokens.NewtonSDFCollisionAPI} applied together with {Tokens.NewtonMeshCollisionAPI}. "
                 "They are independent collision representations and the SDF configuration takes precedence.",
             )
         )
     # Newton reads physics:approximation only for mesh shapes, so it is ignored on other Gprims
-    approx = prim.GetAttribute("physics:approximation")
+    approx = UsdPhysics.MeshCollisionAPI(prim).GetApproximationAttr()
     if approx and prim.IsA(UsdGeom.Mesh):
         value = approx.Get()
-        if value is not None and value != "none":
+        if value is not None and value != UsdPhysics.Tokens.none:
             findings.append(
                 Finding(
                     SDF_MESH_APPROXIMATION_ERROR,
                     approx,
-                    f'physics:approximation on <{prim.GetPath()}> is "{value}", which is ignored with NewtonSDFCollisionAPI '
+                    f'{approx.GetName()} on <{prim.GetPath()}> is "{value}", which is ignored with {Tokens.NewtonSDFCollisionAPI} '
                     "because the SDF is built from the Gprim surface.",
                 )
             )
