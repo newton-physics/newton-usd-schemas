@@ -4,7 +4,17 @@
 from pxr import Usd, UsdGeom, UsdPhysics
 
 from .._impl import CollisionPipelineAPI, SDFCollisionAPI, Tokens
-from ._registration import Finding, Fixer, TimeRange, ValidationErrorLike, native_fixers, native_prim_task, register_prim_validator, validator_name
+from ._registration import (
+    Finding,
+    Fixer,
+    TimeRange,
+    UsdValidation,
+    ValidationErrorLike,
+    native_fixers,
+    native_prim_task,
+    register_prim_validator,
+    validator_name,
+)
 
 SDF_MAX_RESOLUTION_VALIDATOR = validator_name("SdfMaxResolutionValidator")
 SDF_MAX_RESOLUTION_ERROR = "SdfMaxResolutionNotDivisibleBy8"
@@ -80,6 +90,7 @@ def check_sdf_collision(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
                     approx,
                     f'{approx.GetName()} on <{prim.GetPath()}> is "{value}", which is ignored with {Tokens.NewtonSDFCollisionAPI} '
                     "because the SDF is built from the Gprim surface.",
+                    UsdValidation.ValidationErrorType.Warn,
                 )
             )
     return findings
