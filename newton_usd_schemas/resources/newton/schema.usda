@@ -2575,6 +2575,93 @@ class "NewtonCurvesDeformableMaterialAPI" (
     )
 }
 
+class "NewtonVbdCurvesMaterialAPI" (
+    prepend apiSchemas = ["PhysicsMaterialAPI"]
+    customData = {
+        token[] apiSchemaCanOnlyApplyTo = ["Material"]
+        string apiSchemaType = "singleApply"
+        string className = "VbdCurvesMaterialAPI"
+    }
+    doc = """EXPERIMENTAL: `NewtonVbdCurvesMaterialAPI` adds viscoelastic stress relaxation to curves simulated by VBD.
+
+    Apply this schema alongside `PhysicsCurvesDeformableMaterialAPI` on the bound physics material.
+    Author coefficients at USD default time. Each component of `newton:vbd:rod:relaxationTime`
+    defines a Maxwell branch in parallel with the equilibrium elasticity. Bend, twist and axial
+    stretch ratios at the same index scale each mode's equilibrium stiffness. A branch contributes
+    to a mode only if its time, ratio and the mode's equilibrium stiffness are all positive.
+    With no other dissipation, one active branch gives a standard linear solid (SLS).
+
+    Attribute names, defaults and composition rules may change without notice."""
+    inherits = </APISchemaBase>
+)
+{
+    uniform float4 newton:vbd:rod:relaxationTime = (0, 0, 0, 0) (
+        customData = {
+            string apiName = "vbdRodRelaxationTime"
+        }
+        doc = """Relaxation time in seconds for each branch, shared by bend, twist, and stretch.
+
+        Zero disables the branch.
+
+        Values must be finite.
+        Range: [0, inf)
+        Units: seconds"""
+        limits = {
+            dictionary hard = {
+                float4 minimum = (0, 0, 0, 0)
+            }
+        }
+    )
+
+    uniform float4 newton:vbd:rod:bendRelaxationRatio = (0, 0, 0, 0) (
+        customData = {
+            string apiName = "vbdRodBendRelaxationRatio"
+        }
+        doc = """Bend stiffness of each relaxation branch as a ratio of the curve's equilibrium bend stiffness.
+
+        Values must be finite.
+        Range: [0, inf)
+        Units: dimensionless"""
+        limits = {
+            dictionary hard = {
+                float4 minimum = (0, 0, 0, 0)
+            }
+        }
+    )
+
+    uniform float4 newton:vbd:rod:twistRelaxationRatio = (0, 0, 0, 0) (
+        customData = {
+            string apiName = "vbdRodTwistRelaxationRatio"
+        }
+        doc = """Twist stiffness of each relaxation branch as a ratio of the curve's equilibrium twist stiffness.
+
+        Values must be finite.
+        Range: [0, inf)
+        Units: dimensionless"""
+        limits = {
+            dictionary hard = {
+                float4 minimum = (0, 0, 0, 0)
+            }
+        }
+    )
+
+    uniform float4 newton:vbd:rod:stretchRelaxationRatio = (0, 0, 0, 0) (
+        customData = {
+            string apiName = "vbdRodStretchRelaxationRatio"
+        }
+        doc = """Stretch stiffness of each relaxation branch as a ratio of the curve's equilibrium stretch stiffness.
+
+        Values must be finite.
+        Range: [0, inf)
+        Units: dimensionless"""
+        limits = {
+            dictionary hard = {
+                float4 minimum = (0, 0, 0, 0)
+            }
+        }
+    )
+}
+
 class "NewtonMimicAPI" (
     customData = {
         token[] apiSchemaCanOnlyApplyTo = ["PhysicsJoint"]

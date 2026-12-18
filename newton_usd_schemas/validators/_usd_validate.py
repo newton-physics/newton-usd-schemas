@@ -20,6 +20,7 @@ from ._collision import (
     check_sdf_collision,
     check_sdf_max_resolution,
 )
+from ._curves import VBD_CURVES_MATERIAL_VALIDATOR, check_vbd_curves_material
 from ._inertia import INERTIA_VALIDATOR, check_inertia
 from ._joints import MIMIC_JOINT_VALIDATOR, check_mimic_joint
 from ._kamino import KAMINO_SCC_SOLVER_VALIDATOR, check_kamino_scc_solver
@@ -45,6 +46,7 @@ __all__ = [
     "SdfCollisionChecker",
     "SdfMaxResolutionChecker",
     "SiteChecker",
+    "VbdCurvesMaterialChecker",
 ]
 
 
@@ -141,6 +143,19 @@ class RenamedAPISchemasChecker(UsdValidatorAdapter):
         return RENAMED_API_SCHEMAS_VALIDATOR
 
 
+class VbdCurvesMaterialChecker(UsdValidatorAdapter):
+    """Validate relaxation coefficients on `NewtonVbdCurvesMaterialAPI`.
+
+    Apply `PhysicsCurvesDeformableMaterialAPI` and author finite, nonnegative `float4` values at default time.
+    """
+
+    task = staticmethod(native_prim_task(check_vbd_curves_material))
+
+    @classmethod
+    def validator_name(cls) -> str:
+        return VBD_CURVES_MATERIAL_VALIDATOR
+
+
 class Plugin:
     """Registers the Newton rules with `usd-validate`."""
 
@@ -148,6 +163,7 @@ class Plugin:
         ("NewtonCollision", SdfMaxResolutionChecker),
         ("NewtonCollision", SdfCollisionChecker),
         ("NewtonCollision", CollisionPipelineChecker),
+        ("NewtonVbd", VbdCurvesMaterialChecker),
         ("NewtonJoints", MimicJointChecker),
         ("NewtonKamino", KaminoSccSolverChecker),
         ("NewtonMass", InertiaChecker),

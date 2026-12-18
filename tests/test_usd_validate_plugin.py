@@ -27,6 +27,7 @@ if HAS_USD_VALIDATE:
         SdfCollisionChecker,
         SdfMaxResolutionChecker,
         SiteChecker,
+        VbdCurvesMaterialChecker,
     )
 
     # The validators that stand in for generic OpenUSD validators have no Newton rules, as the usd-validate rules that wrap
@@ -39,6 +40,7 @@ if HAS_USD_VALIDATE:
 
     CATEGORIES = {
         "NewtonCollision": [SdfMaxResolutionChecker, SdfCollisionChecker, CollisionPipelineChecker],
+        "NewtonVbd": [VbdCurvesMaterialChecker],
         "NewtonJoints": [MimicJointChecker],
         "NewtonKamino": [KaminoSccSolverChecker],
         "NewtonMass": [InertiaChecker],

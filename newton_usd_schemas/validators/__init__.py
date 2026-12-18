@@ -10,6 +10,7 @@ with older OpenUSD versions, nothing is registered.
 
 from ._applicability import API_SCHEMA_APPLICABILITY_VALIDATOR
 from ._collision import COLLISION_PIPELINE_VALIDATOR, SDF_COLLISION_VALIDATOR, SDF_MAX_RESOLUTION_VALIDATOR
+from ._curves import VBD_CURVES_MATERIAL_VALIDATOR
 from ._inertia import INERTIA_VALIDATOR
 from ._joints import MIMIC_JOINT_VALIDATOR
 from ._kamino import KAMINO_SCC_SOLVER_VALIDATOR
@@ -33,4 +34,5 @@ __all__ = [
     "SDF_COLLISION_VALIDATOR",
     "SDF_MAX_RESOLUTION_VALIDATOR",
     "SITE_VALIDATOR",
+    "VBD_CURVES_MATERIAL_VALIDATOR",
 ]

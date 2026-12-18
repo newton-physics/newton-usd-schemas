@@ -6,6 +6,11 @@
             "Info": {
                 "Validators": {
                     "keywords": ["NewtonValidators"],
+                    "VbdCurvesMaterialValidator": {
+                        "doc": "VBD curve relaxation requires PhysicsCurvesDeformableMaterialAPI and finite, nonnegative float4 coefficients at default time.",
+                        "keywords": ["NewtonVbd", "NewtonVbdCurvesMaterialAPI"],
+                        "schemaTypes": ["NewtonVbdCurvesMaterialAPI"]
+                    },
                     "SdfMaxResolutionValidator": {
                         "doc": "newton:sdfMaxResolution must be divisible by 8, as SDF volumes are allocated in 8x8x8 tiles.",
                         "keywords": ["NewtonCollision", "NewtonSDFCollisionAPI"],

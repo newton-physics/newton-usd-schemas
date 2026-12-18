@@ -137,6 +137,15 @@ class TestValidatorMetadata(ValidatorTestCase):
         self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonKaminoSccSceneAPI"])
         self.assertFalse(metadata.isTimeDependent)
 
+    def test_curves_material(self):
+        """Register metadata for the curve material requirements."""
+        metadata = self.metadata(validators.VBD_CURVES_MATERIAL_VALIDATOR)
+        self.assertEqual(metadata.name, "newton_usd_schemas.validators:VbdCurvesMaterialValidator")
+        self.assertTrue(metadata.doc)
+        self.assertEqual(sorted(metadata.GetKeywords()), ["NewtonValidators", "NewtonVbd", "NewtonVbdCurvesMaterialAPI"])
+        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonVbdCurvesMaterialAPI"])
+        self.assertFalse(metadata.isTimeDependent)
+
     def test_inertia(self):
         """Register metadata for the inertia tensor requirements."""
         metadata = self.metadata(validators.INERTIA_VALIDATOR)
@@ -215,6 +224,7 @@ class TestValidatorKeywords(ValidatorTestCase):
                 validators.SDF_COLLISION_VALIDATOR,
                 validators.SDF_MAX_RESOLUTION_VALIDATOR,
                 validators.SITE_VALIDATOR,
+                validators.VBD_CURVES_MATERIAL_VALIDATOR,
             ]
         )
         self.assertEqual(self.names("NewtonValidators"), expected)
@@ -268,6 +278,14 @@ class TestValidatorKeywords(ValidatorTestCase):
     def test_newton_kamino_scc_scene_api(self):
         """Select the SCC validator through its schema keyword."""
         self.assertEqual(self.names("NewtonKaminoSccSceneAPI"), [validators.KAMINO_SCC_SOLVER_VALIDATOR])
+
+    def test_newton_vbd(self):
+        """Select the curve material validator through the VBD topic keyword."""
+        self.assertEqual(self.names("NewtonVbd"), [validators.VBD_CURVES_MATERIAL_VALIDATOR])
+
+    def test_newton_vbd_curves_material_api(self):
+        """Select the curve material validator through its schema keyword."""
+        self.assertEqual(self.names("NewtonVbdCurvesMaterialAPI"), [validators.VBD_CURVES_MATERIAL_VALIDATOR])
 
     def test_newton_mass(self):
         """Select the inertia validator through the mass topic and schema keywords."""

@@ -29,6 +29,7 @@ __all__ = [
     "MaterialAPI",
     "MPMMaterialAPI",
     "CurvesDeformableMaterialAPI",
+    "VbdCurvesMaterialAPI",
     "MimicAPI",
     "Actuator",
     "PowerSupply",
@@ -68,6 +69,7 @@ from .pointsDeformableSimAPI import PointsDeformableSimAPI
 from .materialAPI import MaterialAPI
 from .mpmMaterialAPI import MPMMaterialAPI
 from .curvesDeformableMaterialAPI import CurvesDeformableMaterialAPI
+from .vbdCurvesMaterialAPI import VbdCurvesMaterialAPI
 from .mimicAPI import MimicAPI
 from .actuator import Actuator
 from .powerSupply import PowerSupply

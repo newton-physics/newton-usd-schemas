@@ -2,6 +2,10 @@
 
 ## Features
 
+- Added experimental `NewtonVbdCurvesMaterialAPI` for stress relaxation on bound curve materials
+  - `newton:vbd:rod:relaxationTime` sets up to four branch times. `newton:vbd:rod:bendRelaxationRatio`, `newton:vbd:rod:twistRelaxationRatio` and `newton:vbd:rod:stretchRelaxationRatio` scale the corresponding equilibrium stiffnesses.
+  - The validator requires `PhysicsCurvesDeformableMaterialAPI` and finite, nonnegative `float4` values authored at default time.
+- Added component-wise validation of vector attributes, such as `float4`, to the hard limits validator
 - Added a public API for the Newton schemas: a Python class for each schema, such as `newton_usd_schemas.SceneAPI`, and an inline C++ header for each, such as `newton_usd_schemas/sceneAPI.h` with `NewtonSceneAPI`, with the same methods as a compiled schema's classes, and their `Tokens`
   - They have no compiled code: the Python classes only depend on OpenUSD's Python modules, and the C++ headers link only the OpenUSD libraries an application already uses, so they work with any USD runtime
   - The methods are named for the properties without their `newton:` namespace, e.g. `GetTimeStepsPerSecondAttr()` for `newton:timeStepsPerSecond`

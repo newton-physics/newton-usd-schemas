@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import math
+from typing import Any
 
 from pxr import Sdf, Usd
 
@@ -14,7 +15,7 @@ ATTRIBUTE_HARD_LIMITS_VALIDATOR = validator_name("AttributeHardLimitsValidator")
 OPENUSD_HARD_LIMITS_VALIDATOR = "usdValidation:AttributeHardLimits"
 
 
-def hard_limits(attr: Usd.Attribute) -> tuple[float | int | None, float | int | None]:
+def hard_limits(attr: Usd.Attribute) -> tuple[Any, Any]:
     """Return the minimum and maximum hard limits of the attribute, either of which may be None."""
     if hasattr(attr, "GetHardLimits"):
         limits = attr.GetHardLimits()
@@ -25,6 +26,27 @@ def hard_limits(attr: Usd.Attribute) -> tuple[float | int | None, float | int | 
         limits = limits.value
     hard = (limits or {}).get("hard") or {}
     return hard.get("minimum"), hard.get("maximum")
+
+
+def _components(value: Any) -> tuple | None:
+    """Return the components of a numeric scalar or vector, or None for any other value."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return (value,)
+    # Gf vectors expose their component count as an integer `dimension`
+    return tuple(value) if isinstance(getattr(value, "dimension", None), int) else None
+
+
+def outside_hard_limits(value: Any, minimum: Any, maximum: Any) -> bool:
+    """Check each component against compatible bounds; a type mismatch belongs to type validation."""
+    components = _components(value)
+    if components is None or (minimum is None and maximum is None):
+        return False
+    lows, highs = _components(minimum), _components(maximum)
+    if any(bound is not None and (parts is None or len(parts) != len(components)) for bound, parts in ((minimum, lows), (maximum, highs))):
+        return False
+    return any(math.isnan(x) or (lows is not None and x < lows[i]) or (highs is not None and x > highs[i]) for i, x in enumerate(components))
 
 
 def check_attribute_hard_limits(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
@@ -40,9 +62,7 @@ def check_attribute_hard_limits(prim: Usd.Prim, time_range: TimeRange) -> list[F
         times += [Usd.TimeCode(t) for t in attr.GetTimeSamplesInInterval(time_range.interval)]
         for time in times:
             value = attr.Get(time)
-            if isinstance(value, bool) or not isinstance(value, (int, float)) or value == fallback:
-                continue
-            if math.isnan(value) or (minimum is not None and value < minimum) or (maximum is not None and value > maximum):
+            if outside_hard_limits(value, minimum, maximum) and value != fallback:
                 when = "" if time.IsDefault() else f" at time {time.GetValue()}"
                 low = -math.inf if minimum is None else minimum
                 high = math.inf if maximum is None else maximum

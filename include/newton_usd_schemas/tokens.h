@@ -227,6 +227,10 @@ struct NewtonTokensType {
           newtonVbdRigidJointAngularStiffness("newton:vbd:rigid:jointAngularStiffness", TfToken::Immortal),
           newtonVbdRigidJointLinearDamping("newton:vbd:rigid:jointLinearDamping", TfToken::Immortal),
           newtonVbdRigidJointLinearStiffness("newton:vbd:rigid:jointLinearStiffness", TfToken::Immortal),
+          newtonVbdRodBendRelaxationRatio("newton:vbd:rod:bendRelaxationRatio", TfToken::Immortal),
+          newtonVbdRodRelaxationTime("newton:vbd:rod:relaxationTime", TfToken::Immortal),
+          newtonVbdRodStretchRelaxationRatio("newton:vbd:rod:stretchRelaxationRatio", TfToken::Immortal),
+          newtonVbdRodTwistRelaxationRatio("newton:vbd:rod:twistRelaxationRatio", TfToken::Immortal),
           newtonVelocityLimit("newton:velocityLimit", TfToken::Immortal),
           newtonVoltageEstimate("newton:voltageEstimate", TfToken::Immortal),
           newtonVoltageSource("newton:voltageSource", TfToken::Immortal),
@@ -296,6 +300,7 @@ struct NewtonTokensType {
           NewtonSceneAPI("NewtonSceneAPI", TfToken::Immortal),
           NewtonSDFCollisionAPI("NewtonSDFCollisionAPI", TfToken::Immortal),
           NewtonSiteAPI("NewtonSiteAPI", TfToken::Immortal),
+          NewtonVbdCurvesMaterialAPI("NewtonVbdCurvesMaterialAPI", TfToken::Immortal),
           NewtonVbdSceneAPI("NewtonVbdSceneAPI", TfToken::Immortal),
           NewtonXpbdSceneAPI("NewtonXpbdSceneAPI", TfToken::Immortal),
           allTokens({
@@ -490,6 +495,10 @@ struct NewtonTokensType {
               newtonVbdRigidJointAngularStiffness,
               newtonVbdRigidJointLinearDamping,
               newtonVbdRigidJointLinearStiffness,
+              newtonVbdRodBendRelaxationRatio,
+              newtonVbdRodRelaxationTime,
+              newtonVbdRodStretchRelaxationRatio,
+              newtonVbdRodTwistRelaxationRatio,
               newtonVelocityLimit,
               newtonVoltageEstimate,
               newtonVoltageSource,
@@ -559,6 +568,7 @@ struct NewtonTokensType {
               NewtonSceneAPI,
               NewtonSDFCollisionAPI,
               NewtonSiteAPI,
+              NewtonVbdCurvesMaterialAPI,
               NewtonVbdSceneAPI,
               NewtonXpbdSceneAPI
           })
@@ -1328,6 +1338,22 @@ struct NewtonTokensType {
     ///
     /// NewtonVbdSceneAPI
     const TfToken newtonVbdRigidJointLinearStiffness;
+    /// \brief "newton:vbd:rod:bendRelaxationRatio"
+    ///
+    /// NewtonVbdCurvesMaterialAPI
+    const TfToken newtonVbdRodBendRelaxationRatio;
+    /// \brief "newton:vbd:rod:relaxationTime"
+    ///
+    /// NewtonVbdCurvesMaterialAPI
+    const TfToken newtonVbdRodRelaxationTime;
+    /// \brief "newton:vbd:rod:stretchRelaxationRatio"
+    ///
+    /// NewtonVbdCurvesMaterialAPI
+    const TfToken newtonVbdRodStretchRelaxationRatio;
+    /// \brief "newton:vbd:rod:twistRelaxationRatio"
+    ///
+    /// NewtonVbdCurvesMaterialAPI
+    const TfToken newtonVbdRodTwistRelaxationRatio;
     /// \brief "newton:velocityLimit"
     ///
     /// NewtonJointAPI, NewtonEffortSpeedClampingAPI, NewtonDCMotorClampingAPI
@@ -1604,6 +1630,10 @@ struct NewtonTokensType {
     ///
     /// Schema identifer and family for NewtonSiteAPI
     const TfToken NewtonSiteAPI;
+    /// \brief "NewtonVbdCurvesMaterialAPI"
+    ///
+    /// Schema identifer and family for NewtonVbdCurvesMaterialAPI
+    const TfToken NewtonVbdCurvesMaterialAPI;
     /// \brief "NewtonVbdSceneAPI"
     ///
     /// Schema identifer and family for NewtonVbdSceneAPI
