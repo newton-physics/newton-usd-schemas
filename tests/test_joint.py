@@ -17,9 +17,9 @@ class TestNewtonJointAPI(unittest.TestCase):
         self.revolute: Usd.Prim = UsdPhysics.RevoluteJoint.Define(self.stage, "/Revolute").GetPrim()
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsJointAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsJointAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsJointAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonJointAPI")
+        self.assertEqual(plug_type.typeName, "NewtonJointAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonJointAPI")
         self.assertEqual(schema_type, "NewtonJointAPI")
 
     def test_api_application(self):
