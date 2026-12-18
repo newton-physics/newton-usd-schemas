@@ -60,7 +60,7 @@ class SdfMaxResolutionChecker(UsdValidatorAdapter):
 
 
 class SdfCollisionChecker(UsdValidatorAdapter):
-    """With `NewtonSDFCollisionAPI`, `NewtonMeshCollisionAPI` must not be applied, and `physics:approximation` on a `Mesh` must be `none`."""
+    """With `NewtonSDFCollisionAPI`, `NewtonMeshCollisionAPI` must not be applied, and `physics:approximation` on a `Mesh` should be `none`."""
 
     task = staticmethod(native_prim_task(check_sdf_collision))
 

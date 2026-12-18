@@ -178,7 +178,7 @@ class RulesTests:
         self.assertEqual(mesh.at.path, Sdf.Path("/World/SdfMesh"))
         self.assertIn(Tokens.NewtonMeshCollisionAPI, mesh.message)
         self.assertEqual(mesh.suggestions, ())
-        self.assertEqual(approx.severity, IssueSeverity.FAILURE)
+        self.assertEqual(approx.severity, IssueSeverity.WARNING)
         self.assertEqual(approx.at.path, Sdf.Path(f"/World/SdfMesh.{UsdPhysics.Tokens.physicsApproximation}"))
         self.assertIn(UsdPhysics.Tokens.convexHull, approx.message)
         self.assertEqual(approx.suggestions, ())

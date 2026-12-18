@@ -45,6 +45,7 @@ class TestSdfCollisionValidator(ValidatorTestCase):
         attr = mesh_api.CreateApproximationAttr()
         attr.Set(UsdPhysics.Tokens.convexHull)
         self.assertEqual(self.validate(self.prim), [(APPROXIMATION, attr.GetPath())])
+        self.assertEqual(self.validate_severities(self.prim), [(APPROXIMATION, "Warn")])
 
     def test_mesh_collision_api_and_approximation(self):
         MeshCollisionAPI.Apply(self.prim)
@@ -63,7 +64,7 @@ class TestSdfCollisionValidator(ValidatorTestCase):
         self.assertEqual(mesh_finding.GetFixersByErrorName(), [])
         for text in ["/Collider", Tokens.NewtonSDFCollisionAPI, Tokens.NewtonMeshCollisionAPI]:
             self.assertIn(text, mesh_finding.GetMessage())
-        self.assertEqual(approx_finding.GetType(), UsdValidation.ValidationErrorType.Error)
+        self.assertEqual(approx_finding.GetType(), UsdValidation.ValidationErrorType.Warn)
         self.assertEqual(approx_finding.GetFixersByErrorName(), [])
         for text in ["/Collider", UsdPhysics.Tokens.physicsApproximation, UsdPhysics.Tokens.convexHull, Tokens.NewtonSDFCollisionAPI]:
             self.assertIn(text, approx_finding.GetMessage())

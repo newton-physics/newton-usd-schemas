@@ -45,8 +45,8 @@ class SdfAssetPath;
 /// `NewtonMeshCollisionAPI`. They are independent collision representations,
 /// and the SDF configuration takes precedence.
 /// 
-/// On a `Mesh`, `physics:approximation` must be `none` or unauthored, since
-/// the SDF is built from the base `Gprim` surface.
+/// On a `Mesh`, `physics:approximation` should be `none` or unauthored. Other
+/// values are ignored, since the SDF is built from the base `Gprim` surface.
 /// 
 /// Hydroelastic contact is opt-in via `newton:hydroelasticEnabled`, and uses
 /// the same SDF representation.
