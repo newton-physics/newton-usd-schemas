@@ -10,7 +10,7 @@ from unittest import mock
 from pxr import Usd, UsdGeom, UsdPhysics
 from validator_test_case import SUPPORTS_PYTHON_VALIDATORS, ValidatorTestCase
 
-from newton_usd_schemas import validators
+from newton_usd_schemas import ArticulationRootAPI, MimicAPI, Tokens, validators
 from newton_usd_schemas.validators import _joints
 
 if SUPPORTS_PYTHON_VALIDATORS:
@@ -24,8 +24,7 @@ class TestMimicJointValidator(ValidatorTestCase):
         super().setUp()
         self.leader: Usd.Prim = UsdPhysics.RevoluteJoint.Define(self.stage, "/Leader").GetPrim()
         self.follower: Usd.Prim = UsdPhysics.RevoluteJoint.Define(self.stage, "/Follower").GetPrim()
-        self.follower.ApplyAPI("NewtonMimicAPI")
-        self.rel: Usd.Relationship = self.follower.GetRelationship("newton:mimicJoint")
+        self.rel: Usd.Relationship = MimicAPI.Apply(self.follower).GetMimicJointRel()
 
     def test_revolute_leader(self):
         self.rel.SetTargets([self.leader.GetPath()])
@@ -34,38 +33,37 @@ class TestMimicJointValidator(ValidatorTestCase):
     def test_prismatic_leader(self):
         leader = UsdPhysics.PrismaticJoint.Define(self.stage, "/PrismaticLeader").GetPrim()
         follower = UsdPhysics.PrismaticJoint.Define(self.stage, "/PrismaticFollower").GetPrim()
-        follower.ApplyAPI("NewtonMimicAPI")
-        follower.GetRelationship("newton:mimicJoint").SetTargets([leader.GetPath()])
+        MimicAPI.Apply(follower).GetMimicJointRel().SetTargets([leader.GetPath()])
         self.assertEqual(self.validate(follower), [])
 
     def test_disabled_mimic_is_not_validated(self):
-        self.follower.GetAttribute("newton:mimicEnabled").Set(False)
+        MimicAPI(self.follower).GetMimicEnabledAttr().Set(False)
         self.assertEqual(self.validate(self.follower), [])
 
     def test_enabled_mimic_is_validated(self):
-        self.follower.GetAttribute("newton:mimicEnabled").Set(True)
+        MimicAPI(self.follower).GetMimicEnabledAttr().Set(True)
         self.assertEqual(self.validate(self.follower), [("MimicJointTargetCount", self.rel.GetPath())])
 
     def test_disabled_at_every_time_sample_is_not_validated(self):
-        enabled = self.follower.GetAttribute("newton:mimicEnabled")
+        enabled = MimicAPI(self.follower).GetMimicEnabledAttr()
         enabled.Set(False, 0.0)
         enabled.Set(False, 1.0)
         self.assertEqual(self.validate(self.follower), [])
 
     def test_enabled_at_a_time_sample_is_validated(self):
-        enabled = self.follower.GetAttribute("newton:mimicEnabled")
+        enabled = MimicAPI(self.follower).GetMimicEnabledAttr()
         enabled.Set(False, 0.0)
         enabled.Set(True, 1.0)
         self.assertEqual(self.validate(self.follower), [("MimicJointTargetCount", self.rel.GetPath())])
 
     def test_enabled_by_default_is_validated(self):
-        enabled = self.follower.GetAttribute("newton:mimicEnabled")
+        enabled = MimicAPI(self.follower).GetMimicEnabledAttr()
         enabled.Set(True)
         enabled.Set(False, 0.0)
         self.assertEqual(self.validate(self.follower), [("MimicJointTargetCount", self.rel.GetPath())])
 
     def test_blocked_enabled_is_validated(self):
-        self.follower.GetAttribute("newton:mimicEnabled").Block()
+        MimicAPI(self.follower).GetMimicEnabledAttr().Block()
         self.assertEqual(self.validate(self.follower), [("MimicJointTargetCount", self.rel.GetPath())])
 
     def test_no_target(self):
@@ -108,8 +106,7 @@ class TestMimicJointValidator(ValidatorTestCase):
         """Define a leader and a mimicking follower of the joint type, and return the follower."""
         leader = joint_type.Define(self.stage, f"/{name}Leader").GetPrim()
         follower = joint_type.Define(self.stage, f"/{name}Follower").GetPrim()
-        follower.ApplyAPI("NewtonMimicAPI")
-        follower.GetRelationship("newton:mimicJoint").SetTargets([leader.GetPath()])
+        MimicAPI.Apply(follower).GetMimicJointRel().SetTargets([leader.GetPath()])
         return follower
 
     def test_spherical_follower(self):
@@ -138,18 +135,17 @@ class TestMimicJointValidator(ValidatorTestCase):
     def test_multi_dof_follower_with_invalid_target(self):
         """Report both a multi-DOF follower and its invalid target."""
         follower = UsdPhysics.SphericalJoint.Define(self.stage, "/SphericalFollower").GetPrim()
-        follower.ApplyAPI("NewtonMimicAPI")
-        rel = follower.GetRelationship("newton:mimicJoint")
+        rel = MimicAPI.Apply(follower).GetMimicJointRel()
         self.assertEqual(self.validate(follower), [("MimicJointNotSingleDOF", follower.GetPath()), ("MimicJointTargetCount", rel.GetPath())])
 
     def test_disabled_multi_dof_follower_is_not_validated(self):
         follower = self.mimic(UsdPhysics.SphericalJoint, "Spherical")
-        follower.GetAttribute("newton:mimicEnabled").Set(False)
+        MimicAPI(follower).GetMimicEnabledAttr().Set(False)
         self.assertEqual(self.validate(follower), [])
 
     def test_requires_api(self):
         joint = UsdPhysics.RevoluteJoint.Define(self.stage, "/NotMimic").GetPrim()
-        joint.CreateRelationship("newton:mimicJoint", custom=False)
+        MimicAPI(joint).CreateMimicJointRel()
         self.assertEqual(self.validate(joint), [])
 
     def test_selected_by_keyword(self):
@@ -181,9 +177,9 @@ class TestMimicJointStackedJoints(ValidatorTestCase):
     def articulate(self, prim: Usd.Prim, adds_mobility: bool | None = True):
         """Make the prim an articulation root, authoring newton:jointsAddMobility unless it is None."""
         UsdPhysics.ArticulationRootAPI.Apply(prim)
-        prim.ApplyAPI("NewtonArticulationRootAPI")
+        newton_root = ArticulationRootAPI.Apply(prim)
         if adds_mobility is not None:
-            prim.GetAttribute("newton:jointsAddMobility").Set(adds_mobility)
+            newton_root.GetJointsAddMobilityAttr().Set(adds_mobility)
 
     def joint(self, joint_type, name: str, body0: Usd.Prim, body1: Usd.Prim) -> Usd.Prim:
         joint = joint_type.Define(self.stage, f"/Robot/Joints/{name}")
@@ -192,8 +188,7 @@ class TestMimicJointStackedJoints(ValidatorTestCase):
         return joint.GetPrim()
 
     def mimic(self, follower: Usd.Prim, leader: Usd.Prim) -> Usd.Relationship:
-        follower.ApplyAPI("NewtonMimicAPI")
-        rel = follower.GetRelationship("newton:mimicJoint")
+        rel = MimicAPI.Apply(follower).GetMimicJointRel()
         rel.SetTargets([leader.GetPath()])
         return rel
 
@@ -240,7 +235,7 @@ class TestMimicJointStackedJoints(ValidatorTestCase):
         self.assertEqual(self.validate(swapped), [("MimicJointStackedFollower", swapped.GetPath())])
 
     def test_articulation_root_on_body(self):
-        self.robot.RemoveAPI("NewtonArticulationRootAPI")
+        self.robot.RemoveAPI(Tokens.NewtonArticulationRootAPI)
         self.robot.RemoveAPI(UsdPhysics.ArticulationRootAPI)
         self.articulate(self.base)
         self.mimic(self.rev_y, self.hinge)
@@ -248,29 +243,29 @@ class TestMimicJointStackedJoints(ValidatorTestCase):
 
     def test_joints_add_mobility_false(self):
         """Do not warn about joints that share bodies in an articulation whose joints constrain mobility."""
-        self.robot.GetAttribute("newton:jointsAddMobility").Set(False)
+        ArticulationRootAPI(self.robot).GetJointsAddMobilityAttr().Set(False)
         self.mimic(self.rev_y, self.rev_x)
         self.assertEqual(self.validate(self.rev_y), [])
 
     def test_joints_add_mobility_unauthored(self):
-        self.robot.GetAttribute("newton:jointsAddMobility").Clear()
+        ArticulationRootAPI(self.robot).GetJointsAddMobilityAttr().Clear()
         self.mimic(self.rev_y, self.rev_x)
         self.assertEqual(self.validate(self.rev_y), [])
 
     def test_joints_add_mobility_blocked(self):
-        self.robot.GetAttribute("newton:jointsAddMobility").Block()
+        ArticulationRootAPI(self.robot).GetJointsAddMobilityAttr().Block()
         self.mimic(self.rev_y, self.rev_x)
         self.assertEqual(self.validate(self.rev_y), [])
 
     def test_without_newton_articulation_root_api(self):
         """Do not warn about joints of an articulation without NewtonArticulationRootAPI."""
-        self.robot.RemoveAPI("NewtonArticulationRootAPI")
+        self.robot.RemoveAPI(Tokens.NewtonArticulationRootAPI)
         self.mimic(self.rev_y, self.rev_x)
         self.assertEqual(self.validate(self.rev_y), [])
 
     def test_other_articulation_adds_mobility(self):
         """Do not warn about joints of an articulation that does not add mobility when another one does."""
-        self.robot.GetAttribute("newton:jointsAddMobility").Set(False)
+        ArticulationRootAPI(self.robot).GetJointsAddMobilityAttr().Set(False)
         other = UsdGeom.Xform.Define(self.stage, "/Other").GetPrim()
         self.articulate(other)
         body = UsdGeom.Xform.Define(self.stage, "/Other/Body").GetPrim()
@@ -280,7 +275,7 @@ class TestMimicJointStackedJoints(ValidatorTestCase):
 
     def test_not_articulated(self):
         """Do not warn about joints that share bodies outside of any articulation."""
-        self.robot.RemoveAPI("NewtonArticulationRootAPI")
+        self.robot.RemoveAPI(Tokens.NewtonArticulationRootAPI)
         self.robot.RemoveAPI(UsdPhysics.ArticulationRootAPI)
         other = UsdGeom.Xform.Define(self.stage, "/Other").GetPrim()
         self.articulate(other)
@@ -319,15 +314,15 @@ class TestMimicJointStackedJoints(ValidatorTestCase):
 
     def test_disabled_mimic_is_not_validated(self):
         self.mimic(self.rev_y, self.rev_x)
-        self.rev_y.GetAttribute("newton:mimicEnabled").Set(False)
+        MimicAPI(self.rev_y).GetMimicEnabledAttr().Set(False)
         self.assertEqual(self.validate(self.rev_y), [])
 
     def test_stage_changes_are_validated(self):
         """Find the stacked joints again after the stage changes."""
-        self.robot.GetAttribute("newton:jointsAddMobility").Set(False)
+        ArticulationRootAPI(self.robot).GetJointsAddMobilityAttr().Set(False)
         self.mimic(self.rev_y, self.hinge)
         self.assertEqual(self.validate(self.rev_y), [])
-        self.robot.GetAttribute("newton:jointsAddMobility").Set(True)
+        ArticulationRootAPI(self.robot).GetJointsAddMobilityAttr().Set(True)
         self.assertEqual(self.validate(self.rev_y), [("MimicJointStackedFollower", self.rev_y.GetPath())])
         UsdPhysics.Joint(self.rev_x).CreateJointEnabledAttr(False)
         self.assertEqual(self.validate(self.rev_y), [])

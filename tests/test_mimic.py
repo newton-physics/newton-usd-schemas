@@ -3,9 +3,9 @@
 
 import unittest
 
-from pxr import Plug, Usd, UsdPhysics
+from pxr import Plug, Usd, UsdGeom, UsdPhysics
 
-import newton_usd_schemas  # noqa: F401
+from newton_usd_schemas import MimicAPI, Tokens
 
 
 class TestNewtonMimicAPI(unittest.TestCase):
@@ -17,46 +17,46 @@ class TestNewtonMimicAPI(unittest.TestCase):
         plug_type = Plug.Registry().FindTypeByName("NewtonMimicAPI")
         self.assertEqual(plug_type.typeName, "NewtonMimicAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonMimicAPI")
-        self.assertEqual(schema_type, "NewtonMimicAPI")
+        self.assertEqual(schema_type, Tokens.NewtonMimicAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.joint.HasAPI("NewtonMimicAPI"))
-        self.joint.ApplyAPI("NewtonMimicAPI")
-        self.assertTrue(self.joint.HasAPI("NewtonMimicAPI"))
+        self.assertFalse(self.joint.HasAPI(Tokens.NewtonMimicAPI))
+        mimic = MimicAPI.Apply(self.joint)
+        self.assertTrue(mimic)
+        self.assertTrue(self.joint.HasAPI(Tokens.NewtonMimicAPI))
 
-        self.assertTrue(self.joint.HasAttribute("newton:mimicEnabled"))
-        self.assertTrue(self.joint.HasRelationship("newton:mimicJoint"))
-        self.assertTrue(self.joint.HasAttribute("newton:mimicCoef0"))
-        self.assertTrue(self.joint.HasAttribute("newton:mimicCoef1"))
+        self.assertTrue(mimic.GetMimicEnabledAttr())
+        self.assertTrue(mimic.GetMimicJointRel())
+        self.assertTrue(mimic.GetMimicCoef0Attr())
+        self.assertTrue(mimic.GetMimicCoef1Attr())
 
     def test_api_application_prismatic(self):
         prismatic = UsdPhysics.PrismaticJoint.Define(self.stage, "/Prismatic").GetPrim()
-        self.assertTrue(prismatic.CanApplyAPI("NewtonMimicAPI"))
-        prismatic.ApplyAPI("NewtonMimicAPI")
-        self.assertTrue(prismatic.HasAPI("NewtonMimicAPI"))
+        self.assertTrue(MimicAPI.CanApply(prismatic))
+        self.assertTrue(MimicAPI.Apply(prismatic))
+        self.assertTrue(prismatic.HasAPI(Tokens.NewtonMimicAPI))
 
     def test_api_application_spherical(self):
         spherical = UsdPhysics.SphericalJoint.Define(self.stage, "/Spherical").GetPrim()
-        self.assertTrue(spherical.CanApplyAPI("NewtonMimicAPI"))
-        spherical.ApplyAPI("NewtonMimicAPI")
-        self.assertTrue(spherical.HasAPI("NewtonMimicAPI"))
+        self.assertTrue(MimicAPI.CanApply(spherical))
+        self.assertTrue(MimicAPI.Apply(spherical))
+        self.assertTrue(spherical.HasAPI(Tokens.NewtonMimicAPI))
 
     def test_api_application_d6(self):
         d6 = UsdPhysics.Joint.Define(self.stage, "/D6").GetPrim()
-        self.assertTrue(d6.CanApplyAPI("NewtonMimicAPI"))
-        d6.ApplyAPI("NewtonMimicAPI")
-        self.assertTrue(d6.HasAPI("NewtonMimicAPI"))
+        self.assertTrue(MimicAPI.CanApply(d6))
+        self.assertTrue(MimicAPI.Apply(d6))
+        self.assertTrue(d6.HasAPI(Tokens.NewtonMimicAPI))
 
     def test_api_limitations(self):
-        xform: Usd.Prim = self.stage.DefinePrim("/NotJoint", "Xform")
-        self.assertFalse(xform.CanApplyAPI("NewtonMimicAPI"))
+        xform: Usd.Prim = UsdGeom.Xform.Define(self.stage, "/NotJoint").GetPrim()
+        self.assertFalse(MimicAPI.CanApply(xform))
 
     def test_enabled(self):
-        self.assertFalse(self.joint.HasAttribute("newton:mimicEnabled"))
+        self.assertFalse(MimicAPI(self.joint).GetMimicEnabledAttr())
 
-        self.joint.ApplyAPI("NewtonMimicAPI")
-        attr = self.joint.GetAttribute("newton:mimicEnabled")
-        self.assertIsNotNone(attr)
+        attr = MimicAPI.Apply(self.joint).GetMimicEnabledAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), True)
 
@@ -66,11 +66,10 @@ class TestNewtonMimicAPI(unittest.TestCase):
         self.assertEqual(attr.Get(), False)
 
     def test_coef0(self):
-        self.assertFalse(self.joint.HasAttribute("newton:mimicCoef0"))
+        self.assertFalse(MimicAPI(self.joint).GetMimicCoef0Attr())
 
-        self.joint.ApplyAPI("NewtonMimicAPI")
-        attr = self.joint.GetAttribute("newton:mimicCoef0")
-        self.assertIsNotNone(attr)
+        attr = MimicAPI.Apply(self.joint).GetMimicCoef0Attr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
@@ -85,11 +84,10 @@ class TestNewtonMimicAPI(unittest.TestCase):
         self.assertAlmostEqual(attr.Get(), -0.5)
 
     def test_coef1(self):
-        self.assertFalse(self.joint.HasAttribute("newton:mimicCoef1"))
+        self.assertFalse(MimicAPI(self.joint).GetMimicCoef1Attr())
 
-        self.joint.ApplyAPI("NewtonMimicAPI")
-        attr = self.joint.GetAttribute("newton:mimicCoef1")
-        self.assertIsNotNone(attr)
+        attr = MimicAPI.Apply(self.joint).GetMimicCoef1Attr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 1.0)
 

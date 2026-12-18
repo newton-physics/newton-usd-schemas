@@ -3,9 +3,9 @@
 
 import unittest
 
-from pxr import Plug, Usd, UsdGeom
+from pxr import Plug, Usd, UsdGeom, UsdPhysics
 
-import newton_usd_schemas  # noqa: F401
+from newton_usd_schemas import ArticulationRootAPI, Tokens
 
 
 class TestNewtonArticulationRootAPI(unittest.TestCase):
@@ -17,23 +17,23 @@ class TestNewtonArticulationRootAPI(unittest.TestCase):
         plug_type = Plug.Registry().FindTypeByName("NewtonArticulationRootAPI")
         self.assertEqual(plug_type.typeName, "NewtonArticulationRootAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonArticulationRootAPI")
-        self.assertEqual(schema_type, "NewtonArticulationRootAPI")
+        self.assertEqual(schema_type, Tokens.NewtonArticulationRootAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.prim.HasAPI("PhysicsArticulationRootAPI"))
-        self.assertFalse(self.prim.HasAPI("NewtonArticulationRootAPI"))
-        self.prim.ApplyAPI("NewtonArticulationRootAPI")
-        self.assertTrue(self.prim.HasAPI("PhysicsArticulationRootAPI"))
-        self.assertTrue(self.prim.HasAPI("NewtonArticulationRootAPI"))
+        self.assertFalse(self.prim.HasAPI(UsdPhysics.ArticulationRootAPI))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonArticulationRootAPI))
+        articulation = ArticulationRootAPI.Apply(self.prim)
+        self.assertTrue(articulation)
+        self.assertTrue(self.prim.HasAPI(UsdPhysics.ArticulationRootAPI))
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonArticulationRootAPI))
 
-        self.assertTrue(self.prim.HasAttribute("newton:selfCollisionEnabled"))
+        self.assertTrue(articulation.GetSelfCollisionEnabledAttr())
 
     def test_self_collision_enabled(self):
-        self.assertFalse(self.prim.HasAttribute("newton:selfCollisionEnabled"))
+        self.assertFalse(ArticulationRootAPI(self.prim).GetSelfCollisionEnabledAttr())
 
-        self.prim.ApplyAPI("NewtonArticulationRootAPI")
-        attr = self.prim.GetAttribute("newton:selfCollisionEnabled")
-        self.assertIsNotNone(attr)
+        attr = ArticulationRootAPI.Apply(self.prim).GetSelfCollisionEnabledAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), True)
 
@@ -43,15 +43,13 @@ class TestNewtonArticulationRootAPI(unittest.TestCase):
         self.assertEqual(attr.Get(), False)
 
     def test_joints_add_mobility_default(self):
-        self.prim.ApplyAPI("NewtonArticulationRootAPI")
-        attr = self.prim.GetAttribute("newton:jointsAddMobility")
-        self.assertIsNotNone(attr)
+        attr = ArticulationRootAPI.Apply(self.prim).GetJointsAddMobilityAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), False)
 
     def test_joints_add_mobility_enabled(self):
-        self.prim.ApplyAPI("NewtonArticulationRootAPI")
-        attr = self.prim.GetAttribute("newton:jointsAddMobility")
+        attr = ArticulationRootAPI.Apply(self.prim).GetJointsAddMobilityAttr()
         success = attr.Set(True)
         self.assertTrue(success)
         self.assertTrue(attr.HasAuthoredValue())

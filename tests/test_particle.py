@@ -6,7 +6,7 @@ import unittest
 
 from pxr import Plug, Usd, UsdGeom, UsdPhysics, UsdShade, Vt
 
-import newton_usd_schemas  # noqa: F401
+from newton_usd_schemas import MPMMaterialAPI, MPMSceneAPI, PointsDeformableSimAPI, SceneAPI, Tokens
 
 
 class TestNewtonPointsDeformableSimAPI(unittest.TestCase):
@@ -18,24 +18,24 @@ class TestNewtonPointsDeformableSimAPI(unittest.TestCase):
         plug_type = Plug.Registry().FindTypeByName("NewtonPointsDeformableSimAPI")
         self.assertEqual(plug_type.typeName, "NewtonPointsDeformableSimAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPointsDeformableSimAPI")
-        self.assertEqual(schema_type, "NewtonPointsDeformableSimAPI")
+        self.assertEqual(schema_type, Tokens.NewtonPointsDeformableSimAPI)
 
     def test_api_application(self):
-        self.assertTrue(self.points.CanApplyAPI("NewtonPointsDeformableSimAPI"))
-        self.points.ApplyAPI("NewtonPointsDeformableSimAPI")
-        self.assertTrue(self.points.HasAPI("NewtonPointsDeformableSimAPI"))
-        self.assertTrue(self.points.HasAttribute("newton:masses"))
+        self.assertTrue(PointsDeformableSimAPI.CanApply(self.points))
+        sim = PointsDeformableSimAPI.Apply(self.points)
+        self.assertTrue(sim)
+        self.assertTrue(self.points.HasAPI(Tokens.NewtonPointsDeformableSimAPI))
+        self.assertTrue(sim.GetMassesAttr())
         self.assertFalse(self.points.HasAttribute("physics:masses"))
-        self.assertFalse(self.points.HasRelationship("physics:simulationOwner"))
+        self.assertFalse(self.points.HasRelationship(UsdPhysics.Tokens.physicsSimulationOwner))
 
     def test_api_limitations(self):
-        prim: Usd.Prim = self.stage.DefinePrim("/NotPoints", "Xform")
-        self.assertFalse(prim.CanApplyAPI("NewtonPointsDeformableSimAPI"))
+        prim: Usd.Prim = UsdGeom.Xform.Define(self.stage, "/NotPoints").GetPrim()
+        self.assertFalse(PointsDeformableSimAPI.CanApply(prim))
 
     def test_masses(self):
-        self.points.ApplyAPI("NewtonPointsDeformableSimAPI")
-        attr = self.points.GetAttribute("newton:masses")
-        self.assertIsNotNone(attr)
+        attr = PointsDeformableSimAPI.Apply(self.points).GetMassesAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertIsNone(attr.Get())
 
@@ -55,26 +55,27 @@ class TestNewtonPointsDeformableSimAPI(unittest.TestCase):
         dense_material = stage.GetPrimAtPath("/World/DenseSandMaterial")
         subset = UsdGeom.Subset(stage.GetPrimAtPath("/World/Sand/DenseSand"))
 
-        self.assertTrue(scene.HasAPI("NewtonSceneAPI"))
-        self.assertTrue(scene.HasAPI("NewtonMPMSceneAPI"))
-        self.assertTrue(particles.HasAPI("NewtonPointsDeformableSimAPI"))
+        self.assertTrue(scene.HasAPI(Tokens.NewtonSceneAPI))
+        self.assertTrue(scene.HasAPI(Tokens.NewtonMPMSceneAPI))
+        self.assertTrue(particles.HasAPI(Tokens.NewtonPointsDeformableSimAPI))
         applied_schema_op = particles.GetMetadata("apiSchemas")
         self.assertIn("PhysicsDeformableBodyAPI", applied_schema_op.explicitItems)
-        self.assertTrue(sand_material.HasAPI("PhysicsMaterialAPI"))
-        self.assertTrue(sand_material.HasAPI("NewtonMPMMaterialAPI"))
-        self.assertTrue(dense_material.HasAPI("PhysicsMaterialAPI"))
-        self.assertTrue(dense_material.HasAPI("NewtonMPMMaterialAPI"))
+        self.assertTrue(sand_material.HasAPI(UsdPhysics.MaterialAPI))
+        self.assertTrue(sand_material.HasAPI(Tokens.NewtonMPMMaterialAPI))
+        self.assertTrue(dense_material.HasAPI(UsdPhysics.MaterialAPI))
+        self.assertTrue(dense_material.HasAPI(Tokens.NewtonMPMMaterialAPI))
 
         self.assertEqual(UsdGeom.GetStageMetersPerUnit(stage), 1.0)
         self.assertEqual(UsdPhysics.GetStageKilogramsPerUnit(stage), 1.0)
-        self.assertEqual(scene.GetAttribute("newton:maxSolverIterations").Get(), 100)
+        self.assertEqual(SceneAPI(scene).GetMaxSolverIterationsAttr().Get(), 100)
+        mpm_scene = MPMSceneAPI(scene)
         self.assertEqual(
-            scene.GetAttribute("newton:mpm:rheologySolvers").Get(),
-            Vt.TokenArray(["conjugate-gradient", "gauss-seidel"]),
+            mpm_scene.GetMpmRheologySolversAttr().Get(),
+            Vt.TokenArray([Tokens.conjugate_gradient, Tokens.gauss_seidel]),
         )
-        self.assertAlmostEqual(scene.GetAttribute("newton:mpm:voxelSize").Get(), 0.05)
+        self.assertAlmostEqual(mpm_scene.GetMpmVoxelSizeAttr().Get(), 0.05)
         self.assertEqual(
-            particles.GetRelationship("physics:simulationOwner").GetTargets(),
+            particles.GetRelationship(UsdPhysics.Tokens.physicsSimulationOwner).GetTargets(),
             [scene.GetPath()],
         )
 
@@ -93,24 +94,26 @@ class TestNewtonPointsDeformableSimAPI(unittest.TestCase):
         self.assertEqual(points.GetVelocitiesAttr().Get(), Vt.Vec3fArray([(0, 0, 0)] * 4))
         self.assertEqual(points.GetWidthsAttr().Get(), Vt.FloatArray([0.05] * 4))
         self.assertEqual(points.GetIdsAttr().Get(), Vt.Int64Array([0, 1, 2, 3]))
-        self.assertEqual(particles.GetAttribute("newton:masses").Get(), Vt.FloatArray([0.2, 0.2, 0.2375, 0.2375]))
-
-        self.assertAlmostEqual(sand_material.GetAttribute("physics:density").Get(), 1600.0)
-        self.assertAlmostEqual(sand_material.GetAttribute("newton:mpm:youngsModulus").Get(), 1.0e7)
-        self.assertAlmostEqual(sand_material.GetAttribute("newton:mpm:poissonsRatio").Get(), 0.3)
-        self.assertAlmostEqual(sand_material.GetAttribute("newton:mpm:internalFriction").Get(), 0.68)
-        self.assertAlmostEqual(sand_material.GetAttribute("newton:mpm:yieldPressure").Get(), 1.0e5)
-
-        self.assertAlmostEqual(dense_material.GetAttribute("physics:density").Get(), 1900.0)
-        self.assertAlmostEqual(
-            dense_material.GetAttribute("newton:mpm:elasticDamping").Get(),
-            2000.0,
+        self.assertEqual(
+            PointsDeformableSimAPI(particles).GetMassesAttr().Get(),
+            Vt.FloatArray([0.2, 0.2, 0.2375, 0.2375]),
         )
-        self.assertAlmostEqual(dense_material.GetAttribute("newton:mpm:youngsModulus").Get(), 2.0e7)
-        self.assertAlmostEqual(dense_material.GetAttribute("newton:mpm:poissonsRatio").Get(), 0.2)
-        self.assertAlmostEqual(dense_material.GetAttribute("newton:mpm:initialPlasticVolumeStrain").Get(), 0.975)
-        self.assertAlmostEqual(dense_material.GetAttribute("newton:mpm:internalFriction").Get(), 0.8)
-        self.assertAlmostEqual(dense_material.GetAttribute("newton:mpm:yieldPressure").Get(), 2.0e5)
+
+        sand_mpm = MPMMaterialAPI(sand_material)
+        self.assertAlmostEqual(UsdPhysics.MaterialAPI(sand_material).GetDensityAttr().Get(), 1600.0)
+        self.assertAlmostEqual(sand_mpm.GetMpmYoungsModulusAttr().Get(), 1.0e7)
+        self.assertAlmostEqual(sand_mpm.GetMpmPoissonsRatioAttr().Get(), 0.3)
+        self.assertAlmostEqual(sand_mpm.GetMpmInternalFrictionAttr().Get(), 0.68)
+        self.assertAlmostEqual(sand_mpm.GetMpmYieldPressureAttr().Get(), 1.0e5)
+
+        dense_mpm = MPMMaterialAPI(dense_material)
+        self.assertAlmostEqual(UsdPhysics.MaterialAPI(dense_material).GetDensityAttr().Get(), 1900.0)
+        self.assertAlmostEqual(dense_mpm.GetMpmElasticDampingAttr().Get(), 2000.0)
+        self.assertAlmostEqual(dense_mpm.GetMpmYoungsModulusAttr().Get(), 2.0e7)
+        self.assertAlmostEqual(dense_mpm.GetMpmPoissonsRatioAttr().Get(), 0.2)
+        self.assertAlmostEqual(dense_mpm.GetMpmInitialPlasticVolumeStrainAttr().Get(), 0.975)
+        self.assertAlmostEqual(dense_mpm.GetMpmInternalFrictionAttr().Get(), 0.8)
+        self.assertAlmostEqual(dense_mpm.GetMpmYieldPressureAttr().Get(), 2.0e5)
 
         points_binding = UsdShade.MaterialBindingAPI(particles)
         parent_material, _relationship = points_binding.ComputeBoundMaterial("physics")

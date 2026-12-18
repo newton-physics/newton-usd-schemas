@@ -5,6 +5,7 @@ import math
 
 from pxr import Usd
 
+from .._impl import MassAPI, Tokens
 from ._registration import Finding, TimeRange, native_prim_task, register_prim_validator, validator_name
 
 INERTIA_VALIDATOR = validator_name("InertiaValidator")
@@ -63,9 +64,9 @@ def _problem(inertia: list[float]) -> tuple[str, str] | None:
 
 
 def check_inertia(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
-    if not prim.HasAPI("NewtonMassAPI"):
+    if not prim.HasAPI(Tokens.NewtonMassAPI):
         return []
-    attr = prim.GetAttribute("newton:inertia")
+    attr = MassAPI(prim).GetInertiaAttr()
     times = [Usd.TimeCode.Default()] if time_range.include_default else []
     times += [Usd.TimeCode(t) for t in attr.GetTimeSamplesInInterval(time_range.interval)]
     for time in times:
@@ -75,7 +76,7 @@ def check_inertia(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
         if problem:
             name, description = problem
             when = "" if time.IsDefault() else f" at time {time.GetValue()}"
-            return [Finding(name, attr, f"newton:inertia on <{prim.GetPath()}>{when} {description}.")]
+            return [Finding(name, attr, f"{Tokens.newtonInertia} on <{prim.GetPath()}>{when} {description}.")]
     return []
 
 

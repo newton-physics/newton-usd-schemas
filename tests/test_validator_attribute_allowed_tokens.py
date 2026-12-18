@@ -7,7 +7,7 @@ from unittest import mock
 from pxr import Sdf, Usd, UsdGeom, UsdPhysics, Vt
 from validator_test_case import SUPPORTS_PYTHON_VALIDATORS, ValidatorTestCase, run_python
 
-from newton_usd_schemas import validators
+from newton_usd_schemas import MassAPI, MPMSceneAPI, Tokens, validators
 from newton_usd_schemas.validators._tokens import OPENUSD_ALLOWED_TOKENS_VALIDATOR
 
 ERROR = "AttributeTokenNotAllowed"
@@ -26,11 +26,9 @@ class TestAttributeAllowedTokensValidator(ValidatorTestCase):
     def setUp(self):
         super().setUp()
         self.prim: Usd.Prim = UsdGeom.Cube.Define(self.stage, "/Collider").GetPrim()
-        self.prim.ApplyAPI("NewtonMassAPI")
-        self.model: Usd.Attribute = self.prim.GetAttribute("newton:massModel")
+        self.model: Usd.Attribute = MassAPI.Apply(self.prim).GetMassModelAttr()
         self.scene: Usd.Prim = UsdPhysics.Scene.Define(self.stage, "/Scene").GetPrim()
-        self.scene.ApplyAPI("NewtonMPMSceneAPI")
-        self.solvers: Usd.Attribute = self.scene.GetAttribute("newton:mpm:rheologySolvers")
+        self.solvers: Usd.Attribute = MPMSceneAPI.Apply(self.scene).GetMpmRheologySolversAttr()
 
     def custom_attribute(self, type_name: Sdf.ValueTypeName, allowed_tokens: list[str]) -> Usd.Attribute:
         attr = self.prim.CreateAttribute("custom:value", type_name)
@@ -46,7 +44,7 @@ class TestAttributeAllowedTokensValidator(ValidatorTestCase):
         self.assertEqual(self.validate(self.prim), [])
 
     def test_allowed_token(self):
-        self.model.Set("shell")
+        self.model.Set(Tokens.shell)
         self.assertEqual(self.validate(self.prim), [])
 
     def test_disallowed_token(self):
@@ -54,7 +52,7 @@ class TestAttributeAllowedTokensValidator(ValidatorTestCase):
         self.assertEqual(self.validate(self.prim), [(ERROR, self.model.GetPath())])
         message = self.validator.Validate(self.prim)[0].GetMessage()
         self.assertIn("'hollow'", message)
-        self.assertIn("['solid', 'shell']", message)
+        self.assertIn(f"['{Tokens.solid}', '{Tokens.shell}']", message)
 
     def test_sentinel_fallback(self):
         """Accept a value equal to the schema fallback, even when it is not one of the allowed tokens."""
@@ -69,7 +67,7 @@ class TestAttributeAllowedTokensValidator(ValidatorTestCase):
 
     def test_time_samples(self):
         """Report a disallowed time sample once, naming its time."""
-        self.model.Set("solid", 0.0)
+        self.model.Set(Tokens.solid, 0.0)
         self.model.Set("hollow", 1.0)
         self.model.Set("empty", 2.0)
         errors = self.validator.Validate(self.prim)
@@ -77,16 +75,16 @@ class TestAttributeAllowedTokensValidator(ValidatorTestCase):
         self.assertIn("'hollow' at time 1.0", errors[0].GetMessage())
 
     def test_token_array(self):
-        self.solvers.Set(Vt.TokenArray(["jacobi", "conjugate-gradient"]))
+        self.solvers.Set(Vt.TokenArray([Tokens.jacobi, Tokens.conjugate_gradient]))
         self.assertEqual(self.validate(self.scene), [])
 
     def test_token_array_with_disallowed_element(self):
-        self.solvers.Set(Vt.TokenArray(["jacobi", "multigrid"]))
+        self.solvers.Set(Vt.TokenArray([Tokens.jacobi, "multigrid"]))
         self.assertEqual(self.validate(self.scene), [(ERROR, self.solvers.GetPath())])
         self.assertIn("contains 'multigrid'", self.validator.Validate(self.scene)[0].GetMessage())
 
     def test_token_array_fallback(self):
-        self.solvers.Set(Vt.TokenArray(["auto"]))
+        self.solvers.Set(Vt.TokenArray([Tokens.auto_]))
         self.assertEqual(self.validate(self.scene), [])
 
     def test_empty_token_array(self):

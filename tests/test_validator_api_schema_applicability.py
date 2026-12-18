@@ -7,7 +7,7 @@ import unittest
 from pxr import Sdf, Usd, UsdGeom, UsdPhysics
 from validator_test_case import SUPPORTS_PYTHON_VALIDATORS, ValidatorTestCase, run_python
 
-from newton_usd_schemas import validators
+from newton_usd_schemas import ArticulationRootAPI, CollisionAPI, JointAPI, MeshCollisionAPI, Tokens, validators
 from newton_usd_schemas.validators._applicability import OPENUSD_API_SCHEMA_APPLICABILITY_VALIDATOR
 
 ERROR = "APISchemaNotApplicable"
@@ -34,44 +34,44 @@ class TestAPISchemaApplicabilityValidator(ValidatorTestCase):
 
     def test_applicable_schema(self):
         joint = UsdPhysics.RevoluteJoint.Define(self.stage, "/Joint").GetPrim()
-        joint.ApplyAPI("NewtonJointAPI")
+        JointAPI.Apply(joint)
         self.assertEqual(self.validate(joint), [])
 
     def test_schema_applicable_to_a_base_type(self):
         """Accept a schema that can only be applied to a type the prim's type derives from."""
         cube = UsdGeom.Cube.Define(self.stage, "/Cube").GetPrim()
-        author_api_schemas(cube, "NewtonCollisionAPI")
+        CollisionAPI.Apply(cube)
         self.assertEqual(self.validate(cube), [])
 
     def test_inapplicable_schema(self):
-        author_api_schemas(self.xform, "NewtonJointAPI")
+        author_api_schemas(self.xform, Tokens.NewtonJointAPI)
         self.assertEqual(self.validate(self.xform), [(ERROR, self.xform.GetPath())])
         message = self.validator.Validate(self.xform)[0].GetMessage()
-        self.assertIn("'NewtonJointAPI'", message)
-        self.assertIn("PhysicsJoint", message)
+        self.assertIn(f"'{Tokens.NewtonJointAPI}'", message)
+        self.assertIn(Usd.SchemaRegistry.GetSchemaTypeName(UsdPhysics.Joint), message)
 
     def test_typeless_prim(self):
         prim = self.stage.DefinePrim("/Typeless")
-        author_api_schemas(prim, "NewtonCollisionAPI")
+        author_api_schemas(prim, Tokens.NewtonCollisionAPI)
         self.assertEqual(self.validate(prim), [(ERROR, prim.GetPath())])
 
     def test_unrestricted_schema(self):
-        author_api_schemas(self.xform, "NewtonArticulationRootAPI")
+        ArticulationRootAPI.Apply(self.xform)
         self.assertEqual(self.validate(self.xform), [])
 
     def test_each_inapplicable_schema(self):
         """Report every inapplicable schema on the prim."""
-        author_api_schemas(self.xform, "NewtonJointAPI", "NewtonArticulationRootAPI", "NewtonMimicAPI")
+        author_api_schemas(self.xform, Tokens.NewtonJointAPI, Tokens.NewtonArticulationRootAPI, Tokens.NewtonMimicAPI)
         errors = self.validator.Validate(self.xform)
         self.assertEqual([error.GetName() for error in errors], [ERROR, ERROR])
-        self.assertIn("'NewtonJointAPI'", errors[0].GetMessage())
-        self.assertIn("'NewtonMimicAPI'", errors[1].GetMessage())
+        self.assertIn(f"'{Tokens.NewtonJointAPI}'", errors[0].GetMessage())
+        self.assertIn(f"'{Tokens.NewtonMimicAPI}'", errors[1].GetMessage())
 
     def test_built_in_schemas_are_not_checked(self):
         """Check only the authored schemas, not the ones built into them."""
         mesh = UsdGeom.Mesh.Define(self.stage, "/Mesh").GetPrim()
-        mesh.ApplyAPI("NewtonMeshCollisionAPI")
-        self.assertIn("NewtonCollisionAPI", mesh.GetAppliedSchemas())
+        MeshCollisionAPI.Apply(mesh)
+        self.assertIn(Tokens.NewtonCollisionAPI, mesh.GetAppliedSchemas())
         self.assertEqual(self.validate(mesh), [])
 
     def test_unregistered_schema(self):
@@ -79,17 +79,17 @@ class TestAPISchemaApplicabilityValidator(ValidatorTestCase):
         self.assertEqual(self.validate(self.xform), [])
 
     def test_non_applied_schema(self):
-        author_api_schemas(self.xform, "ModelAPI")
+        author_api_schemas(self.xform, Usd.SchemaRegistry.GetSchemaTypeName(Usd.ModelAPI))
         self.assertEqual(self.validate(self.xform), [])
 
     def test_multiple_apply_schema(self):
-        author_api_schemas(self.xform, "CollectionAPI:things")
+        Usd.CollectionAPI.Apply(self.xform, "things")
         self.assertEqual(self.validate(self.xform), [])
 
     def test_instance_proxy(self):
         """Report an inapplicable schema on an instance proxy."""
         prototype = UsdGeom.Xform.Define(self.stage, "/Prototype").GetPrim()
-        author_api_schemas(UsdGeom.Xform.Define(self.stage, "/Prototype/Child").GetPrim(), "NewtonJointAPI")
+        author_api_schemas(UsdGeom.Xform.Define(self.stage, "/Prototype/Child").GetPrim(), Tokens.NewtonJointAPI)
         instance = self.stage.DefinePrim("/Instance")
         instance.GetReferences().AddInternalReference(prototype.GetPath())
         instance.SetInstanceable(True)
@@ -98,7 +98,7 @@ class TestAPISchemaApplicabilityValidator(ValidatorTestCase):
         self.assertEqual(self.validate(proxy), [(ERROR, proxy.GetPath())])
 
     def test_selected_by_keyword(self):
-        author_api_schemas(self.xform, "NewtonJointAPI")
+        author_api_schemas(self.xform, Tokens.NewtonJointAPI)
         self.assertEqual(self.validate_with_keywords("APISchemaApplicability"), [ERROR])
 
     @unittest.skipIf(HAS_OPENUSD_VALIDATOR, "OpenUSD provides the validator, so the other tests already defer to it")
@@ -134,10 +134,11 @@ class TestAPISchemaApplicabilityValidator(ValidatorTestCase):
             # Its apiSchemaCanOnlyApplyTo names the TfType UsdShadeMaterial rather than the schema Material
             Plug.Registry().RegisterPlugins([{plugin!r}])
             import newton_usd_schemas.validators
+            from newton_usd_schemas import Tokens
 
             stage = Usd.Stage.CreateInMemory()
             material = UsdShade.Material.Define(stage, "/Material").GetPrim()
-            material.SetMetadata("apiSchemas", Sdf.TokenListOp.Create(prependedItems=["MalformedCanOnlyApplyToAPI", "NewtonJointAPI"]))
+            material.SetMetadata("apiSchemas", Sdf.TokenListOp.Create(prependedItems=["MalformedCanOnlyApplyToAPI", Tokens.NewtonJointAPI]))
             schema = Usd.SchemaRegistry.GetAPITypeFromSchemaTypeName("MalformedCanOnlyApplyToAPI")
             assert not schema.isUnknown, "the malformed schema is not registered"
             try:
@@ -150,7 +151,7 @@ class TestAPISchemaApplicabilityValidator(ValidatorTestCase):
             registry = UsdValidation.ValidationRegistry()
             validator = registry.GetOrLoadValidatorByName(newton_usd_schemas.validators.API_SCHEMA_APPLICABILITY_VALIDATOR)
             errors = [(error.GetName(), error.GetMessage().split("'")[1]) for error in validator.Validate(material)]
-            assert errors == [("APISchemaNotApplicable", "NewtonJointAPI")], errors
+            assert errors == [("APISchemaNotApplicable", Tokens.NewtonJointAPI)], errors
             """)
         self.assertEqual(result.returncode, 0, result.stderr)
 

@@ -4,9 +4,9 @@
 import math
 import unittest
 
-from pxr import Plug, Usd, UsdGeom
+from pxr import Plug, Usd, UsdGeom, UsdPhysics
 
-import newton_usd_schemas  # noqa: F401
+from newton_usd_schemas import CollisionAPI, MeshCollisionAPI, SDFCollisionAPI, Tokens
 
 USD_HAS_LIMITS = Usd.GetVersion() >= (0, 25, 11)
 
@@ -20,32 +20,32 @@ class TestNewtonCollisionAPI(unittest.TestCase):
         plug_type = Plug.Registry().FindTypeByName("NewtonCollisionAPI")
         self.assertEqual(plug_type.typeName, "NewtonCollisionAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonCollisionAPI")
-        self.assertEqual(schema_type, "NewtonCollisionAPI")
+        self.assertEqual(schema_type, Tokens.NewtonCollisionAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.prim.HasAPI("PhysicsCollisionAPI"))
-        self.assertFalse(self.prim.HasAPI("NewtonCollisionAPI"))
-        self.prim.ApplyAPI("NewtonCollisionAPI")
-        self.assertTrue(self.prim.HasAPI("PhysicsCollisionAPI"))
-        self.assertTrue(self.prim.HasAPI("NewtonCollisionAPI"))
+        self.assertFalse(self.prim.HasAPI(UsdPhysics.CollisionAPI))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonCollisionAPI))
+        api = CollisionAPI.Apply(self.prim)
+        self.assertTrue(api)
+        self.assertTrue(self.prim.HasAPI(UsdPhysics.CollisionAPI))
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonCollisionAPI))
 
-        self.assertTrue(self.prim.HasAttribute("physics:collisionEnabled"))  # from PhysicsCollisionAPI
-        self.assertTrue(self.prim.HasAttribute("newton:contactMargin"))  # from NewtonCollisionAPI
-        self.assertTrue(self.prim.HasAttribute("newton:contactGap"))  # from NewtonCollisionAPI
+        self.assertTrue(UsdPhysics.CollisionAPI(self.prim).GetCollisionEnabledAttr())
+        self.assertTrue(api.GetContactMarginAttr())
+        self.assertTrue(api.GetContactGapAttr())
         # SDF/hydro attrs should NOT be present on bare NewtonCollisionAPI
-        self.assertFalse(self.prim.HasAttribute("newton:sdfMaxResolution"))
-        self.assertFalse(self.prim.HasAttribute("newton:hydroelasticStiffness"))
+        self.assertFalse(SDFCollisionAPI(self.prim).GetSdfMaxResolutionAttr())
+        self.assertFalse(SDFCollisionAPI(self.prim).GetHydroelasticStiffnessAttr())
 
     def test_api_limitations(self):
         xform: Usd.Prim = UsdGeom.Xform.Define(self.stage, "/InvalidType").GetPrim()
-        self.assertFalse(xform.CanApplyAPI("NewtonCollisionAPI"))
+        self.assertFalse(CollisionAPI.CanApply(xform))
 
     def test_contact_margin(self):
-        self.assertFalse(self.prim.HasAttribute("newton:contactMargin"))
+        self.assertFalse(CollisionAPI(self.prim).GetContactMarginAttr())
 
-        self.prim.ApplyAPI("NewtonCollisionAPI")
-        attr = self.prim.GetAttribute("newton:contactMargin")
-        self.assertIsNotNone(attr)
+        attr = CollisionAPI.Apply(self.prim).GetContactMarginAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.0)
 
@@ -61,11 +61,10 @@ class TestNewtonCollisionAPI(unittest.TestCase):
             self.assertIsNone(soft.GetMaximum())
 
     def test_contact_gap(self):
-        self.assertFalse(self.prim.HasAttribute("newton:contactGap"))
+        self.assertFalse(CollisionAPI(self.prim).GetContactGapAttr())
 
-        self.prim.ApplyAPI("NewtonCollisionAPI")
-        attr = self.prim.GetAttribute("newton:contactGap")
-        self.assertIsNotNone(attr)
+        attr = CollisionAPI.Apply(self.prim).GetContactGapAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -math.inf)
 
@@ -90,38 +89,38 @@ class TestNewtonSDFCollisionAPI(unittest.TestCase):
         plug_type = Plug.Registry().FindTypeByName("NewtonSDFCollisionAPI")
         self.assertEqual(plug_type.typeName, "NewtonSDFCollisionAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonSDFCollisionAPI")
-        self.assertEqual(schema_type, "NewtonSDFCollisionAPI")
+        self.assertEqual(schema_type, Tokens.NewtonSDFCollisionAPI)
 
     def test_api_application(self):
-        self.prim.ApplyAPI("NewtonSDFCollisionAPI")
+        api = SDFCollisionAPI.Apply(self.prim)
+        self.assertTrue(api)
         # Should inherit NewtonCollisionAPI and PhysicsCollisionAPI
-        self.assertTrue(self.prim.HasAPI("NewtonSDFCollisionAPI"))
-        self.assertTrue(self.prim.HasAPI("NewtonCollisionAPI"))
-        self.assertTrue(self.prim.HasAPI("PhysicsCollisionAPI"))
-        self.assertFalse(self.prim.HasAPI("NewtonMeshCollisionAPI"))
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonSDFCollisionAPI))
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonCollisionAPI))
+        self.assertTrue(self.prim.HasAPI(UsdPhysics.CollisionAPI))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonMeshCollisionAPI))
 
         # SDF attrs
-        self.assertTrue(self.prim.HasAttribute("newton:sdfMaxResolution"))
-        self.assertTrue(self.prim.HasAttribute("newton:sdfTargetVoxelSize"))
-        self.assertTrue(self.prim.HasAttribute("newton:sdfNarrowBandInner"))
-        self.assertTrue(self.prim.HasAttribute("newton:sdfNarrowBandOuter"))
-        self.assertTrue(self.prim.HasAttribute("newton:sdfTextureFormat"))
-        self.assertTrue(self.prim.HasAttribute("newton:sdfPadding"))
+        self.assertTrue(api.GetSdfMaxResolutionAttr())
+        self.assertTrue(api.GetSdfTargetVoxelSizeAttr())
+        self.assertTrue(api.GetSdfNarrowBandInnerAttr())
+        self.assertTrue(api.GetSdfNarrowBandOuterAttr())
+        self.assertTrue(api.GetSdfTextureFormatAttr())
+        self.assertTrue(api.GetSdfPaddingAttr())
         # Hydroelastic attrs are folded into this API
-        self.assertTrue(self.prim.HasAttribute("newton:hydroelasticEnabled"))
-        self.assertTrue(self.prim.HasAttribute("newton:hydroelasticStiffness"))
+        self.assertTrue(api.GetHydroelasticEnabledAttr())
+        self.assertTrue(api.GetHydroelasticStiffnessAttr())
         # Inherited from NewtonCollisionAPI
-        self.assertTrue(self.prim.HasAttribute("newton:contactMargin"))
-        self.assertTrue(self.prim.HasAttribute("newton:contactGap"))
+        self.assertTrue(CollisionAPI(self.prim).GetContactMarginAttr())
+        self.assertTrue(CollisionAPI(self.prim).GetContactGapAttr())
 
     def test_api_limitations(self):
         xform: Usd.Prim = UsdGeom.Xform.Define(self.stage, "/InvalidType").GetPrim()
-        self.assertFalse(xform.CanApplyAPI("NewtonSDFCollisionAPI"))
+        self.assertFalse(SDFCollisionAPI.CanApply(xform))
 
     def test_sdf_max_resolution(self):
-        self.prim.ApplyAPI("NewtonSDFCollisionAPI")
-        attr = self.prim.GetAttribute("newton:sdfMaxResolution")
-        self.assertIsNotNone(attr)
+        attr = SDFCollisionAPI.Apply(self.prim).GetSdfMaxResolutionAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), 64)
 
@@ -136,9 +135,8 @@ class TestNewtonSDFCollisionAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_sdf_target_voxel_size(self):
-        self.prim.ApplyAPI("NewtonSDFCollisionAPI")
-        attr = self.prim.GetAttribute("newton:sdfTargetVoxelSize")
-        self.assertIsNotNone(attr)
+        attr = SDFCollisionAPI.Apply(self.prim).GetSdfTargetVoxelSizeAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -math.inf)
 
@@ -153,9 +151,8 @@ class TestNewtonSDFCollisionAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_sdf_narrow_band_inner(self):
-        self.prim.ApplyAPI("NewtonSDFCollisionAPI")
-        attr = self.prim.GetAttribute("newton:sdfNarrowBandInner")
-        self.assertIsNotNone(attr)
+        attr = SDFCollisionAPI.Apply(self.prim).GetSdfNarrowBandInnerAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), -0.1)
 
@@ -170,9 +167,8 @@ class TestNewtonSDFCollisionAPI(unittest.TestCase):
             self.assertAlmostEqual(hard.GetMaximum(), 0.0)
 
     def test_sdf_narrow_band_outer(self):
-        self.prim.ApplyAPI("NewtonSDFCollisionAPI")
-        attr = self.prim.GetAttribute("newton:sdfNarrowBandOuter")
-        self.assertIsNotNone(attr)
+        attr = SDFCollisionAPI.Apply(self.prim).GetSdfNarrowBandOuterAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertAlmostEqual(attr.Get(), 0.1)
 
@@ -187,20 +183,18 @@ class TestNewtonSDFCollisionAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_sdf_texture_format(self):
-        self.prim.ApplyAPI("NewtonSDFCollisionAPI")
-        attr = self.prim.GetAttribute("newton:sdfTextureFormat")
-        self.assertIsNotNone(attr)
+        attr = SDFCollisionAPI.Apply(self.prim).GetSdfTextureFormatAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "uint16")
+        self.assertEqual(attr.Get(), Tokens.uint16)
 
-        attr.Set("float32")
+        attr.Set(Tokens.float32)
         self.assertTrue(attr.HasAuthoredValue())
-        self.assertEqual(attr.Get(), "float32")
+        self.assertEqual(attr.Get(), Tokens.float32)
 
     def test_sdf_padding(self):
-        self.prim.ApplyAPI("NewtonSDFCollisionAPI")
-        attr = self.prim.GetAttribute("newton:sdfPadding")
-        self.assertIsNotNone(attr)
+        attr = SDFCollisionAPI.Apply(self.prim).GetSdfPaddingAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -math.inf)
 
@@ -215,9 +209,8 @@ class TestNewtonSDFCollisionAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_hydroelastic_enabled(self):
-        self.prim.ApplyAPI("NewtonSDFCollisionAPI")
-        attr = self.prim.GetAttribute("newton:hydroelasticEnabled")
-        self.assertIsNotNone(attr)
+        attr = SDFCollisionAPI.Apply(self.prim).GetHydroelasticEnabledAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertFalse(attr.Get())  # opt-in: defaults to false
 
@@ -226,9 +219,8 @@ class TestNewtonSDFCollisionAPI(unittest.TestCase):
         self.assertTrue(attr.Get())
 
     def test_hydroelastic_stiffness(self):
-        self.prim.ApplyAPI("NewtonSDFCollisionAPI")
-        attr = self.prim.GetAttribute("newton:hydroelasticStiffness")
-        self.assertIsNotNone(attr)
+        attr = SDFCollisionAPI.Apply(self.prim).GetHydroelasticStiffnessAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -math.inf)
 
@@ -252,34 +244,34 @@ class TestNewtonMeshCollisionAPI(unittest.TestCase):
         plug_type = Plug.Registry().FindTypeByName("NewtonMeshCollisionAPI")
         self.assertEqual(plug_type.typeName, "NewtonMeshCollisionAPI")
         schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonMeshCollisionAPI")
-        self.assertEqual(schema_type, "NewtonMeshCollisionAPI")
+        self.assertEqual(schema_type, Tokens.NewtonMeshCollisionAPI)
 
     def test_api_application(self):
-        self.assertFalse(self.prim.HasAPI("PhysicsCollisionAPI"))
-        self.assertFalse(self.prim.HasAPI("NewtonCollisionAPI"))
-        self.assertFalse(self.prim.HasAPI("PhysicsMeshCollisionAPI"))
-        self.assertFalse(self.prim.HasAPI("NewtonMeshCollisionAPI"))
-        self.prim.ApplyAPI("NewtonMeshCollisionAPI")
-        self.assertTrue(self.prim.HasAPI("PhysicsCollisionAPI"))
-        self.assertTrue(self.prim.HasAPI("NewtonCollisionAPI"))
-        self.assertTrue(self.prim.HasAPI("PhysicsMeshCollisionAPI"))
-        self.assertTrue(self.prim.HasAPI("NewtonMeshCollisionAPI"))
+        self.assertFalse(self.prim.HasAPI(UsdPhysics.CollisionAPI))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonCollisionAPI))
+        self.assertFalse(self.prim.HasAPI(UsdPhysics.MeshCollisionAPI))
+        self.assertFalse(self.prim.HasAPI(Tokens.NewtonMeshCollisionAPI))
+        api = MeshCollisionAPI.Apply(self.prim)
+        self.assertTrue(api)
+        self.assertTrue(self.prim.HasAPI(UsdPhysics.CollisionAPI))
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonCollisionAPI))
+        self.assertTrue(self.prim.HasAPI(UsdPhysics.MeshCollisionAPI))
+        self.assertTrue(self.prim.HasAPI(Tokens.NewtonMeshCollisionAPI))
 
-        self.assertTrue(self.prim.HasAttribute("physics:collisionEnabled"))  # from PhysicsCollisionAPI
-        self.assertTrue(self.prim.HasAttribute("newton:contactMargin"))  # from NewtonCollisionAPI
-        self.assertTrue(self.prim.HasAttribute("newton:contactGap"))  # from NewtonCollisionAPI
-        self.assertTrue(self.prim.HasAttribute("physics:approximation"))  # from PhysicsMeshCollisionAPI
-        self.assertTrue(self.prim.HasAttribute("newton:maxHullVertices"))  # from NewtonMeshCollisionAPI
+        self.assertTrue(UsdPhysics.CollisionAPI(self.prim).GetCollisionEnabledAttr())
+        self.assertTrue(CollisionAPI(self.prim).GetContactMarginAttr())
+        self.assertTrue(CollisionAPI(self.prim).GetContactGapAttr())
+        self.assertTrue(UsdPhysics.MeshCollisionAPI(self.prim).GetApproximationAttr())
+        self.assertTrue(api.GetMaxHullVerticesAttr())
 
     def test_api_limitations(self):
         sphere: Usd.Prim = UsdGeom.Sphere.Define(self.stage, "/Sphere").GetPrim()
-        self.assertFalse(sphere.CanApplyAPI("NewtonMeshCollisionAPI"))
+        self.assertFalse(MeshCollisionAPI.CanApply(sphere))
 
     def test_max_hull_vertices(self):
-        self.assertFalse(self.prim.HasAttribute("newton:maxHullVertices"))
-        self.prim.ApplyAPI("NewtonMeshCollisionAPI")
-        attr = self.prim.GetAttribute("newton:maxHullVertices")
-        self.assertIsNotNone(attr)
+        self.assertFalse(MeshCollisionAPI(self.prim).GetMaxHullVerticesAttr())
+        attr = MeshCollisionAPI.Apply(self.prim).GetMaxHullVerticesAttr()
+        self.assertTrue(attr)
         self.assertFalse(attr.HasAuthoredValue())
         self.assertEqual(attr.Get(), -1)
 
