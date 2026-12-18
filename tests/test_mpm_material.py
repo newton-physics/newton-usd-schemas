@@ -17,9 +17,9 @@ class TestNewtonMPMMaterialAPI(unittest.TestCase):
         self.material: Usd.Prim = UsdShade.Material.Define(self.stage, "/Material").GetPrim()
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsMPMMaterialAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsMPMMaterialAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsMPMMaterialAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonMPMMaterialAPI")
+        self.assertEqual(plug_type.typeName, "NewtonMPMMaterialAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonMPMMaterialAPI")
         self.assertEqual(schema_type, "NewtonMPMMaterialAPI")
 
     def test_api_application(self):

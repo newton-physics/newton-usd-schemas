@@ -17,9 +17,9 @@ class TestNewtonCurvesDeformableMaterialAPI(unittest.TestCase):
         self.material = UsdShade.Material.Define(self.stage, "/CableMaterial").GetPrim()
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsCurvesDeformableMaterialAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsCurvesDeformableMaterialAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsCurvesDeformableMaterialAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonCurvesDeformableMaterialAPI")
+        self.assertEqual(plug_type.typeName, "NewtonCurvesDeformableMaterialAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonCurvesDeformableMaterialAPI")
         self.assertEqual(schema_type, "NewtonCurvesDeformableMaterialAPI")
 
     def test_api_application(self):

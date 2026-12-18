@@ -16,9 +16,9 @@ class TestNewtonVbdSceneAPI(unittest.TestCase):
         self.scene: Usd.Prim = UsdPhysics.Scene.Define(self.stage, "/Scene").GetPrim()
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsVbdSceneAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsVbdSceneAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsVbdSceneAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonVbdSceneAPI")
+        self.assertEqual(plug_type.typeName, "NewtonVbdSceneAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonVbdSceneAPI")
         self.assertEqual(schema_type, "NewtonVbdSceneAPI")
 
     def test_api_application(self):

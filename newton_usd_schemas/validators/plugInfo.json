@@ -9,12 +9,12 @@
                     "SdfMaxResolutionValidator": {
                         "doc": "newton:sdfMaxResolution must be divisible by 8, as SDF volumes are allocated in 8x8x8 tiles.",
                         "keywords": ["NewtonCollision", "NewtonSDFCollisionAPI"],
-                        "schemaTypes": ["NewtonPhysicsSDFCollisionAPI"]
+                        "schemaTypes": ["NewtonSDFCollisionAPI"]
                     },
                     "CollisionPipelineValidator": {
                         "doc": "With NewtonCollisionPipelineAPI, newton:collision:contactReport requires newton:collision:contactMatching to be latest or sticky.",
                         "keywords": ["NewtonCollision", "NewtonCollisionPipelineAPI"],
-                        "schemaTypes": ["NewtonPhysicsCollisionPipelineAPI"]
+                        "schemaTypes": ["NewtonCollisionPipelineAPI"]
                     },
                     "APISchemaApplicabilityValidator": {
                         "doc": "API schemas authored on a prim must be applicable to it: a prim must be of a type, or have an API schema applied, that the schema can only be applied to, and a multiple-apply schema's instance name must be one it allows. Schemas that are not registered applied API schemas, and schemas whose apiSchemaCanOnlyApplyTo OpenUSD cannot resolve, are not validated.",
@@ -33,28 +33,28 @@
                     "InertiaValidator": {
                         "doc": "newton:inertia on NewtonMassAPI must be empty, or a symmetric inertia tensor of exactly 6 finite elements [Ixx, Iyy, Izz, Ixy, Ixz, Iyz] whose principal moments are not negative and satisfy the triangle inequality.",
                         "keywords": ["NewtonMass", "NewtonMassAPI"],
-                        "schemaTypes": ["NewtonPhysicsMassAPI"],
+                        "schemaTypes": ["NewtonMassAPI"],
                         "isTimeDependent": true
                     },
                     "KaminoSccSolverValidator": {
                         "doc": "With NewtonKaminoSccSceneAPI, newton:kamino:dynamicsSolver must resolve to scc unless a default solver choice is explicitly authored. List the SCC API first or author the default solver choice explicitly.",
                         "keywords": ["NewtonKamino", "NewtonKaminoSccSceneAPI"],
-                        "schemaTypes": ["NewtonPhysicsKaminoSccSceneAPI"]
+                        "schemaTypes": ["NewtonKaminoSccSceneAPI"]
                     },
                     "MimicJointValidator": {
                         "doc": "newton:mimicJoint must target exactly one other joint, of the same joint type as the follower. NewtonMimicAPI should only be applied to a single-DOF joint, as its behavior on other joints is undefined. The follower and the leader should not be stacked joints, which engines that do not support them may merge into a compound joint.",
                         "keywords": ["NewtonJoints", "NewtonMimicAPI"],
-                        "schemaTypes": ["NewtonPhysicsMimicAPI"]
+                        "schemaTypes": ["NewtonMimicAPI"]
                     },
                     "SiteValidator": {
                         "doc": "A prim with NewtonSiteAPI must not be an enabled collider or have mass properties.",
                         "keywords": ["NewtonSite", "NewtonSiteAPI"],
-                        "schemaTypes": ["NewtonPhysicsSiteAPI"]
+                        "schemaTypes": ["NewtonSiteAPI"]
                     },
                     "RenamedAttributesValidator": {
                         "doc": "Renamed attributes should be authored with their new names. The fixer moves values from the old names to the new ones.",
                         "keywords": ["NewtonMigration", "NewtonPointsDeformableSimAPI", "NewtonPDControlAPI", "NewtonPIDControlAPI"],
-                        "schemaTypes": ["NewtonPhysicsPointsDeformableSimAPI", "NewtonPhysicsPDControlAPI", "NewtonPhysicsPIDControlAPI"]
+                        "schemaTypes": ["NewtonPointsDeformableSimAPI", "NewtonPDControlAPI", "NewtonPIDControlAPI"]
                     },
                     "RenamedAPISchemasValidator": {
                         "doc": "Renamed API schemas should be applied with their new names. The fixer replaces the old names with the new ones.",
