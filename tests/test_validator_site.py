@@ -12,7 +12,7 @@ if SUPPORTS_PYTHON_VALIDATORS:
     from pxr import UsdValidation
 
 COLLISION = "SiteIsCollider"
-MASS = "SiteWithMassAPI"
+MASS = "SiteHasMass"
 
 
 class TestSiteValidator(ValidatorTestCase):
