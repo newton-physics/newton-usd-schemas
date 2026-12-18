@@ -16,6 +16,11 @@
                         "keywords": ["NewtonCollision", "NewtonSDFCollisionAPI"],
                         "schemaTypes": ["NewtonSDFCollisionAPI"]
                     },
+                    "SdfCollisionValidator": {
+                        "doc": "With NewtonSDFCollisionAPI, NewtonMeshCollisionAPI must not also be applied, and physics:approximation on a Mesh must be none if authored.",
+                        "keywords": ["NewtonCollision", "NewtonSDFCollisionAPI"],
+                        "schemaTypes": ["NewtonSDFCollisionAPI"]
+                    },
                     "CollisionPipelineValidator": {
                         "doc": "With NewtonCollisionPipelineAPI, newton:collision:contactReport requires newton:collision:contactMatching to be latest or sticky.",
                         "keywords": ["NewtonCollision", "NewtonCollisionPipelineAPI"],
@@ -50,6 +55,11 @@
                         "doc": "newton:mimicJoint must target exactly one other joint, of the same joint type as the follower. NewtonMimicAPI should only be applied to a single-DOF joint, as its behavior on other joints is undefined. The follower and the leader should not be stacked joints, which engines that do not support them may merge into a compound joint.",
                         "keywords": ["NewtonJoints", "NewtonMimicAPI"],
                         "schemaTypes": ["NewtonMimicAPI"]
+                    },
+                    "SiteValidator": {
+                        "doc": "A prim with NewtonSiteAPI must not be an enabled collider or have mass properties.",
+                        "keywords": ["NewtonSite", "NewtonSiteAPI"],
+                        "schemaTypes": ["NewtonSiteAPI"]
                     },
                     "RenamedAttributesValidator": {
                         "doc": "Renamed attributes should be authored with their new names. The fixer moves values from the old names to the new ones.",

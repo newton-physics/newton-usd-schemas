@@ -13,9 +13,11 @@ from usd_validate import BaseRuleChecker, UsdValidatorAdapter, register_rule, un
 
 from ._collision import (
     COLLISION_PIPELINE_VALIDATOR,
+    SDF_COLLISION_VALIDATOR,
     SDF_MAX_RESOLUTION_FIXERS,
     SDF_MAX_RESOLUTION_VALIDATOR,
     check_collision_pipeline,
+    check_sdf_collision,
     check_sdf_max_resolution,
 )
 from ._curves import VBD_CURVES_MATERIAL_VALIDATOR, check_vbd_curves_material
@@ -31,6 +33,7 @@ from ._migration import (
     check_renamed_attributes,
 )
 from ._registration import native_prim_task
+from ._site import SITE_VALIDATOR, check_site
 
 __all__ = [
     "CollisionPipelineChecker",
@@ -40,7 +43,9 @@ __all__ = [
     "Plugin",
     "RenamedAPISchemasChecker",
     "RenamedAttributesChecker",
+    "SdfCollisionChecker",
     "SdfMaxResolutionChecker",
+    "SiteChecker",
     "VbdCurvesMaterialChecker",
 ]
 
@@ -54,6 +59,16 @@ class SdfMaxResolutionChecker(UsdValidatorAdapter):
     @classmethod
     def validator_name(cls) -> str:
         return SDF_MAX_RESOLUTION_VALIDATOR
+
+
+class SdfCollisionChecker(UsdValidatorAdapter):
+    """With `NewtonSDFCollisionAPI`, `NewtonMeshCollisionAPI` must not be applied, and `physics:approximation` on a `Mesh` must be `none`."""
+
+    task = staticmethod(native_prim_task(check_sdf_collision))
+
+    @classmethod
+    def validator_name(cls) -> str:
+        return SDF_COLLISION_VALIDATOR
 
 
 class CollisionPipelineChecker(UsdValidatorAdapter):
@@ -96,6 +111,16 @@ class KaminoSccSolverChecker(UsdValidatorAdapter):
         return KAMINO_SCC_SOLVER_VALIDATOR
 
 
+class SiteChecker(UsdValidatorAdapter):
+    """A prim with `NewtonSiteAPI` must not be an enabled collider or have mass properties."""
+
+    task = staticmethod(native_prim_task(check_site))
+
+    @classmethod
+    def validator_name(cls) -> str:
+        return SITE_VALIDATOR
+
+
 class RenamedAttributesChecker(UsdValidatorAdapter):
     """Renamed attributes should be authored with their new names."""
 
@@ -136,11 +161,13 @@ class Plugin:
 
     rules: tuple[tuple[str, type[BaseRuleChecker]], ...] = (
         ("NewtonCollision", SdfMaxResolutionChecker),
+        ("NewtonCollision", SdfCollisionChecker),
         ("NewtonCollision", CollisionPipelineChecker),
         ("NewtonVbd", VbdCurvesMaterialChecker),
         ("NewtonJoints", MimicJointChecker),
         ("NewtonKamino", KaminoSccSolverChecker),
         ("NewtonMass", InertiaChecker),
+        ("NewtonSite", SiteChecker),
         ("NewtonMigration", RenamedAttributesChecker),
         ("NewtonMigration", RenamedAPISchemasChecker),
     )

@@ -22,6 +22,8 @@
   - The fallback, `-1`, computes each world's capacity from its shape pairs with the method selected by `newton:kamino:contactCapacityMethod`: `"estimate"` (the fallback) or `"upperBound"`.
   - Each world's capacity is capped by the total rigid contact capacity of the collision pipeline.
 - Added a validator, `InertiaValidator`, that reports `newton:inertia` on `NewtonMassAPI` when it is authored but neither empty nor exactly 6 elements, has an infinite or NaN element, or has negative principal moments or principal moments that do not satisfy the triangle inequality
+- Added a validator, `SiteValidator`, that reports a prim with `NewtonSiteAPI` that is an enabled collider or has mass properties
+- Added a validator, `SdfCollisionValidator`, that reports a prim with `NewtonSDFCollisionAPI` that also has `NewtonMeshCollisionAPI` applied, or that is a `Mesh` with a `physics:approximation` other than `none`
 - The mimic joint validator now warns when the follower of a `NewtonMimicAPI`, or the leader its `newton:mimicJoint` targets, is a stacked joint: a single-DOF joint that connects the same pair of bodies as another in an articulation whose `newton:jointsAddMobility` is true. Engines that do not support stacked joints may merge them into a compound joint, and then cannot honor a mimic of one of them.
 
 ## Documentation

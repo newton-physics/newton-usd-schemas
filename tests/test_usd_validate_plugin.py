@@ -24,7 +24,9 @@ if HAS_USD_VALIDATE:
         Plugin,
         RenamedAPISchemasChecker,
         RenamedAttributesChecker,
+        SdfCollisionChecker,
         SdfMaxResolutionChecker,
+        SiteChecker,
         VbdCurvesMaterialChecker,
     )
 
@@ -37,11 +39,12 @@ if HAS_USD_VALIDATE:
     }
 
     CATEGORIES = {
-        "NewtonCollision": [SdfMaxResolutionChecker, CollisionPipelineChecker],
+        "NewtonCollision": [SdfMaxResolutionChecker, SdfCollisionChecker, CollisionPipelineChecker],
         "NewtonVbd": [VbdCurvesMaterialChecker],
         "NewtonJoints": [MimicJointChecker],
         "NewtonKamino": [KaminoSccSolverChecker],
         "NewtonMass": [InertiaChecker],
+        "NewtonSite": [SiteChecker],
         "NewtonMigration": [RenamedAttributesChecker, RenamedAPISchemasChecker],
     }
 

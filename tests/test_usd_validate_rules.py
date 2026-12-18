@@ -39,16 +39,20 @@ if HAS_USD_VALIDATE:
         MimicJointChecker,
         RenamedAPISchemasChecker,
         RenamedAttributesChecker,
+        SdfCollisionChecker,
         SdfMaxResolutionChecker,
+        SiteChecker,
         VbdCurvesMaterialChecker,
     )
 
     RULES = (
         SdfMaxResolutionChecker,
+        SdfCollisionChecker,
         CollisionPipelineChecker,
         MimicJointChecker,
         KaminoSccSolverChecker,
         InertiaChecker,
+        SiteChecker,
         RenamedAttributesChecker,
         RenamedAPISchemasChecker,
         VbdCurvesMaterialChecker,
@@ -102,6 +106,16 @@ def author_asset(path: str) -> None:
     body = UsdGeom.Xform.Define(stage, "/World/Body").GetPrim()
     body.ApplyAPI("NewtonMassAPI")
     body.GetAttribute("newton:inertia").Set(Vt.DoubleArray([2, 2, 1, 0, 1, 1]))
+
+    sdf_mesh = UsdGeom.Mesh.Define(stage, "/World/SdfMesh").GetPrim()
+    sdf_mesh.ApplyAPI("NewtonSDFCollisionAPI")
+    sdf_mesh.ApplyAPI("NewtonMeshCollisionAPI")
+    sdf_mesh.GetAttribute("physics:approximation").Set("convexHull")
+
+    site = UsdGeom.Sphere.Define(stage, "/World/Site").GetPrim()
+    site.ApplyAPI("NewtonSiteAPI")
+    site.ApplyAPI("NewtonCollisionAPI")
+    site.ApplyAPI("NewtonMassAPI")
     stage.Save()
 
 
@@ -155,6 +169,17 @@ class RulesTests:
         self.assertEqual(issue.at.path, Sdf.Path("/World/Collider.newton:sdfMaxResolution"))
         self.assertIn("divisible by 8", issue.message)
         self.assertEqual([suggestion.message for suggestion in issue.suggestions], [SDF_MAX_RESOLUTION_FIXERS[0].description])
+
+    def test_sdf_collision_issues(self):
+        mesh, approx = self.rule_issues(SdfCollisionChecker)
+        self.assertEqual(mesh.severity, IssueSeverity.FAILURE)
+        self.assertEqual(mesh.at.path, Sdf.Path("/World/SdfMesh"))
+        self.assertIn("NewtonMeshCollisionAPI", mesh.message)
+        self.assertEqual(mesh.suggestions, ())
+        self.assertEqual(approx.severity, IssueSeverity.FAILURE)
+        self.assertEqual(approx.at.path, Sdf.Path("/World/SdfMesh.physics:approximation"))
+        self.assertIn("convexHull", approx.message)
+        self.assertEqual(approx.suggestions, ())
 
     def test_collision_pipeline_issue(self):
         (report,) = self.rule_issues(CollisionPipelineChecker)
@@ -240,6 +265,17 @@ class RulesTests:
         self.assertIn("principal moments [0, 2, 3] that do not satisfy the triangle inequality", issue.message)
         self.assertEqual(issue.suggestions, ())
 
+    def test_site_issues(self):
+        issues = self.rule_issues(SiteChecker)
+        self.assertEqual(len(issues), 2)
+        for issue in issues:
+            self.assertEqual(issue.severity, IssueSeverity.FAILURE)
+            self.assertEqual(issue.at.path, Sdf.Path("/World/Site"))
+            self.assertEqual(issue.suggestions, ())
+        messages = [issue.message for issue in issues]
+        self.assertTrue(any("collider" in message for message in messages))
+        self.assertTrue(any("mass properties" in message for message in messages))
+
     def test_renamed_attribute_issue(self):
         issue = self.issues(self.engine(RenamedAttributesChecker))[RenamedAttributesChecker]
         self.assertEqual(issue.severity, IssueSeverity.FAILURE)
@@ -280,7 +316,10 @@ class RulesTests:
         self.assertIn("deprecated", issue.message)
 
     def test_collision_category(self):
-        self.assertEqual(set(self.issues(self.engine_for_category("NewtonCollision"))), {SdfMaxResolutionChecker, CollisionPipelineChecker})
+        self.assertEqual(
+            set(self.issues(self.engine_for_category("NewtonCollision"))),
+            {SdfMaxResolutionChecker, SdfCollisionChecker, CollisionPipelineChecker},
+        )
 
     def test_joints_category(self):
         self.assertEqual(set(self.issues(self.engine_for_category("NewtonJoints"))), {MimicJointChecker})
@@ -293,6 +332,9 @@ class RulesTests:
 
     def test_mass_category(self):
         self.assertEqual(set(self.issues(self.engine_for_category("NewtonMass"))), {InertiaChecker})
+
+    def test_site_category(self):
+        self.assertEqual(set(self.issues(self.engine_for_category("NewtonSite"))), {SiteChecker})
 
     def test_migration_category(self):
         self.patch_api_schema_renames({"NewtonLegacyMimicAPI": "NewtonMimicAPI"})

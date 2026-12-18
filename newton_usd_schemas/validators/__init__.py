@@ -9,7 +9,7 @@ with older OpenUSD versions, nothing is registered.
 """
 
 from ._applicability import API_SCHEMA_APPLICABILITY_VALIDATOR
-from ._collision import COLLISION_PIPELINE_VALIDATOR, SDF_MAX_RESOLUTION_VALIDATOR
+from ._collision import COLLISION_PIPELINE_VALIDATOR, SDF_COLLISION_VALIDATOR, SDF_MAX_RESOLUTION_VALIDATOR
 from ._curves import VBD_CURVES_MATERIAL_VALIDATOR
 from ._inertia import INERTIA_VALIDATOR
 from ._joints import MIMIC_JOINT_VALIDATOR
@@ -17,6 +17,7 @@ from ._kamino import KAMINO_SCC_SOLVER_VALIDATOR
 from ._limits import ATTRIBUTE_HARD_LIMITS_VALIDATOR
 from ._migration import RENAMED_API_SCHEMAS_VALIDATOR, RENAMED_ATTRIBUTES_VALIDATOR
 from ._registration import PLUGIN_NAME
+from ._site import SITE_VALIDATOR
 from ._tokens import ATTRIBUTE_ALLOWED_TOKENS_VALIDATOR
 
 __all__ = [
@@ -30,6 +31,8 @@ __all__ = [
     "PLUGIN_NAME",
     "RENAMED_API_SCHEMAS_VALIDATOR",
     "RENAMED_ATTRIBUTES_VALIDATOR",
+    "SDF_COLLISION_VALIDATOR",
     "SDF_MAX_RESOLUTION_VALIDATOR",
+    "SITE_VALIDATOR",
     "VBD_CURVES_MATERIAL_VALIDATOR",
 ]
