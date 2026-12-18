@@ -26,6 +26,7 @@ if HAS_USD_VALIDATE:
         RenamedAttributesChecker,
         SdfCollisionChecker,
         SdfMaxResolutionChecker,
+        SiteChecker,
     )
 
     # The validators that stand in for generic OpenUSD validators have no Newton rules, as the usd-validate rules that wrap
@@ -41,6 +42,7 @@ if HAS_USD_VALIDATE:
         "NewtonJoints": [MimicJointChecker],
         "NewtonKamino": [KaminoSccSolverChecker],
         "NewtonMass": [InertiaChecker],
+        "NewtonSite": [SiteChecker],
         "NewtonMigration": [RenamedAttributesChecker, RenamedAPISchemasChecker],
     }
 

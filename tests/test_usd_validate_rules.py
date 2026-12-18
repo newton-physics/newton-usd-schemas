@@ -40,6 +40,7 @@ if HAS_USD_VALIDATE:
         RenamedAttributesChecker,
         SdfCollisionChecker,
         SdfMaxResolutionChecker,
+        SiteChecker,
     )
 
     RULES = (
@@ -49,6 +50,7 @@ if HAS_USD_VALIDATE:
         MimicJointChecker,
         KaminoSccSolverChecker,
         InertiaChecker,
+        SiteChecker,
         RenamedAttributesChecker,
         RenamedAPISchemasChecker,
     )
@@ -101,6 +103,11 @@ def author_asset(path: str) -> None:
     sdf_mesh.ApplyAPI("NewtonSDFCollisionAPI")
     sdf_mesh.ApplyAPI("NewtonMeshCollisionAPI")
     sdf_mesh.GetAttribute("physics:approximation").Set("convexHull")
+
+    site = UsdGeom.Sphere.Define(stage, "/World/Site").GetPrim()
+    site.ApplyAPI("NewtonSiteAPI")
+    site.ApplyAPI("NewtonCollisionAPI")
+    site.ApplyAPI("NewtonMassAPI")
     stage.Save()
 
 
@@ -226,6 +233,17 @@ class RulesTests:
         self.assertIn("principal moments [0, 2, 3] that do not satisfy the triangle inequality", issue.message)
         self.assertEqual(issue.suggestions, ())
 
+    def test_site_issues(self):
+        issues = self.rule_issues(SiteChecker)
+        self.assertEqual(len(issues), 2)
+        for issue in issues:
+            self.assertEqual(issue.severity, IssueSeverity.FAILURE)
+            self.assertEqual(issue.at.path, Sdf.Path("/World/Site"))
+            self.assertEqual(issue.suggestions, ())
+        messages = [issue.message for issue in issues]
+        self.assertTrue(any("collider" in message for message in messages))
+        self.assertTrue(any("mass properties" in message for message in messages))
+
     def test_renamed_attribute_issue(self):
         issue = self.issues(self.engine(RenamedAttributesChecker))[RenamedAttributesChecker]
         self.assertEqual(issue.severity, IssueSeverity.FAILURE)
@@ -279,6 +297,9 @@ class RulesTests:
 
     def test_mass_category(self):
         self.assertEqual(set(self.issues(self.engine_for_category("NewtonMass"))), {InertiaChecker})
+
+    def test_site_category(self):
+        self.assertEqual(set(self.issues(self.engine_for_category("NewtonSite"))), {SiteChecker})
 
     def test_migration_category(self):
         self.patch_api_schema_renames({"NewtonLegacyMimicAPI": "NewtonMimicAPI"})

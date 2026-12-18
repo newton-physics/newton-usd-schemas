@@ -16,6 +16,7 @@ from ._kamino import KAMINO_SCC_SOLVER_VALIDATOR
 from ._limits import ATTRIBUTE_HARD_LIMITS_VALIDATOR
 from ._migration import RENAMED_API_SCHEMAS_VALIDATOR, RENAMED_ATTRIBUTES_VALIDATOR
 from ._registration import PLUGIN_NAME
+from ._site import SITE_VALIDATOR
 from ._tokens import ATTRIBUTE_ALLOWED_TOKENS_VALIDATOR
 
 __all__ = [
@@ -31,4 +32,5 @@ __all__ = [
     "RENAMED_ATTRIBUTES_VALIDATOR",
     "SDF_COLLISION_VALIDATOR",
     "SDF_MAX_RESOLUTION_VALIDATOR",
+    "SITE_VALIDATOR",
 ]
