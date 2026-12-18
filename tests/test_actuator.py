@@ -3,8 +3,8 @@
 
 import math
 import unittest
-import warnings
 
+from deprecations import ignore_deprecations
 from pxr import Plug, Sdf, Usd, UsdGeom
 
 from newton_usd_schemas import (
@@ -28,13 +28,6 @@ from newton_usd_schemas import (
 )
 
 USD_HAS_LIMITS = Usd.GetVersion() >= (0, 25, 11)
-
-
-def _ignore_deprecations(test: unittest.TestCase) -> None:
-    catcher = warnings.catch_warnings()
-    catcher.__enter__()
-    test.addCleanup(catcher.__exit__, None, None, None)
-    warnings.filterwarnings("ignore", message=r".* is deprecated\. Use ", category=DeprecationWarning)
 
 
 class TestNewtonActuator(unittest.TestCase):
@@ -443,7 +436,7 @@ class TestNewtonPDControlAPI(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
         self.prim: Usd.Prim = Actuator.Define(self.stage, "/Actuator").GetPrim()
-        _ignore_deprecations(self)
+        ignore_deprecations(self)
 
     def test_api_registered(self):
         plug_type = Plug.Registry().FindTypeByName("NewtonPDControlAPI")
@@ -531,7 +524,7 @@ class TestNewtonPIDControlAPI(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
         self.prim: Usd.Prim = Actuator.Define(self.stage, "/Actuator").GetPrim()
-        _ignore_deprecations(self)
+        ignore_deprecations(self)
 
     def test_api_registered(self):
         plug_type = Plug.Registry().FindTypeByName("NewtonPIDControlAPI")
@@ -859,7 +852,7 @@ class TestNewtonDCMotorClampingAPI(unittest.TestCase):
     def setUp(self):
         self.stage: Usd.Stage = Usd.Stage.CreateInMemory()
         self.prim: Usd.Prim = Actuator.Define(self.stage, "/Actuator").GetPrim()
-        _ignore_deprecations(self)
+        ignore_deprecations(self)
 
     def test_api_registered(self):
         plug_type = Plug.Registry().FindTypeByName("NewtonDCMotorClampingAPI")

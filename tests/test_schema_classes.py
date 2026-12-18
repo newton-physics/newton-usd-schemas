@@ -8,6 +8,7 @@ import unittest
 import warnings
 from unittest import mock
 
+from deprecations import ignore_deprecations
 from pxr import Sdf, Tf, Usd, UsdGeom, UsdPhysics, UsdShade
 
 import newton_usd_schemas
@@ -71,11 +72,7 @@ class TestSchemaClasses(unittest.TestCase):
         self.stage = Usd.Stage.CreateInMemory()
         self.types = _plugin_types()
         self.assertEqual(len(self.types), 36)
-        # test_deprecations checks the warnings of the deprecated schemas & properties, which the other tests use as they use any
-        catcher = warnings.catch_warnings()
-        catcher.__enter__()
-        self.addCleanup(catcher.__exit__, None, None, None)
-        warnings.filterwarnings("ignore", message=r".* is deprecated\. Use ", category=DeprecationWarning)
+        ignore_deprecations(self)
 
     def _schemas(self) -> list:
         """The identifier, TfType name, plugin info and class of every schema."""
