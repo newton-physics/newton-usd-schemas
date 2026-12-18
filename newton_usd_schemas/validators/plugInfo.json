@@ -12,7 +12,7 @@
                         "schemaTypes": ["NewtonSDFCollisionAPI"]
                     },
                     "SdfCollisionValidator": {
-                        "doc": "With NewtonSDFCollisionAPI, NewtonMeshCollisionAPI must not also be applied, and physics:approximation must be none if authored.",
+                        "doc": "With NewtonSDFCollisionAPI, NewtonMeshCollisionAPI must not also be applied, and physics:approximation on a Mesh must be none if authored.",
                         "keywords": ["NewtonCollision", "NewtonSDFCollisionAPI"],
                         "schemaTypes": ["NewtonSDFCollisionAPI"]
                     },
