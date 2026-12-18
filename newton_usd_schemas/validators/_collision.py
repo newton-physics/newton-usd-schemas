@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 The Newton Developers
 # SPDX-License-Identifier: Apache-2.0
 
-from pxr import Usd
+from pxr import Usd, UsdGeom
 
 from ._registration import Finding, Fixer, TimeRange, ValidationErrorLike, native_fixers, native_prim_task, register_prim_validator, validator_name
 
@@ -66,15 +66,16 @@ def check_sdf_collision(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
                 "They are independent collision representations and the SDF configuration takes precedence.",
             )
         )
+    # Newton reads physics:approximation only for mesh shapes, so it is ignored on other Gprims
     approx = prim.GetAttribute("physics:approximation")
-    if approx:
+    if approx and prim.IsA(UsdGeom.Mesh):
         value = approx.Get()
         if value is not None and value != "none":
             findings.append(
                 Finding(
                     SDF_COLLISION_WITH_APPROXIMATION_ERROR,
                     approx,
-                    f"physics:approximation on <{prim.GetPath()}> is {value!r}, which is ignored with NewtonSDFCollisionAPI "
+                    f'physics:approximation on <{prim.GetPath()}> is "{value}", which is ignored with NewtonSDFCollisionAPI '
                     "because the SDF is built from the Gprim surface.",
                 )
             )

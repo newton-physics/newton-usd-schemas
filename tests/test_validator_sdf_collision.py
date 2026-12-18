@@ -3,7 +3,7 @@
 
 import unittest
 
-from pxr import UsdGeom, UsdPhysics
+from pxr import Sdf, UsdGeom, UsdPhysics
 from validator_test_case import SUPPORTS_PYTHON_VALIDATORS, ValidatorTestCase
 
 from newton_usd_schemas import validators
@@ -74,6 +74,13 @@ class TestSdfCollisionValidator(ValidatorTestCase):
         prim.ApplyAPI("NewtonMeshCollisionAPI")
         prim.GetAttribute("physics:approximation").Set("convexHull")
         self.assertEqual(self.validate(prim), [])
+
+    def test_approximation_ignored_on_non_mesh(self):
+        """Newton reads physics:approximation only for mesh shapes, so it is not reported on another Gprim."""
+        cube = UsdGeom.Cube.Define(self.stage, "/Cube").GetPrim()
+        cube.ApplyAPI("NewtonSDFCollisionAPI")
+        cube.CreateAttribute("physics:approximation", Sdf.ValueTypeNames.Token).Set("convexHull")
+        self.assertEqual(self.validate(cube), [])
 
     def test_selected_by_keywords(self):
         self.prim.ApplyAPI("NewtonMeshCollisionAPI")

@@ -41,10 +41,12 @@ class SdfAssetPath;
 /// Applying this schema enables signed distance field (SDF) generation for
 /// the collision shape. The SDF should be built from the base `Gprim` surface, using the configured resolution and narrow band parameters.
 /// 
-/// `NewtonSDFCollisionAPI` should not be applied together with
-/// `NewtonMeshCollisionAPI` (they are independent collision representations,
-/// and the SDF configuration takes precedence), and `physics:approximation`
-/// values other than `none` are ignored.
+/// `NewtonSDFCollisionAPI` must not be applied together with
+/// `NewtonMeshCollisionAPI`. They are independent collision representations,
+/// and the SDF configuration takes precedence.
+/// 
+/// On a `Mesh`, `physics:approximation` must be `none` or unauthored, since
+/// the SDF is built from the base `Gprim` surface.
 /// 
 /// Hydroelastic contact is opt-in via `newton:hydroelasticEnabled`, and uses
 /// the same SDF representation.
