@@ -18,9 +18,9 @@ class TestNewtonMassAPI(unittest.TestCase):
         self.body_prim: Usd.Prim = UsdGeom.Xform.Define(self.stage, "/Body").GetPrim()
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsMassAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsMassAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsMassAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonMassAPI")
+        self.assertEqual(plug_type.typeName, "NewtonMassAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonMassAPI")
         self.assertEqual(schema_type, "NewtonMassAPI")
 
     def test_api_application(self):

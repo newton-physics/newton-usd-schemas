@@ -17,9 +17,9 @@ class TestNewtonCurvesDeformableMaterialAPI(unittest.TestCase):
         self.material = UsdShade.Material.Define(self.stage, "/CableMaterial").GetPrim()
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsCurvesDeformableMaterialAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsCurvesDeformableMaterialAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsCurvesDeformableMaterialAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonCurvesDeformableMaterialAPI")
+        self.assertEqual(plug_type.typeName, "NewtonCurvesDeformableMaterialAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonCurvesDeformableMaterialAPI")
         self.assertEqual(schema_type, "NewtonCurvesDeformableMaterialAPI")
 
     def test_api_application(self):
@@ -128,9 +128,9 @@ class TestNewtonVbdCurvesMaterialAPI(unittest.TestCase):
         self.material = UsdShade.Material.Define(self.stage, "/CableMaterial").GetPrim()
 
     def test_api_registered(self):
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsVbdCurvesMaterialAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsVbdCurvesMaterialAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsVbdCurvesMaterialAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonVbdCurvesMaterialAPI")
+        self.assertEqual(plug_type.typeName, "NewtonVbdCurvesMaterialAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonVbdCurvesMaterialAPI")
         self.assertEqual(schema_type, "NewtonVbdCurvesMaterialAPI")
 
     def test_api_application(self):

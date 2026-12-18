@@ -17,9 +17,9 @@ class TestNewtonKaminoSccSceneAPI(unittest.TestCase):
 
     def test_api_registered(self):
         """Register the SCC plugin type and schema identifier."""
-        plug_type = Plug.Registry().FindTypeByName("NewtonPhysicsKaminoSccSceneAPI")
-        self.assertEqual(plug_type.typeName, "NewtonPhysicsKaminoSccSceneAPI")
-        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonPhysicsKaminoSccSceneAPI")
+        plug_type = Plug.Registry().FindTypeByName("NewtonKaminoSccSceneAPI")
+        self.assertEqual(plug_type.typeName, "NewtonKaminoSccSceneAPI")
+        schema_type = Usd.SchemaRegistry().GetSchemaTypeName("NewtonKaminoSccSceneAPI")
         self.assertEqual(schema_type, "NewtonKaminoSccSceneAPI")
 
     def test_api_application(self):

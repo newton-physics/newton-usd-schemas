@@ -86,7 +86,7 @@ class TestValidatorsImport(unittest.TestCase):
             metadata = registry.GetOrLoadValidatorByName(name).GetMetadata()
             assert not metadata.plugin, "expected explicitly registered metadata"
             assert sorted(metadata.GetKeywords()) == ["NewtonCollision", "NewtonSDFCollisionAPI", "NewtonValidators"], metadata.GetKeywords()
-            assert list(metadata.GetSchemaTypes()) == ["NewtonPhysicsSDFCollisionAPI"], metadata.GetSchemaTypes()
+            assert list(metadata.GetSchemaTypes()) == ["NewtonSDFCollisionAPI"], metadata.GetSchemaTypes()
             """)
         self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -100,7 +100,7 @@ class TestValidatorMetadata(ValidatorTestCase):
         self.assertEqual(metadata.name, "newton_usd_schemas.validators:SdfMaxResolutionValidator")
         self.assertTrue(metadata.doc)
         self.assertEqual(sorted(metadata.GetKeywords()), ["NewtonCollision", "NewtonSDFCollisionAPI", "NewtonValidators"])
-        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonPhysicsSDFCollisionAPI"])
+        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonSDFCollisionAPI"])
         self.assertFalse(metadata.isTimeDependent)
 
     def test_collision_pipeline(self):
@@ -109,7 +109,7 @@ class TestValidatorMetadata(ValidatorTestCase):
         self.assertEqual(metadata.name, "newton_usd_schemas.validators:CollisionPipelineValidator")
         self.assertTrue(metadata.doc)
         self.assertEqual(sorted(metadata.GetKeywords()), ["NewtonCollision", "NewtonCollisionPipelineAPI", "NewtonValidators"])
-        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonPhysicsCollisionPipelineAPI"])
+        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonCollisionPipelineAPI"])
         self.assertFalse(metadata.isTimeDependent)
 
     def test_mimic_joint(self):
@@ -117,7 +117,7 @@ class TestValidatorMetadata(ValidatorTestCase):
         self.assertEqual(metadata.name, "newton_usd_schemas.validators:MimicJointValidator")
         self.assertTrue(metadata.doc)
         self.assertEqual(sorted(metadata.GetKeywords()), ["NewtonJoints", "NewtonMimicAPI", "NewtonValidators"])
-        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonPhysicsMimicAPI"])
+        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonMimicAPI"])
         self.assertFalse(metadata.isTimeDependent)
 
     def test_kamino_scc_solver(self):
@@ -126,7 +126,7 @@ class TestValidatorMetadata(ValidatorTestCase):
         self.assertEqual(metadata.name, "newton_usd_schemas.validators:KaminoSccSolverValidator")
         self.assertTrue(metadata.doc)
         self.assertEqual(sorted(metadata.GetKeywords()), ["NewtonKamino", "NewtonKaminoSccSceneAPI", "NewtonValidators"])
-        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonPhysicsKaminoSccSceneAPI"])
+        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonKaminoSccSceneAPI"])
         self.assertFalse(metadata.isTimeDependent)
 
     def test_curves_material(self):
@@ -135,7 +135,7 @@ class TestValidatorMetadata(ValidatorTestCase):
         self.assertEqual(metadata.name, "newton_usd_schemas.validators:VbdCurvesMaterialValidator")
         self.assertTrue(metadata.doc)
         self.assertEqual(sorted(metadata.GetKeywords()), ["NewtonValidators", "NewtonVbd", "NewtonVbdCurvesMaterialAPI"])
-        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonPhysicsVbdCurvesMaterialAPI"])
+        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonVbdCurvesMaterialAPI"])
         self.assertFalse(metadata.isTimeDependent)
 
     def test_inertia(self):
@@ -144,7 +144,7 @@ class TestValidatorMetadata(ValidatorTestCase):
         self.assertEqual(metadata.name, "newton_usd_schemas.validators:InertiaValidator")
         self.assertTrue(metadata.doc)
         self.assertEqual(sorted(metadata.GetKeywords()), ["NewtonMass", "NewtonMassAPI", "NewtonValidators"])
-        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonPhysicsMassAPI"])
+        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonMassAPI"])
         self.assertTrue(metadata.isTimeDependent)
 
     def test_api_schema_applicability(self):
