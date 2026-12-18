@@ -24,6 +24,7 @@ if HAS_USD_VALIDATE:
         Plugin,
         RenamedAPISchemasChecker,
         RenamedAttributesChecker,
+        SdfCollisionChecker,
         SdfMaxResolutionChecker,
         SiteChecker,
     )
@@ -37,7 +38,7 @@ if HAS_USD_VALIDATE:
     }
 
     CATEGORIES = {
-        "NewtonCollision": [SdfMaxResolutionChecker, CollisionPipelineChecker],
+        "NewtonCollision": [SdfMaxResolutionChecker, SdfCollisionChecker, CollisionPipelineChecker],
         "NewtonJoints": [MimicJointChecker],
         "NewtonKamino": [KaminoSccSolverChecker],
         "NewtonMass": [InertiaChecker],

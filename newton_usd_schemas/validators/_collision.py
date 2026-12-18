@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 The Newton Developers
 # SPDX-License-Identifier: Apache-2.0
 
-from pxr import Usd
+from pxr import Usd, UsdGeom
 
 from ._registration import Finding, Fixer, TimeRange, ValidationErrorLike, native_fixers, native_prim_task, register_prim_validator, validator_name
 
@@ -46,6 +46,43 @@ SDF_MAX_RESOLUTION_FIXERS = [
 ]
 
 register_prim_validator("SdfMaxResolutionValidator", native_prim_task(check_sdf_max_resolution), native_fixers(SDF_MAX_RESOLUTION_FIXERS))
+
+
+SDF_COLLISION_VALIDATOR = validator_name("SdfCollisionValidator")
+SDF_NEWTON_MESH_API_ERROR = "SdfHasNewtonMeshAPI"
+SDF_MESH_APPROXIMATION_ERROR = "SdfHasMeshApproximation"
+
+
+def check_sdf_collision(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
+    if not prim.HasAPI("NewtonSDFCollisionAPI"):
+        return []
+    findings = []
+    if prim.HasAPI("NewtonMeshCollisionAPI"):
+        findings.append(
+            Finding(
+                SDF_NEWTON_MESH_API_ERROR,
+                prim,
+                f"Prim <{prim.GetPath()}> has NewtonSDFCollisionAPI applied together with NewtonMeshCollisionAPI. "
+                "They are independent collision representations and the SDF configuration takes precedence.",
+            )
+        )
+    # Newton reads physics:approximation only for mesh shapes, so it is ignored on other Gprims
+    approx = prim.GetAttribute("physics:approximation")
+    if approx and prim.IsA(UsdGeom.Mesh):
+        value = approx.Get()
+        if value is not None and value != "none":
+            findings.append(
+                Finding(
+                    SDF_MESH_APPROXIMATION_ERROR,
+                    approx,
+                    f'physics:approximation on <{prim.GetPath()}> is "{value}", which is ignored with NewtonSDFCollisionAPI '
+                    "because the SDF is built from the Gprim surface.",
+                )
+            )
+    return findings
+
+
+register_prim_validator("SdfCollisionValidator", native_prim_task(check_sdf_collision))
 
 
 COLLISION_PIPELINE_VALIDATOR = validator_name("CollisionPipelineValidator")

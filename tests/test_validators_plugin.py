@@ -103,6 +103,14 @@ class TestValidatorMetadata(ValidatorTestCase):
         self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonSDFCollisionAPI"])
         self.assertFalse(metadata.isTimeDependent)
 
+    def test_sdf_collision(self):
+        metadata = self.metadata(validators.SDF_COLLISION_VALIDATOR)
+        self.assertEqual(metadata.name, "newton_usd_schemas.validators:SdfCollisionValidator")
+        self.assertTrue(metadata.doc)
+        self.assertEqual(sorted(metadata.GetKeywords()), ["NewtonCollision", "NewtonSDFCollisionAPI", "NewtonValidators"])
+        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonSDFCollisionAPI"])
+        self.assertFalse(metadata.isTimeDependent)
+
     def test_collision_pipeline(self):
         """Register metadata for the collision pipeline requirements."""
         metadata = self.metadata(validators.COLLISION_PIPELINE_VALIDATOR)
@@ -204,6 +212,7 @@ class TestValidatorKeywords(ValidatorTestCase):
                 validators.MIMIC_JOINT_VALIDATOR,
                 validators.RENAMED_API_SCHEMAS_VALIDATOR,
                 validators.RENAMED_ATTRIBUTES_VALIDATOR,
+                validators.SDF_COLLISION_VALIDATOR,
                 validators.SDF_MAX_RESOLUTION_VALIDATOR,
                 validators.SITE_VALIDATOR,
             ]
@@ -211,7 +220,10 @@ class TestValidatorKeywords(ValidatorTestCase):
         self.assertEqual(self.names("NewtonValidators"), expected)
 
     def test_newton_collision(self):
-        self.assertEqual(self.names("NewtonCollision"), sorted([validators.COLLISION_PIPELINE_VALIDATOR, validators.SDF_MAX_RESOLUTION_VALIDATOR]))
+        self.assertEqual(
+            self.names("NewtonCollision"),
+            sorted([validators.COLLISION_PIPELINE_VALIDATOR, validators.SDF_COLLISION_VALIDATOR, validators.SDF_MAX_RESOLUTION_VALIDATOR]),
+        )
 
     def test_newton_collision_pipeline_api(self):
         """Select the collision pipeline validator through its schema keyword."""
@@ -241,7 +253,10 @@ class TestValidatorKeywords(ValidatorTestCase):
         self.assertEqual(self.names("SchemaMetadata"), expected)
 
     def test_newton_sdf_collision_api(self):
-        self.assertEqual(self.names("NewtonSDFCollisionAPI"), [validators.SDF_MAX_RESOLUTION_VALIDATOR])
+        self.assertEqual(
+            self.names("NewtonSDFCollisionAPI"),
+            sorted([validators.SDF_COLLISION_VALIDATOR, validators.SDF_MAX_RESOLUTION_VALIDATOR]),
+        )
 
     def test_newton_mimic_api(self):
         self.assertEqual(self.names("NewtonMimicAPI"), [validators.MIMIC_JOINT_VALIDATOR])

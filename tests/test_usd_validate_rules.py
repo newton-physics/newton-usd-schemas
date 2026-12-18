@@ -38,12 +38,14 @@ if HAS_USD_VALIDATE:
         MimicJointChecker,
         RenamedAPISchemasChecker,
         RenamedAttributesChecker,
+        SdfCollisionChecker,
         SdfMaxResolutionChecker,
         SiteChecker,
     )
 
     RULES = (
         SdfMaxResolutionChecker,
+        SdfCollisionChecker,
         CollisionPipelineChecker,
         MimicJointChecker,
         KaminoSccSolverChecker,
@@ -96,6 +98,11 @@ def author_asset(path: str) -> None:
     body = UsdGeom.Xform.Define(stage, "/World/Body").GetPrim()
     body.ApplyAPI("NewtonMassAPI")
     body.GetAttribute("newton:inertia").Set(Vt.DoubleArray([2, 2, 1, 0, 1, 1]))
+
+    sdf_mesh = UsdGeom.Mesh.Define(stage, "/World/SdfMesh").GetPrim()
+    sdf_mesh.ApplyAPI("NewtonSDFCollisionAPI")
+    sdf_mesh.ApplyAPI("NewtonMeshCollisionAPI")
+    sdf_mesh.GetAttribute("physics:approximation").Set("convexHull")
 
     site = UsdGeom.Sphere.Define(stage, "/World/Site").GetPrim()
     site.ApplyAPI("NewtonSiteAPI")
@@ -154,6 +161,17 @@ class RulesTests:
         self.assertEqual(issue.at.path, Sdf.Path("/World/Collider.newton:sdfMaxResolution"))
         self.assertIn("divisible by 8", issue.message)
         self.assertEqual([suggestion.message for suggestion in issue.suggestions], [SDF_MAX_RESOLUTION_FIXERS[0].description])
+
+    def test_sdf_collision_issues(self):
+        mesh, approx = self.rule_issues(SdfCollisionChecker)
+        self.assertEqual(mesh.severity, IssueSeverity.FAILURE)
+        self.assertEqual(mesh.at.path, Sdf.Path("/World/SdfMesh"))
+        self.assertIn("NewtonMeshCollisionAPI", mesh.message)
+        self.assertEqual(mesh.suggestions, ())
+        self.assertEqual(approx.severity, IssueSeverity.FAILURE)
+        self.assertEqual(approx.at.path, Sdf.Path("/World/SdfMesh.physics:approximation"))
+        self.assertIn("convexHull", approx.message)
+        self.assertEqual(approx.suggestions, ())
 
     def test_collision_pipeline_issue(self):
         (report,) = self.rule_issues(CollisionPipelineChecker)
@@ -266,7 +284,10 @@ class RulesTests:
         self.assertIn("deprecated", issue.message)
 
     def test_collision_category(self):
-        self.assertEqual(set(self.issues(self.engine_for_category("NewtonCollision"))), {SdfMaxResolutionChecker, CollisionPipelineChecker})
+        self.assertEqual(
+            set(self.issues(self.engine_for_category("NewtonCollision"))),
+            {SdfMaxResolutionChecker, SdfCollisionChecker, CollisionPipelineChecker},
+        )
 
     def test_joints_category(self):
         self.assertEqual(set(self.issues(self.engine_for_category("NewtonJoints"))), {MimicJointChecker})
