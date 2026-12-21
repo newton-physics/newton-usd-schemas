@@ -16,4 +16,4 @@ def ignore_deprecations(test: unittest.TestCase) -> None:
     catcher = warnings.catch_warnings()
     catcher.__enter__()
     test.addCleanup(catcher.__exit__, None, None, None)
-    warnings.filterwarnings("ignore", message=r".* is deprecated\. Use ", category=DeprecationWarning)
+    warnings.filterwarnings("ignore", message=r".* is deprecated\. ", category=DeprecationWarning)

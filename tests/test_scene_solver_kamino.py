@@ -4,6 +4,7 @@
 import math
 import unittest
 
+from deprecations import ignore_deprecations
 from pxr import Plug, Sdf, Usd, UsdGeom, UsdPhysics
 
 from newton_usd_schemas import KaminoSceneAPI, Tokens
@@ -72,7 +73,8 @@ class TestNewtonKaminoSceneAPI(unittest.TestCase):
             self.assertIsNone(hard.GetMaximum())
 
     def test_padmm_complementarity_tolerance(self):
-        """Verify the padmm complementarity tolerance property."""
+        """Verify the deprecated padmm complementarity tolerance property, which is still defined."""
+        ignore_deprecations(self)
         self.assertFalse(KaminoSceneAPI(self.scene).GetKaminoPadmmComplementarityToleranceAttr())
 
         attr = KaminoSceneAPI.Apply(self.scene).GetKaminoPadmmComplementarityToleranceAttr()

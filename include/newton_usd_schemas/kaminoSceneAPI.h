@@ -910,10 +910,13 @@ public:
     /// 
     /// The complementarity residual `r_compl` measures how well the solution satisfies the
     /// complementarity conditions associated with inequality constraints (joint-limits,
-    /// contacts). Lower values require more iterations for higher accuracy.
+    /// contacts). The PADMM solver no longer checks it, since its projection makes the slack
+    /// and dual variables exactly complementary.
     /// 
     /// Range: [1e-10, inf)
     /// Units: dimensionless
+    ///
+    /// \deprecated It has no effect, as the PADMM solver uses primal and dual residuals only.
     ///
     /// | ||
     /// | -- | -- |
@@ -921,6 +924,7 @@ public:
     /// | C++ Type | float |
     /// | \ref Usd_Datatypes "Usd Type" | SdfValueTypeNames->Float |
     /// | \ref SdfVariability "Variability" | SdfVariabilityUniform |
+    [[deprecated("It has no effect, as the PADMM solver uses primal and dual residuals only.")]]
     UsdAttribute GetKaminoPadmmComplementarityToleranceAttr() const
     {
         return GetPrim().GetAttribute(NewtonTokens->newtonKaminoPadmmComplementarityTolerance);
@@ -931,6 +935,7 @@ public:
     /// If specified, author \p defaultValue as the attribute's default,
     /// sparsely (when it makes sense to do so) if \p writeSparsely is \c true -
     /// the default for \p writeSparsely is \c false.
+    [[deprecated("It has no effect, as the PADMM solver uses primal and dual residuals only.")]]
     UsdAttribute CreateKaminoPadmmComplementarityToleranceAttr(VtValue const &defaultValue = VtValue(), bool writeSparsely=false) const
     {
         return UsdSchemaBase::_CreateAttr(NewtonTokens->newtonKaminoPadmmComplementarityTolerance,

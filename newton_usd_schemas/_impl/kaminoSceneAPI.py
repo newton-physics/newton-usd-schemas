@@ -499,17 +499,23 @@ class KaminoSceneAPI(Usd.SchemaBase):
             writeSparsely,
         )
 
+    @_utils.deprecated("KaminoSceneAPI.GetKaminoPadmmComplementarityToleranceAttr() is deprecated. It has no effect, as the PADMM solver uses primal and dual residuals only.")
     def GetKaminoPadmmComplementarityToleranceAttr(self) -> Usd.Attribute:
         """The tolerance on the total PADMM complementarity residual `r_compl`.
         
         The complementarity residual `r_compl` measures how well the solution satisfies the
         complementarity conditions associated with inequality constraints (joint-limits,
-        contacts). Lower values require more iterations for higher accuracy.
+        contacts). The PADMM solver no longer checks it, since its projection makes the slack
+        and dual variables exactly complementary.
         
         Range: [1e-10, inf)
-        Units: dimensionless"""
+        Units: dimensionless
+
+        .. warning::
+            This attribute is deprecated. It has no effect, as the PADMM solver uses primal and dual residuals only."""
         return self.GetPrim().GetAttribute(Tokens.newtonKaminoPadmmComplementarityTolerance)
 
+    @_utils.deprecated("KaminoSceneAPI.CreateKaminoPadmmComplementarityToleranceAttr() is deprecated. It has no effect, as the PADMM solver uses primal and dual residuals only.")
     def CreateKaminoPadmmComplementarityToleranceAttr(self, defaultValue: Any = None, writeSparsely: bool = False) -> Usd.Attribute:
         """See GetKaminoPadmmComplementarityToleranceAttr(). If specified, author ``defaultValue`` as the attribute's default, sparsely if ``writeSparsely`` is true"""
         return _utils.createAttr(
