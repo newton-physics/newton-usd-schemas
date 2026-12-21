@@ -20,7 +20,12 @@ from ._collision import (
     check_sdf_collision,
     check_sdf_max_resolution,
 )
-from ._deformable import POINTS_DEFORMABLE_SIM_VALIDATOR, check_points_deformable_sim
+from ._deformable import (
+    CURVES_DEFORMABLE_MATERIAL_VALIDATOR,
+    POINTS_DEFORMABLE_SIM_VALIDATOR,
+    check_curves_deformable_material,
+    check_points_deformable_sim,
+)
 from ._inertia import INERTIA_VALIDATOR, check_inertia
 from ._joints import MIMIC_JOINT_VALIDATOR, check_mimic_joint
 from ._kamino import KAMINO_SCC_SOLVER_VALIDATOR, check_kamino_scc_solver
@@ -37,6 +42,7 @@ from ._site import SITE_VALIDATOR, check_site
 
 __all__ = [
     "CollisionPipelineChecker",
+    "CurvesDeformableMaterialChecker",
     "InertiaChecker",
     "KaminoSccSolverChecker",
     "MimicJointChecker",
@@ -89,6 +95,16 @@ class PointsDeformableSimChecker(UsdValidatorAdapter):
     @classmethod
     def validator_name(cls) -> str:
         return POINTS_DEFORMABLE_SIM_VALIDATOR
+
+
+class CurvesDeformableMaterialChecker(UsdValidatorAdapter):
+    """`NewtonCurvesDeformableMaterialAPI` must be applied alongside `PhysicsCurvesDeformableMaterialAPI`."""
+
+    task = staticmethod(native_prim_task(check_curves_deformable_material))
+
+    @classmethod
+    def validator_name(cls) -> str:
+        return CURVES_DEFORMABLE_MATERIAL_VALIDATOR
 
 
 class MimicJointChecker(UsdValidatorAdapter):
@@ -161,6 +177,7 @@ class Plugin:
         ("NewtonCollision", SdfCollisionChecker),
         ("NewtonCollision", CollisionPipelineChecker),
         ("NewtonDeformable", PointsDeformableSimChecker),
+        ("NewtonDeformable", CurvesDeformableMaterialChecker),
         ("NewtonJoints", MimicJointChecker),
         ("NewtonKamino", KaminoSccSolverChecker),
         ("NewtonMass", InertiaChecker),

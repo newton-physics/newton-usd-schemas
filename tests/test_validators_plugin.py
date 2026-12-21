@@ -128,6 +128,15 @@ class TestValidatorMetadata(ValidatorTestCase):
         self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonPointsDeformableSimAPI"])
         self.assertTrue(metadata.isTimeDependent)
 
+    def test_curves_deformable_material(self):
+        """Register metadata for the curves deformable material requirement."""
+        metadata = self.metadata(validators.CURVES_DEFORMABLE_MATERIAL_VALIDATOR)
+        self.assertEqual(metadata.name, "newton_usd_schemas.validators:CurvesDeformableMaterialValidator")
+        self.assertTrue(metadata.doc)
+        self.assertEqual(sorted(metadata.GetKeywords()), ["NewtonCurvesDeformableMaterialAPI", "NewtonDeformable", "NewtonValidators"])
+        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonCurvesDeformableMaterialAPI"])
+        self.assertFalse(metadata.isTimeDependent)
+
     def test_mimic_joint(self):
         metadata = self.metadata(validators.MIMIC_JOINT_VALIDATOR)
         self.assertEqual(metadata.name, "newton_usd_schemas.validators:MimicJointValidator")
@@ -215,6 +224,7 @@ class TestValidatorKeywords(ValidatorTestCase):
                 validators.ATTRIBUTE_ALLOWED_TOKENS_VALIDATOR,
                 validators.ATTRIBUTE_HARD_LIMITS_VALIDATOR,
                 validators.COLLISION_PIPELINE_VALIDATOR,
+                validators.CURVES_DEFORMABLE_MATERIAL_VALIDATOR,
                 validators.INERTIA_VALIDATOR,
                 validators.KAMINO_SCC_SOLVER_VALIDATOR,
                 validators.MIMIC_JOINT_VALIDATOR,
@@ -239,8 +249,15 @@ class TestValidatorKeywords(ValidatorTestCase):
         self.assertEqual(self.names("NewtonCollisionPipelineAPI"), [validators.COLLISION_PIPELINE_VALIDATOR])
 
     def test_newton_deformable(self):
-        """Select the points deformable validator through the deformable topic keyword."""
-        self.assertEqual(self.names("NewtonDeformable"), [validators.POINTS_DEFORMABLE_SIM_VALIDATOR])
+        """Select the deformable validators together through the deformable topic keyword."""
+        self.assertEqual(
+            self.names("NewtonDeformable"),
+            sorted([validators.CURVES_DEFORMABLE_MATERIAL_VALIDATOR, validators.POINTS_DEFORMABLE_SIM_VALIDATOR]),
+        )
+
+    def test_newton_curves_deformable_material_api(self):
+        """Select the curves deformable material validator through its schema keyword."""
+        self.assertEqual(self.names("NewtonCurvesDeformableMaterialAPI"), [validators.CURVES_DEFORMABLE_MATERIAL_VALIDATOR])
 
     def test_newton_points_deformable_sim_api(self):
         """Select the points deformable validator, and the one for its renamed attribute, through the schema keyword."""

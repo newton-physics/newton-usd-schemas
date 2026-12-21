@@ -10,6 +10,7 @@ from ._registration import Finding, TimeRange, native_prim_task, register_prim_v
 
 # Proposed AOUSD schemas, which have no tokens because OpenUSD does not register them yet
 DEFORMABLE_BODY_API = "PhysicsDeformableBodyAPI"
+CURVES_DEFORMABLE_MATERIAL_API = "PhysicsCurvesDeformableMaterialAPI"
 
 
 def has_api_schema(prim: Usd.Prim, schema: str) -> bool:
@@ -70,3 +71,23 @@ def check_points_deformable_sim(prim: Usd.Prim, time_range: TimeRange) -> list[F
 
 
 register_prim_validator("PointsDeformableSimValidator", native_prim_task(check_points_deformable_sim))
+
+
+CURVES_DEFORMABLE_MATERIAL_VALIDATOR = validator_name("CurvesDeformableMaterialValidator")
+CURVES_DEFORMABLE_MATERIAL_ERROR = "CurvesDeformableMaterialWithoutPhysicsAPI"
+
+
+def check_curves_deformable_material(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
+    if not prim.HasAPI(Tokens.NewtonCurvesDeformableMaterialAPI) or has_api_schema(prim, CURVES_DEFORMABLE_MATERIAL_API):
+        return []
+    return [
+        Finding(
+            CURVES_DEFORMABLE_MATERIAL_ERROR,
+            prim,
+            f"Prim <{prim.GetPath()}> has {Tokens.NewtonCurvesDeformableMaterialAPI} applied without {CURVES_DEFORMABLE_MATERIAL_API}, "
+            "which provides the thickness and stiffnesses that its damping corresponds to.",
+        )
+    ]
+
+
+register_prim_validator("CurvesDeformableMaterialValidator", native_prim_task(check_curves_deformable_material))

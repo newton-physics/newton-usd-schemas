@@ -18,6 +18,7 @@
   - The fallback, `-1`, computes each world's capacity from its shape pairs with the method selected by `newton:kamino:contactCapacityMethod`: `"estimate"` (the fallback) or `"upperBound"`.
   - Each world's capacity is capped by the total rigid contact capacity of the collision pipeline.
 - Added a validator, `PointsDeformableSimValidator`, that reports `newton:masses` on `NewtonPointsDeformableSimAPI` when it is authored with a different length than `points` or has a value that is not positive and finite, and reports a prim with `NewtonPointsDeformableSimAPI` when neither it nor its parent has `PhysicsDeformableBodyAPI` applied
+- Added a validator, `CurvesDeformableMaterialValidator`, that reports a material with `NewtonCurvesDeformableMaterialAPI` but without `PhysicsCurvesDeformableMaterialAPI`, which provides the thickness and stiffnesses that its damping corresponds to
 - Added a validator, `InertiaValidator`, that reports `newton:inertia` on `NewtonMassAPI` when it is authored but neither empty nor exactly 6 elements, has an infinite or NaN element, or has negative principal moments or principal moments that do not satisfy the triangle inequality
 - Added a validator, `SiteValidator`, that reports a prim with `NewtonSiteAPI` that is an enabled collider or has mass properties
 - Added a validator, `SdfCollisionValidator`, that reports a prim with `NewtonSDFCollisionAPI` that also has `NewtonMeshCollisionAPI` applied, and warns about a `Mesh` with `NewtonSDFCollisionAPI` and a `physics:approximation` other than `none`, which is ignored
