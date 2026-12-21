@@ -20,6 +20,7 @@ from ._collision import (
     check_sdf_collision,
     check_sdf_max_resolution,
 )
+from ._deformable import POINTS_DEFORMABLE_SIM_VALIDATOR, check_points_deformable_sim
 from ._inertia import INERTIA_VALIDATOR, check_inertia
 from ._joints import MIMIC_JOINT_VALIDATOR, check_mimic_joint
 from ._kamino import KAMINO_SCC_SOLVER_VALIDATOR, check_kamino_scc_solver
@@ -40,6 +41,7 @@ __all__ = [
     "KaminoSccSolverChecker",
     "MimicJointChecker",
     "Plugin",
+    "PointsDeformableSimChecker",
     "RenamedAPISchemasChecker",
     "RenamedAttributesChecker",
     "SdfCollisionChecker",
@@ -77,6 +79,16 @@ class CollisionPipelineChecker(UsdValidatorAdapter):
     @classmethod
     def validator_name(cls) -> str:
         return COLLISION_PIPELINE_VALIDATOR
+
+
+class PointsDeformableSimChecker(UsdValidatorAdapter):
+    """With `NewtonPointsDeformableSimAPI`, `newton:masses` must be positive and match `points`, and the prim or its parent be a deformable body."""
+
+    task = staticmethod(native_prim_task(check_points_deformable_sim))
+
+    @classmethod
+    def validator_name(cls) -> str:
+        return POINTS_DEFORMABLE_SIM_VALIDATOR
 
 
 class MimicJointChecker(UsdValidatorAdapter):
@@ -148,6 +160,7 @@ class Plugin:
         ("NewtonCollision", SdfMaxResolutionChecker),
         ("NewtonCollision", SdfCollisionChecker),
         ("NewtonCollision", CollisionPipelineChecker),
+        ("NewtonDeformable", PointsDeformableSimChecker),
         ("NewtonJoints", MimicJointChecker),
         ("NewtonKamino", KaminoSccSolverChecker),
         ("NewtonMass", InertiaChecker),

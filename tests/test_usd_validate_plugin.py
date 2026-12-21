@@ -22,6 +22,7 @@ if HAS_USD_VALIDATE:
         KaminoSccSolverChecker,
         MimicJointChecker,
         Plugin,
+        PointsDeformableSimChecker,
         RenamedAPISchemasChecker,
         RenamedAttributesChecker,
         SdfCollisionChecker,
@@ -39,6 +40,7 @@ if HAS_USD_VALIDATE:
 
     CATEGORIES = {
         "NewtonCollision": [SdfMaxResolutionChecker, SdfCollisionChecker, CollisionPipelineChecker],
+        "NewtonDeformable": [PointsDeformableSimChecker],
         "NewtonJoints": [MimicJointChecker],
         "NewtonKamino": [KaminoSccSolverChecker],
         "NewtonMass": [InertiaChecker],

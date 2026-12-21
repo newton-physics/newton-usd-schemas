@@ -119,6 +119,15 @@ class TestValidatorMetadata(ValidatorTestCase):
         self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonCollisionPipelineAPI"])
         self.assertFalse(metadata.isTimeDependent)
 
+    def test_points_deformable_sim(self):
+        """Register metadata for the points deformable requirements."""
+        metadata = self.metadata(validators.POINTS_DEFORMABLE_SIM_VALIDATOR)
+        self.assertEqual(metadata.name, "newton_usd_schemas.validators:PointsDeformableSimValidator")
+        self.assertTrue(metadata.doc)
+        self.assertEqual(sorted(metadata.GetKeywords()), ["NewtonDeformable", "NewtonPointsDeformableSimAPI", "NewtonValidators"])
+        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonPointsDeformableSimAPI"])
+        self.assertTrue(metadata.isTimeDependent)
+
     def test_mimic_joint(self):
         metadata = self.metadata(validators.MIMIC_JOINT_VALIDATOR)
         self.assertEqual(metadata.name, "newton_usd_schemas.validators:MimicJointValidator")
@@ -209,6 +218,7 @@ class TestValidatorKeywords(ValidatorTestCase):
                 validators.INERTIA_VALIDATOR,
                 validators.KAMINO_SCC_SOLVER_VALIDATOR,
                 validators.MIMIC_JOINT_VALIDATOR,
+                validators.POINTS_DEFORMABLE_SIM_VALIDATOR,
                 validators.RENAMED_API_SCHEMAS_VALIDATOR,
                 validators.RENAMED_ATTRIBUTES_VALIDATOR,
                 validators.SDF_COLLISION_VALIDATOR,
@@ -227,6 +237,17 @@ class TestValidatorKeywords(ValidatorTestCase):
     def test_newton_collision_pipeline_api(self):
         """Select the collision pipeline validator through its schema keyword."""
         self.assertEqual(self.names("NewtonCollisionPipelineAPI"), [validators.COLLISION_PIPELINE_VALIDATOR])
+
+    def test_newton_deformable(self):
+        """Select the points deformable validator through the deformable topic keyword."""
+        self.assertEqual(self.names("NewtonDeformable"), [validators.POINTS_DEFORMABLE_SIM_VALIDATOR])
+
+    def test_newton_points_deformable_sim_api(self):
+        """Select the points deformable validator, and the one for its renamed attribute, through the schema keyword."""
+        self.assertEqual(
+            self.names("NewtonPointsDeformableSimAPI"),
+            sorted([validators.POINTS_DEFORMABLE_SIM_VALIDATOR, validators.RENAMED_ATTRIBUTES_VALIDATOR]),
+        )
 
     def test_newton_joints(self):
         self.assertEqual(self.names("NewtonJoints"), [validators.MIMIC_JOINT_VALIDATOR])

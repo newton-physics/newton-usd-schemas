@@ -51,6 +51,7 @@ if HAS_USD_VALIDATE:
         InertiaChecker,
         KaminoSccSolverChecker,
         MimicJointChecker,
+        PointsDeformableSimChecker,
         RenamedAPISchemasChecker,
         RenamedAttributesChecker,
         SdfCollisionChecker,
@@ -62,6 +63,7 @@ if HAS_USD_VALIDATE:
         SdfMaxResolutionChecker,
         SdfCollisionChecker,
         CollisionPipelineChecker,
+        PointsDeformableSimChecker,
         MimicJointChecker,
         KaminoSccSolverChecker,
         InertiaChecker,
@@ -104,6 +106,11 @@ def author_asset(path: str) -> None:
     deformable = UsdGeom.Points.Define(stage, "/World/Deformable").GetPrim()
     PointsDeformableSimAPI.Apply(deformable)
     deformable.CreateAttribute("physics:masses", Sdf.ValueTypeNames.FloatArray).Set(MASSES)
+
+    # Neither the points nor their parent are a deformable body, and there are masses for only two of the three points
+    particles = UsdGeom.Points.Define(stage, "/World/Particles")
+    particles.GetPointsAttr().Set(Vt.Vec3fArray(3))
+    PointsDeformableSimAPI.Apply(particles.GetPrim()).GetMassesAttr().Set(MASSES)
 
     # The principal moments are 0, 2 and 3, which do not satisfy the triangle inequality
     body = UsdGeom.Xform.Define(stage, "/World/Body").GetPrim()
@@ -200,6 +207,17 @@ class RulesTests:
         self.assertEqual([issue.rule for issue in issues], [UsdValidationAttributeHardLimitsChecker])
         self.assertEqual(issues[0].severity, IssueSeverity.FAILURE)
 
+    def test_points_deformable_sim_issues(self):
+        body, size = (issue for issue in self.rule_issues(PointsDeformableSimChecker) if issue.at.path.GetPrimPath() == "/World/Particles")
+        self.assertEqual(body.severity, IssueSeverity.FAILURE)
+        self.assertEqual(body.at.path, Sdf.Path("/World/Particles"))
+        self.assertIn("PhysicsDeformableBodyAPI", body.message)
+        self.assertEqual(body.suggestions, ())
+        self.assertEqual(size.severity, IssueSeverity.FAILURE)
+        self.assertEqual(size.at.path, Sdf.Path(f"/World/Particles.{Tokens.newtonMasses}"))
+        self.assertIn("one for each of the 3 points", size.message)
+        self.assertEqual(size.suggestions, ())
+
     def test_mimic_joint_issue(self):
         issue = self.issues(self.engine(MimicJointChecker))[MimicJointChecker]
         self.assertEqual(issue.severity, IssueSeverity.FAILURE)
@@ -295,6 +313,9 @@ class RulesTests:
             set(self.issues(self.engine_for_category("NewtonCollision"))),
             {SdfMaxResolutionChecker, SdfCollisionChecker, CollisionPipelineChecker},
         )
+
+    def test_deformable_category(self):
+        self.assertEqual(set(self.issues(self.engine_for_category("NewtonDeformable"))), {PointsDeformableSimChecker})
 
     def test_joints_category(self):
         self.assertEqual(set(self.issues(self.engine_for_category("NewtonJoints"))), {MimicJointChecker})
