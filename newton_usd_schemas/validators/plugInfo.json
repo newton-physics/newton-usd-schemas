@@ -51,6 +51,11 @@
                         "keywords": ["NewtonJoints", "NewtonMimicAPI"],
                         "schemaTypes": ["NewtonMimicAPI"]
                     },
+                    "MpmSceneValidator": {
+                        "doc": "newton:mpm:rheologySolvers on NewtonMPMSceneAPI must provide at least one solver.",
+                        "keywords": ["NewtonMPM", "NewtonMPMSceneAPI"],
+                        "schemaTypes": ["NewtonMPMSceneAPI"]
+                    },
                     "SiteValidator": {
                         "doc": "A prim with NewtonSiteAPI must not be an enabled collider or have mass properties.",
                         "keywords": ["NewtonSite", "NewtonSiteAPI"],

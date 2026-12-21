@@ -31,6 +31,7 @@ from ._migration import (
     check_renamed_api_schemas,
     check_renamed_attributes,
 )
+from ._mpm import MPM_SCENE_VALIDATOR, check_mpm_scene
 from ._registration import native_prim_task
 from ._site import SITE_VALIDATOR, check_site
 
@@ -39,6 +40,7 @@ __all__ = [
     "InertiaChecker",
     "KaminoSccSolverChecker",
     "MimicJointChecker",
+    "MpmSceneChecker",
     "Plugin",
     "RenamedAPISchemasChecker",
     "RenamedAttributesChecker",
@@ -109,6 +111,16 @@ class KaminoSccSolverChecker(UsdValidatorAdapter):
         return KAMINO_SCC_SOLVER_VALIDATOR
 
 
+class MpmSceneChecker(UsdValidatorAdapter):
+    """`newton:mpm:rheologySolvers` must provide at least one solver."""
+
+    task = staticmethod(native_prim_task(check_mpm_scene))
+
+    @classmethod
+    def validator_name(cls) -> str:
+        return MPM_SCENE_VALIDATOR
+
+
 class SiteChecker(UsdValidatorAdapter):
     """A prim with `NewtonSiteAPI` must not be an enabled collider or have mass properties."""
 
@@ -151,6 +163,7 @@ class Plugin:
         ("NewtonJoints", MimicJointChecker),
         ("NewtonKamino", KaminoSccSolverChecker),
         ("NewtonMass", InertiaChecker),
+        ("NewtonMPM", MpmSceneChecker),
         ("NewtonSite", SiteChecker),
         ("NewtonMigration", RenamedAttributesChecker),
         ("NewtonMigration", RenamedAPISchemasChecker),
