@@ -21,6 +21,8 @@
 - Added a validator, `SiteValidator`, that reports a prim with `NewtonSiteAPI` that is an enabled collider or has mass properties
 - Added a validator, `SdfCollisionValidator`, that reports a prim with `NewtonSDFCollisionAPI` that also has `NewtonMeshCollisionAPI` applied, and warns about a `Mesh` with `NewtonSDFCollisionAPI` and a `physics:approximation` other than `none`, which is ignored
 - The mimic joint validator now warns when the follower of a `NewtonMimicAPI`, or the leader its `newton:mimicJoint` targets, is a stacked joint: a single-DOF joint that connects the same pair of bodies as another in an articulation whose `newton:jointsAddMobility` is true. Engines that do not support stacked joints may merge them into a compound joint, and then cannot honor a mimic of one of them.
+- Deprecated `newton:kamino:padmm:complementarityTolerance` on `NewtonKaminoSceneAPI`, which has no effect, as Kamino's PADMM solver converges on its primal and dual residuals only
+  - Consumers should ignore it. It remains defined until a later release removes it.
 
 ## Documentation
 

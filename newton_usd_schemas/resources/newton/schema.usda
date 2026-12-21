@@ -598,12 +598,15 @@ class "NewtonKaminoSceneAPI" (
     uniform float newton:kamino:padmm:complementarityTolerance = 0.000001 (
         customData = {
             string apiName = "kaminoPadmmComplementarityTolerance"
+            string usdexDeprecated = "It has no effect, as the PADMM solver uses primal and dual residuals only."
+            string userDocBrief = "Deprecated: it has no effect."
         }
         doc = """The tolerance on the total PADMM complementarity residual `r_compl`.
 
         The complementarity residual `r_compl` measures how well the solution satisfies the
         complementarity conditions associated with inequality constraints (joint-limits,
-        contacts). Lower values require more iterations for higher accuracy.
+        contacts). The PADMM solver no longer checks it, since its projection makes the slack
+        and dual variables exactly complementary.
 
         Range: [1e-10, inf)
         Units: dimensionless"""

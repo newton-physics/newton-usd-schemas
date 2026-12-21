@@ -291,7 +291,7 @@ class "NewtonKaminoSceneAPI" (
     )
     uniform float newton:kamino:padmm:complementarityTolerance = 0.000001 (
         customData = {
-            string userDocBrief = "The tolerance on the total PADMM complementarity residual `r_compl`."
+            string userDocBrief = "Deprecated: it has no effect."
         }
         limits = {
             dictionary hard = {

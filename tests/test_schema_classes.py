@@ -260,7 +260,7 @@ class TestSchemaClasses(unittest.TestCase):
                         self.assertTrue(set(prop.GetInfo("allowedTokens")).issubset(tokens), prop.name)
 
     def test_deprecations(self):
-        # the deprecated schemas & properties warn where they're used, with the replacement their usdexDeprecated note names
+        # the deprecated schemas & properties warn where they're used, with their usdexDeprecated note, such as the replacement it names
         actuator = newton_usd_schemas.Actuator.Define(self.stage, "/Actuator").GetPrim()
         message = r"DCMotorClampingAPI is deprecated\. Use `NewtonEffortSpeedClampingAPI` instead, which defines the same clamp\."
         with self.assertWarnsRegex(DeprecationWarning, message) as caught:
@@ -273,6 +273,11 @@ class TestSchemaClasses(unittest.TestCase):
                 expected = rf"{cls.__name__}\.{method}\(\) is deprecated\. Use `newton:bias` instead\."
                 with self.subTest(f"{cls.__name__}.{method}"), self.assertWarnsRegex(DeprecationWarning, expected):
                     getattr(schema, method)()
+        kamino = newton_usd_schemas.KaminoSceneAPI.Apply(UsdPhysics.Scene.Define(self.stage, "/Scene").GetPrim())
+        for method in ("GetKaminoPadmmComplementarityToleranceAttr", "CreateKaminoPadmmComplementarityToleranceAttr"):
+            expected = rf"KaminoSceneAPI\.{method}\(\) is deprecated\. It has no effect, as the PADMM solver uses primal and dual residuals only\."
+            with self.subTest(f"KaminoSceneAPI.{method}"), self.assertWarnsRegex(DeprecationWarning, expected):
+                getattr(kamino, method)()
         # their replacements don't warn
         with warnings.catch_warnings():
             warnings.simplefilter("error", DeprecationWarning)
