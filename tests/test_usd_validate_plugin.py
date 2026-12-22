@@ -18,10 +18,12 @@ if HAS_USD_VALIDATE:
 
     from newton_usd_schemas.validators._usd_validate import (
         CollisionPipelineChecker,
+        CurvesDeformableMaterialChecker,
         InertiaChecker,
         KaminoSccSolverChecker,
         MimicJointChecker,
         Plugin,
+        PointsDeformableSimChecker,
         RenamedAPISchemasChecker,
         RenamedAttributesChecker,
         SdfCollisionChecker,
@@ -39,6 +41,7 @@ if HAS_USD_VALIDATE:
 
     CATEGORIES = {
         "NewtonCollision": [SdfMaxResolutionChecker, SdfCollisionChecker, CollisionPipelineChecker],
+        "NewtonDeformable": [PointsDeformableSimChecker, CurvesDeformableMaterialChecker],
         "NewtonJoints": [MimicJointChecker],
         "NewtonKamino": [KaminoSccSolverChecker],
         "NewtonMass": [InertiaChecker],
