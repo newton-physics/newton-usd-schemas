@@ -23,6 +23,7 @@ from newton_usd_schemas import (
     MassAPI,
     MeshCollisionAPI,
     MimicAPI,
+    MPMSceneAPI,
     PointsDeformableSimAPI,
     SceneAPI,
     SDFCollisionAPI,
@@ -51,6 +52,7 @@ if HAS_USD_VALIDATE:
         InertiaChecker,
         KaminoSccSolverChecker,
         MimicJointChecker,
+        MpmSceneChecker,
         RenamedAPISchemasChecker,
         RenamedAttributesChecker,
         SdfCollisionChecker,
@@ -65,6 +67,7 @@ if HAS_USD_VALIDATE:
         MimicJointChecker,
         KaminoSccSolverChecker,
         InertiaChecker,
+        MpmSceneChecker,
         SiteChecker,
         RenamedAttributesChecker,
         RenamedAPISchemasChecker,
@@ -93,6 +96,9 @@ def author_asset(path: str) -> None:
 
     pipeline = UsdPhysics.Scene.Define(stage, "/World/Pipeline").GetPrim()
     CollisionPipelineAPI.Apply(pipeline).GetCollisionContactReportAttr().Set(True)
+
+    mpm = UsdPhysics.Scene.Define(stage, "/World/MpmScene").GetPrim()
+    MPMSceneAPI.Apply(mpm).GetMpmRheologySolversAttr().Set(Vt.TokenArray())
 
     # Authored through the apiSchemas metadata, as JointAPI.Apply refuses to apply NewtonJointAPI to a prim that is not a joint
     not_a_joint = UsdGeom.Xform.Define(stage, "/World/NotAJoint").GetPrim()
@@ -241,6 +247,13 @@ class RulesTests:
         self.assertIn("principal moments [0, 2, 3] that do not satisfy the triangle inequality", issue.message)
         self.assertEqual(issue.suggestions, ())
 
+    def test_mpm_scene_issue(self):
+        issue = self.issues(self.engine(MpmSceneChecker))[MpmSceneChecker]
+        self.assertEqual(issue.severity, IssueSeverity.FAILURE)
+        self.assertEqual(issue.at.path, Sdf.Path(f"/World/MpmScene.{Tokens.newtonMpmRheologySolvers}"))
+        self.assertIn("at least one solver", issue.message)
+        self.assertEqual(issue.suggestions, ())
+
     def test_site_issues(self):
         issues = self.rule_issues(SiteChecker)
         self.assertEqual(len(issues), 2)
@@ -304,6 +317,9 @@ class RulesTests:
 
     def test_mass_category(self):
         self.assertEqual(set(self.issues(self.engine_for_category("NewtonMass"))), {InertiaChecker})
+
+    def test_mpm_category(self):
+        self.assertEqual(set(self.issues(self.engine_for_category("NewtonMPM"))), {MpmSceneChecker})
 
     def test_site_category(self):
         self.assertEqual(set(self.issues(self.engine_for_category("NewtonSite"))), {SiteChecker})

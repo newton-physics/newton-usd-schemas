@@ -145,6 +145,15 @@ class TestValidatorMetadata(ValidatorTestCase):
         self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonMassAPI"])
         self.assertTrue(metadata.isTimeDependent)
 
+    def test_mpm_scene(self):
+        """Register metadata for the MPM scene requirements."""
+        metadata = self.metadata(validators.MPM_SCENE_VALIDATOR)
+        self.assertEqual(metadata.name, "newton_usd_schemas.validators:MpmSceneValidator")
+        self.assertTrue(metadata.doc)
+        self.assertEqual(sorted(metadata.GetKeywords()), ["NewtonMPM", "NewtonMPMSceneAPI", "NewtonValidators"])
+        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonMPMSceneAPI"])
+        self.assertFalse(metadata.isTimeDependent)
+
     def test_site(self):
         """Register metadata for the site requirements."""
         metadata = self.metadata(validators.SITE_VALIDATOR)
@@ -209,6 +218,7 @@ class TestValidatorKeywords(ValidatorTestCase):
                 validators.INERTIA_VALIDATOR,
                 validators.KAMINO_SCC_SOLVER_VALIDATOR,
                 validators.MIMIC_JOINT_VALIDATOR,
+                validators.MPM_SCENE_VALIDATOR,
                 validators.RENAMED_API_SCHEMAS_VALIDATOR,
                 validators.RENAMED_ATTRIBUTES_VALIDATOR,
                 validators.SDF_COLLISION_VALIDATOR,
@@ -272,6 +282,11 @@ class TestValidatorKeywords(ValidatorTestCase):
         """Select the inertia validator through the mass topic and schema keywords."""
         self.assertEqual(self.names("NewtonMass"), [validators.INERTIA_VALIDATOR])
         self.assertEqual(self.names("NewtonMassAPI"), [validators.INERTIA_VALIDATOR])
+
+    def test_newton_mpm(self):
+        """Select the MPM scene validator through the MPM topic and schema keywords."""
+        self.assertEqual(self.names("NewtonMPM"), [validators.MPM_SCENE_VALIDATOR])
+        self.assertEqual(self.names("NewtonMPMSceneAPI"), [validators.MPM_SCENE_VALIDATOR])
 
     def test_newton_site(self):
         """Select the site validator through the site topic and schema keywords."""
