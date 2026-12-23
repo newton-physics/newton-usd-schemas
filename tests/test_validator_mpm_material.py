@@ -152,6 +152,28 @@ class TestMpmMaterialValidator(ValidatorTestCase):
         self.prim.GetAttribute("physics:youngsModulus").Set(0.0, 2.0)
         self.assert_reported()
 
+    def test_non_numeric_modulus(self):
+        """Report a modulus of the wrong type, which USD allows for an attribute that no schema defines."""
+        self.damping.Set(10.0)
+        self.prim.AddAppliedSchema("PhysicsVolumeDeformableMaterialAPI")
+        self.prim.CreateAttribute("physics:youngsModulus", Sdf.ValueTypeNames.String).Set("stiff")
+        self.assert_reported()
+        (finding,) = self.validator.Validate(self.prim)
+        self.assertIn("physics:youngsModulus is 'stiff'", finding.GetMessage())
+
+    def test_non_numeric_modulus_array(self):
+        self.damping.Set(10.0)
+        self.prim.AddAppliedSchema("PhysicsVolumeDeformableMaterialAPI")
+        self.prim.CreateAttribute("physics:youngsModulus", Sdf.ValueTypeNames.FloatArray).Set([1000.0, 1000.0])
+        self.assert_reported()
+
+    def test_non_numeric_damping(self):
+        """Ignore damping of the wrong type, which is not a non-zero value."""
+        spec = Sdf.AttributeSpec(self.stage.GetRootLayer().GetPrimAtPath(self.prim.GetPath()), self.damping.GetName(), Sdf.ValueTypeNames.String)
+        spec.default = "soft"
+        self.modulus.Set(0.0)
+        self.assert_valid()
+
     def test_requires_api(self):
         """Ignore the attributes on a material without NewtonMPMMaterialAPI."""
         prim = UsdShade.Material.Define(self.stage, "/Other").GetPrim()

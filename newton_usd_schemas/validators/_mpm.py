@@ -11,11 +11,18 @@ from ._registration import Finding, TimeRange, native_prim_task, register_prim_v
 # Proposed for UsdPhysics, but not defined by OpenUSD yet, so there are no tokens for them
 VOLUME_DEFORMABLE_MATERIAL_API = "PhysicsVolumeDeformableMaterialAPI"
 PHYSICS_YOUNGS_MODULUS = "physics:youngsModulus"
+DEFORMABLE_BODY_API = "PhysicsDeformableBodyAPI"
+PHYSICS_BODY_ENABLED = "physics:bodyEnabled"
 
 
-def _has_volume_deformable_material_api(prim: Usd.Prim) -> bool:
+def _has_api(prim: Usd.Prim, name: str) -> bool:
     # HasAPI is false for a schema that is not registered, so also look for its authored name
-    return prim.HasAPI(VOLUME_DEFORMABLE_MATERIAL_API) or VOLUME_DEFORMABLE_MATERIAL_API in prim.GetPrimTypeInfo().GetAppliedAPISchemas()
+    return prim.HasAPI(name) or name in prim.GetPrimTypeInfo().GetAppliedAPISchemas()
+
+
+def _is_number(value) -> bool:
+    # USD does not enforce the type of an attribute that no registered schema defines
+    return isinstance(value, (int, float))
 
 
 MPM_MATERIAL_VALIDATOR = validator_name("MpmMaterialValidator")
@@ -29,7 +36,7 @@ def check_mpm_material(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
     damping_attr = api.GetMpmElasticDampingAttr()
     # In the order that Newton prefers them
     modulus_attrs = [api.GetMpmYoungsModulusAttr()]
-    if _has_volume_deformable_material_api(prim):
+    if _has_api(prim, VOLUME_DEFORMABLE_MATERIAL_API):
         modulus_attrs.append(prim.GetAttribute(PHYSICS_YOUNGS_MODULUS))
     modulus_attrs = [attr for attr in modulus_attrs if attr and attr.HasAuthoredValue()]
 
@@ -39,21 +46,22 @@ def check_mpm_material(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
     for time in times:
         # A blocked damping resolves to None, which is unauthored
         damping = damping_attr.Get(time)
-        if not damping:
+        if not _is_number(damping) or damping == 0:
             continue
         for modulus_attr in modulus_attrs:
             modulus = modulus_attr.Get(time)
             # Both select the next modulus, and finally the engine's default, which is positive
-            if modulus is None or modulus == -math.inf:
+            if modulus is None or (_is_number(modulus) and modulus == -math.inf):
                 continue
-            if math.isfinite(modulus) and modulus > 0:
+            if _is_number(modulus) and math.isfinite(modulus) and modulus > 0:
                 break
+            authored = f"{modulus:g}" if _is_number(modulus) else repr(modulus)
             when = "" if time.IsDefault() else f" at time {time.GetValue()}"
             return [
                 Finding(
                     MPM_ELASTIC_DAMPING_ERROR,
                     damping_attr,
-                    f"{Tokens.newtonMpmElasticDamping} on <{prim.GetPath()}> is {damping:g}{when}, but {modulus_attr.GetName()} is {modulus:g}. "
+                    f"{Tokens.newtonMpmElasticDamping} on <{prim.GetPath()}> is {damping:g}{when}, but {modulus_attr.GetName()} is {authored}. "
                     "Non-zero elastic damping requires a finite positive Young's modulus.",
                 )
             ]
@@ -69,6 +77,17 @@ MPM_BOUND_MATERIAL_ERROR = "MpmBoundMaterialMissingAPI"
 PHYSICS_PURPOSE = "physics"
 PHYSICS_BINDING = f"{UsdShade.Tokens.materialBinding}:{PHYSICS_PURPOSE}"
 PHYSICS_COLLECTION_BINDING_PREFIX = f"{UsdShade.Tokens.materialBindingCollection}:{PHYSICS_PURPOSE}:"
+
+
+def _is_body_disabled(points: Usd.Prim) -> bool:
+    """Whether the deformable body that governs the points, on their prim or else its direct parent, is disabled."""
+    for prim in (points, points.GetParent()):
+        if _has_api(prim, DEFORMABLE_BODY_API):
+            attr = prim.GetAttribute(PHYSICS_BODY_ENABLED)
+            enabled = attr.Get() if attr else None
+            # Enabled when unauthored or blocked
+            return enabled is not None and not enabled
+    return False
 
 
 def _physics_bindings(points: Usd.Prim) -> list[tuple[Usd.Prim, UsdShade.Material, Usd.Relationship]]:
@@ -92,11 +111,14 @@ def _physics_bindings(points: Usd.Prim) -> list[tuple[Usd.Prim, UsdShade.Materia
 def check_mpm_material_binding(prim: Usd.Prim, time_range: TimeRange) -> list[Finding]:
     if not prim.HasAPI(Tokens.NewtonPointsDeformableSimAPI) or not prim.IsA(UsdGeom.Points):
         return []
+    # The materials of a disabled body have no effect, as it is not simulated
+    if _is_body_disabled(prim):
+        return []
     findings = []
     for bound_prim, material, rel in _physics_bindings(prim):
         material_prim = material.GetPrim()
         # NewtonMPMMaterialAPI has PhysicsMaterialAPI built in
-        if material_prim.HasAPI(UsdPhysics.MaterialAPI) or _has_volume_deformable_material_api(material_prim):
+        if material_prim.HasAPI(UsdPhysics.MaterialAPI) or _has_api(material_prim, VOLUME_DEFORMABLE_MATERIAL_API):
             continue
         findings.append(
             Finding(

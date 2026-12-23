@@ -119,6 +119,52 @@ class TestMpmMaterialBindingValidator(ValidatorTestCase):
         self.bind(self.define_subset(UsdGeom.Tokens.face))
         self.assertEqual(self.validate(self.points), [])
 
+    def author_body(self, prim: Usd.Prim, enabled: bool | None = None) -> Usd.Attribute:
+        """Author the proposed deformable body API, which OpenUSD does not define yet."""
+        prim.AddAppliedSchema("PhysicsDeformableBodyAPI")
+        attr = prim.CreateAttribute("physics:bodyEnabled", Sdf.ValueTypeNames.Bool)
+        if enabled is not None:
+            attr.Set(enabled)
+        return attr
+
+    def test_disabled_body(self):
+        """Ignore the materials of a disabled body, which is not simulated, on the points or on their parent."""
+        subset = self.define_subset()
+        self.bind(self.points)
+        self.bind(subset)
+        for prim in (self.parent, self.points):
+            with self.subTest(prim=prim.GetPath()):
+                enabled = self.author_body(prim, False)
+                self.assertEqual(self.validate(self.points), [])
+                enabled.Set(True)
+                self.assertEqual(len(self.validate(self.points)), 2)
+
+    def test_body_enabled_by_default(self):
+        self.bind(self.points)
+        enabled = self.author_body(self.points)
+        self.assertEqual(len(self.validate(self.points)), 1)
+        enabled.Block()
+        self.assertEqual(len(self.validate(self.points)), 1)
+
+    def test_disabled_body_that_does_not_govern_the_points(self):
+        """Only a body on the points, or else on their direct parent, governs them."""
+        self.bind(self.points)
+        self.author_body(self.parent, False)
+        self.author_body(self.points, True)
+        self.assertEqual(len(self.validate(self.points)), 1)
+
+        group = UsdGeom.Xform.Define(self.stage, "/World/Group")
+        points = UsdGeom.Points.Define(self.stage, group.GetPath().AppendChild("Points")).GetPrim()
+        PointsDeformableSimAPI.Apply(points)
+        self.bind(points)
+        self.assertEqual(len(self.validate(points)), 1)
+
+    def test_body_enabled_requires_api(self):
+        """Ignore physics:bodyEnabled on a prim without PhysicsDeformableBodyAPI."""
+        self.bind(self.points)
+        self.points.CreateAttribute("physics:bodyEnabled", Sdf.ValueTypeNames.Bool).Set(False)
+        self.assertEqual(len(self.validate(self.points)), 1)
+
     def test_sand_fixture(self):
         fixture = pathlib.Path(__file__).parent / "assets" / "sand.usda"
         stage = Usd.Stage.Open(fixture.as_posix())

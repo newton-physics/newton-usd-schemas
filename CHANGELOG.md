@@ -23,6 +23,7 @@
 - Added a validator, `MpmMaterialValidator`, that reports a non-zero `newton:mpm:elasticDamping` on `NewtonMPMMaterialAPI` without a finite positive Young's modulus, such as an authored `newton:mpm:youngsModulus` of `0`
   - The fallback of `newton:mpm:youngsModulus`, `-inf`, selects the engine's default, which is positive, so it is not reported.
 - Added a validator, `MpmMaterialBindingValidator`, that reports a material bound with the `physics` purpose to `Points` with `NewtonPointsDeformableSimAPI`, or to a `GeomSubset` of its points, that has none of `NewtonMPMMaterialAPI`, `PhysicsMaterialAPI` or `PhysicsVolumeDeformableMaterialAPI` applied
+  - Points whose `PhysicsDeformableBodyAPI` has `physics:bodyEnabled` set to false are ignored, since a disabled body is not simulated.
 - The mimic joint validator now warns when the follower of a `NewtonMimicAPI`, or the leader its `newton:mimicJoint` targets, is a stacked joint: a single-DOF joint that connects the same pair of bodies as another in an articulation whose `newton:jointsAddMobility` is true. Engines that do not support stacked joints may merge them into a compound joint, and then cannot honor a mimic of one of them.
 
 ## Documentation

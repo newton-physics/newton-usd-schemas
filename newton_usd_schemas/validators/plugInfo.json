@@ -58,7 +58,7 @@
                         "isTimeDependent": true
                     },
                     "MpmMaterialBindingValidator": {
-                        "doc": "A material bound with the physics purpose to Points with NewtonPointsDeformableSimAPI, or to a GeomSubset of its points, must have NewtonMPMMaterialAPI, PhysicsMaterialAPI or PhysicsVolumeDeformableMaterialAPI applied.",
+                        "doc": "A material bound with the physics purpose to Points with NewtonPointsDeformableSimAPI, or to a GeomSubset of its points, must have NewtonMPMMaterialAPI, PhysicsMaterialAPI or PhysicsVolumeDeformableMaterialAPI applied, unless their deformable body is disabled.",
                         "keywords": ["NewtonMPM", "NewtonPointsDeformableSimAPI"],
                         "schemaTypes": ["NewtonPointsDeformableSimAPI"]
                     },
