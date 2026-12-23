@@ -22,7 +22,11 @@ class PointsDeformableSimAPI(Usd.SchemaBase):
     standard `UsdGeomPoints` `points`, `velocities`, `widths` (or
     `primvars:widths`), and `ids` attributes. Widths are diameters, so radius is
     `width / 2`. Apply `PhysicsDeformableBodyAPI` to this prim or its parent to
-    define the deformable body."""
+    define the deformable body.
+    
+    A material bound with the `physics` purpose to this prim, or to a
+    `GeomSubset` of its points, must have `NewtonMPMMaterialAPI`,
+    `PhysicsMaterialAPI` or `PhysicsVolumeDeformableMaterialAPI` applied."""
 
     def __init__(self, prim: Union[Usd.Prim, Usd.SchemaBase, None] = None) -> None:
         super().__init__(Usd.Prim() if prim is None else prim)

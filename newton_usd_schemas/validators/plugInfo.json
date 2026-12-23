@@ -51,6 +51,17 @@
                         "keywords": ["NewtonJoints", "NewtonMimicAPI"],
                         "schemaTypes": ["NewtonMimicAPI"]
                     },
+                    "MpmMaterialValidator": {
+                        "doc": "A non-zero newton:mpm:elasticDamping on NewtonMPMMaterialAPI requires a finite positive Young's modulus, or the engine's default, which is positive.",
+                        "keywords": ["NewtonMPM", "NewtonMPMMaterialAPI"],
+                        "schemaTypes": ["NewtonMPMMaterialAPI"],
+                        "isTimeDependent": true
+                    },
+                    "MpmMaterialBindingValidator": {
+                        "doc": "A material bound with the physics purpose to Points with NewtonPointsDeformableSimAPI, or to a GeomSubset of its points, must have NewtonMPMMaterialAPI, PhysicsMaterialAPI or PhysicsVolumeDeformableMaterialAPI applied, unless their deformable body is disabled.",
+                        "keywords": ["NewtonMPM", "NewtonPointsDeformableSimAPI"],
+                        "schemaTypes": ["NewtonPointsDeformableSimAPI"]
+                    },
                     "SiteValidator": {
                         "doc": "A prim with NewtonSiteAPI must not be an enabled collider or have mass properties.",
                         "keywords": ["NewtonSite", "NewtonSiteAPI"],

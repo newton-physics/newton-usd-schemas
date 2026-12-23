@@ -43,6 +43,10 @@ class SdfAssetPath;
 /// `primvars:widths`), and `ids` attributes. Widths are diameters, so radius is
 /// `width / 2`. Apply `PhysicsDeformableBodyAPI` to this prim or its parent to
 /// define the deformable body.
+/// 
+/// A material bound with the `physics` purpose to this prim, or to a
+/// `GeomSubset` of its points, must have `NewtonMPMMaterialAPI`,
+/// `PhysicsMaterialAPI` or `PhysicsVolumeDeformableMaterialAPI` applied.
 ///
 /// This class is generated for a binaryless schema: it is defined inline, so it requires no schema library.
 /// Register the schema's plugin with OpenUSD before using it.

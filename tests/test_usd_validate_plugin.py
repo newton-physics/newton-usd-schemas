@@ -21,6 +21,8 @@ if HAS_USD_VALIDATE:
         InertiaChecker,
         KaminoSccSolverChecker,
         MimicJointChecker,
+        MpmMaterialBindingChecker,
+        MpmMaterialChecker,
         Plugin,
         RenamedAPISchemasChecker,
         RenamedAttributesChecker,
@@ -42,6 +44,7 @@ if HAS_USD_VALIDATE:
         "NewtonJoints": [MimicJointChecker],
         "NewtonKamino": [KaminoSccSolverChecker],
         "NewtonMass": [InertiaChecker],
+        "NewtonMPM": [MpmMaterialChecker, MpmMaterialBindingChecker],
         "NewtonSite": [SiteChecker],
         "NewtonMigration": [RenamedAttributesChecker, RenamedAPISchemasChecker],
     }
