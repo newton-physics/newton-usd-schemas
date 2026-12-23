@@ -20,10 +20,14 @@
 - Added a validator, `InertiaValidator`, that reports `newton:inertia` on `NewtonMassAPI` when it is authored but neither empty nor exactly 6 elements, has an infinite or NaN element, or has negative principal moments or principal moments that do not satisfy the triangle inequality
 - Added a validator, `SiteValidator`, that reports a prim with `NewtonSiteAPI` that is an enabled collider or has mass properties
 - Added a validator, `SdfCollisionValidator`, that reports a prim with `NewtonSDFCollisionAPI` that also has `NewtonMeshCollisionAPI` applied, and warns about a `Mesh` with `NewtonSDFCollisionAPI` and a `physics:approximation` other than `none`, which is ignored
+- Added a validator, `MpmMaterialValidator`, that reports a non-zero `newton:mpm:elasticDamping` on `NewtonMPMMaterialAPI` without a finite positive Young's modulus, such as an authored `newton:mpm:youngsModulus` of `0`
+  - The fallback of `newton:mpm:youngsModulus`, `-inf`, selects the engine's default, which is positive, so it is not reported.
+- Added a validator, `MpmMaterialBindingValidator`, that reports a material bound with the `physics` purpose to `Points` with `NewtonPointsDeformableSimAPI`, or to a `GeomSubset` of its points, that has none of `NewtonMPMMaterialAPI`, `PhysicsMaterialAPI` or `PhysicsVolumeDeformableMaterialAPI` applied
 - The mimic joint validator now warns when the follower of a `NewtonMimicAPI`, or the leader its `newton:mimicJoint` targets, is a stacked joint: a single-DOF joint that connects the same pair of bodies as another in an articulation whose `newton:jointsAddMobility` is true. Engines that do not support stacked joints may merge them into a compound joint, and then cannot honor a mimic of one of them.
 
 ## Documentation
 
+- Documented that a non-zero `newton:mpm:elasticDamping` on `NewtonMPMMaterialAPI` requires a finite positive Young's modulus, and which API schemas a physics material bound to `Points` with `NewtonPointsDeformableSimAPI` must have applied
 - Documented that `newton:contactMargin` on `NewtonCollisionAPI` may be negative, which permits some penetration, although its recommended range, declared as a soft limit, starts at 0
 
 ## Fixes

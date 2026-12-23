@@ -251,6 +251,10 @@ public:
     // --------------------------------------------------------------------- //
     /// Absolute elastic damping coefficient.
     /// 
+    /// A non-zero value requires a finite positive Young's modulus. The
+    /// engine's default, which `newton:mpm:youngsModulus` selects with `-inf`,
+    /// is positive.
+    /// 
     /// Range: [0, inf)
     /// Units: force * time / (distance * distance)
     ///

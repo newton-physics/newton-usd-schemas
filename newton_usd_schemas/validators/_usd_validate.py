@@ -31,6 +31,7 @@ from ._migration import (
     check_renamed_api_schemas,
     check_renamed_attributes,
 )
+from ._mpm import MPM_MATERIAL_BINDING_VALIDATOR, MPM_MATERIAL_VALIDATOR, check_mpm_material, check_mpm_material_binding
 from ._registration import native_prim_task
 from ._site import SITE_VALIDATOR, check_site
 
@@ -39,6 +40,8 @@ __all__ = [
     "InertiaChecker",
     "KaminoSccSolverChecker",
     "MimicJointChecker",
+    "MpmMaterialBindingChecker",
+    "MpmMaterialChecker",
     "Plugin",
     "RenamedAPISchemasChecker",
     "RenamedAttributesChecker",
@@ -109,6 +112,26 @@ class KaminoSccSolverChecker(UsdValidatorAdapter):
         return KAMINO_SCC_SOLVER_VALIDATOR
 
 
+class MpmMaterialChecker(UsdValidatorAdapter):
+    """A non-zero `newton:mpm:elasticDamping` requires a finite positive Young's modulus."""
+
+    task = staticmethod(native_prim_task(check_mpm_material))
+
+    @classmethod
+    def validator_name(cls) -> str:
+        return MPM_MATERIAL_VALIDATOR
+
+
+class MpmMaterialBindingChecker(UsdValidatorAdapter):
+    """A physics material bound to `Points` with `NewtonPointsDeformableSimAPI` must have a supported material API applied."""
+
+    task = staticmethod(native_prim_task(check_mpm_material_binding))
+
+    @classmethod
+    def validator_name(cls) -> str:
+        return MPM_MATERIAL_BINDING_VALIDATOR
+
+
 class SiteChecker(UsdValidatorAdapter):
     """A prim with `NewtonSiteAPI` must not be an enabled collider or have mass properties."""
 
@@ -151,6 +174,8 @@ class Plugin:
         ("NewtonJoints", MimicJointChecker),
         ("NewtonKamino", KaminoSccSolverChecker),
         ("NewtonMass", InertiaChecker),
+        ("NewtonMPM", MpmMaterialChecker),
+        ("NewtonMPM", MpmMaterialBindingChecker),
         ("NewtonSite", SiteChecker),
         ("NewtonMigration", RenamedAttributesChecker),
         ("NewtonMigration", RenamedAPISchemasChecker),

@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from pxr import Sdf, Usd, UsdGeom, UsdPhysics, Vt
+from pxr import Sdf, Usd, UsdGeom, UsdPhysics, UsdShade, Vt
 from validator_test_case import SUPPORTS_PYTHON_VALIDATORS
 
 from newton_usd_schemas import (
@@ -23,6 +23,7 @@ from newton_usd_schemas import (
     MassAPI,
     MeshCollisionAPI,
     MimicAPI,
+    MPMMaterialAPI,
     PointsDeformableSimAPI,
     SceneAPI,
     SDFCollisionAPI,
@@ -51,6 +52,8 @@ if HAS_USD_VALIDATE:
         InertiaChecker,
         KaminoSccSolverChecker,
         MimicJointChecker,
+        MpmMaterialBindingChecker,
+        MpmMaterialChecker,
         RenamedAPISchemasChecker,
         RenamedAttributesChecker,
         SdfCollisionChecker,
@@ -65,6 +68,8 @@ if HAS_USD_VALIDATE:
         MimicJointChecker,
         KaminoSccSolverChecker,
         InertiaChecker,
+        MpmMaterialChecker,
+        MpmMaterialBindingChecker,
         SiteChecker,
         RenamedAttributesChecker,
         RenamedAPISchemasChecker,
@@ -118,6 +123,16 @@ def author_asset(path: str) -> None:
     SiteAPI.Apply(site)
     CollisionAPI.Apply(site)
     MassAPI.Apply(site)
+
+    mpm_material = UsdShade.Material.Define(stage, "/World/MpmMaterial").GetPrim()
+    mpm_api = MPMMaterialAPI.Apply(mpm_material)
+    mpm_api.GetMpmElasticDampingAttr().Set(10)
+    mpm_api.GetMpmYoungsModulusAttr().Set(0)
+
+    render_material = UsdShade.Material.Define(stage, "/World/RenderMaterial")
+    particles = UsdGeom.Points.Define(stage, "/World/Particles").GetPrim()
+    PointsDeformableSimAPI.Apply(particles)
+    UsdShade.MaterialBindingAPI.Apply(particles).Bind(render_material, materialPurpose="physics")
     stage.Save()
 
 
@@ -252,6 +267,20 @@ class RulesTests:
         self.assertTrue(any("collider" in message for message in messages))
         self.assertTrue(any("mass properties" in message for message in messages))
 
+    def test_mpm_material_issue(self):
+        (issue,) = self.rule_issues(MpmMaterialChecker)
+        self.assertEqual(issue.severity, IssueSeverity.FAILURE)
+        self.assertEqual(issue.at.path, Sdf.Path(f"/World/MpmMaterial.{Tokens.newtonMpmElasticDamping}"))
+        self.assertIn(Tokens.newtonMpmYoungsModulus, issue.message)
+        self.assertEqual(issue.suggestions, ())
+
+    def test_mpm_material_binding_issue(self):
+        (issue,) = self.rule_issues(MpmMaterialBindingChecker)
+        self.assertEqual(issue.severity, IssueSeverity.FAILURE)
+        self.assertEqual(issue.at.path, Sdf.Path("/World/Particles.material:binding:physics"))
+        self.assertIn("</World/RenderMaterial>", issue.message)
+        self.assertEqual(issue.suggestions, ())
+
     def test_renamed_attribute_issue(self):
         issue = self.issues(self.engine(RenamedAttributesChecker))[RenamedAttributesChecker]
         self.assertEqual(issue.severity, IssueSeverity.FAILURE)
@@ -304,6 +333,9 @@ class RulesTests:
 
     def test_mass_category(self):
         self.assertEqual(set(self.issues(self.engine_for_category("NewtonMass"))), {InertiaChecker})
+
+    def test_mpm_category(self):
+        self.assertEqual(set(self.issues(self.engine_for_category("NewtonMPM"))), {MpmMaterialChecker, MpmMaterialBindingChecker})
 
     def test_site_category(self):
         self.assertEqual(set(self.issues(self.engine_for_category("NewtonSite"))), {SiteChecker})

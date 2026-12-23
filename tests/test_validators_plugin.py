@@ -154,6 +154,24 @@ class TestValidatorMetadata(ValidatorTestCase):
         self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonSiteAPI"])
         self.assertFalse(metadata.isTimeDependent)
 
+    def test_mpm_material(self):
+        """Register metadata for the MPM material requirements."""
+        metadata = self.metadata(validators.MPM_MATERIAL_VALIDATOR)
+        self.assertEqual(metadata.name, "newton_usd_schemas.validators:MpmMaterialValidator")
+        self.assertTrue(metadata.doc)
+        self.assertEqual(sorted(metadata.GetKeywords()), ["NewtonMPM", "NewtonMPMMaterialAPI", "NewtonValidators"])
+        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonMPMMaterialAPI"])
+        self.assertTrue(metadata.isTimeDependent)
+
+    def test_mpm_material_binding(self):
+        """Register metadata for the requirements of materials bound to MPM particles."""
+        metadata = self.metadata(validators.MPM_MATERIAL_BINDING_VALIDATOR)
+        self.assertEqual(metadata.name, "newton_usd_schemas.validators:MpmMaterialBindingValidator")
+        self.assertTrue(metadata.doc)
+        self.assertEqual(sorted(metadata.GetKeywords()), ["NewtonMPM", "NewtonPointsDeformableSimAPI", "NewtonValidators"])
+        self.assertEqual(list(metadata.GetSchemaTypes()), ["NewtonPointsDeformableSimAPI"])
+        self.assertFalse(metadata.isTimeDependent)
+
     def test_api_schema_applicability(self):
         metadata = self.metadata(validators.API_SCHEMA_APPLICABILITY_VALIDATOR)
         self.assertEqual(metadata.name, "newton_usd_schemas.validators:APISchemaApplicabilityValidator")
@@ -209,6 +227,8 @@ class TestValidatorKeywords(ValidatorTestCase):
                 validators.INERTIA_VALIDATOR,
                 validators.KAMINO_SCC_SOLVER_VALIDATOR,
                 validators.MIMIC_JOINT_VALIDATOR,
+                validators.MPM_MATERIAL_BINDING_VALIDATOR,
+                validators.MPM_MATERIAL_VALIDATOR,
                 validators.RENAMED_API_SCHEMAS_VALIDATOR,
                 validators.RENAMED_ATTRIBUTES_VALIDATOR,
                 validators.SDF_COLLISION_VALIDATOR,
@@ -277,6 +297,12 @@ class TestValidatorKeywords(ValidatorTestCase):
         """Select the site validator through the site topic and schema keywords."""
         self.assertEqual(self.names("NewtonSite"), [validators.SITE_VALIDATOR])
         self.assertEqual(self.names("NewtonSiteAPI"), [validators.SITE_VALIDATOR])
+
+    def test_newton_mpm(self):
+        """Select the MPM validators through the MPM topic and schema keywords."""
+        self.assertEqual(self.names("NewtonMPM"), sorted([validators.MPM_MATERIAL_BINDING_VALIDATOR, validators.MPM_MATERIAL_VALIDATOR]))
+        self.assertEqual(self.names("NewtonMPMMaterialAPI"), [validators.MPM_MATERIAL_VALIDATOR])
+        self.assertIn(validators.MPM_MATERIAL_BINDING_VALIDATOR, self.names("NewtonPointsDeformableSimAPI"))
 
     def test_newton_migration(self):
         self.assertEqual(self.names("NewtonMigration"), sorted([validators.RENAMED_API_SCHEMAS_VALIDATOR, validators.RENAMED_ATTRIBUTES_VALIDATOR]))
